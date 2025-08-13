@@ -9,7 +9,7 @@ public class Draw : CardData
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;
         cost = 1;
-        baseDraw = 2;
+        baseDraw = 1;
     }
     public override void Use(PlayerData p, EnemyData e)
     {
