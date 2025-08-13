@@ -1,0 +1,21 @@
+# Unity generated folders
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+
+# IDE / build system files
+*.csproj
+*.unityproj
+*.sln
+*.user
+*.userprefs
+
+# Unity asset meta files (keep them!)
+!*.meta
+
+# Crash / error reports
+sysinfo.txt
