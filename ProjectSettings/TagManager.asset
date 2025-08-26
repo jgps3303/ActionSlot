@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Enemy
   - Card
+  - Summon
   layers:
   - Default
   - TransparentFX

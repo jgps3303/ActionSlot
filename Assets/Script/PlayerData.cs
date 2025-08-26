@@ -1,12 +1,20 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UI;
 
 public enum BuffStackType
 {
-    StackValue,     // 疊數值 → ActionSlot, Speed 類型，每層獨立，總值為所有層之和
-    ExtendDuration  // 疊時間 → Fragile, Weak 類型，層數隨 duration 衰減
+    StackValue,
+    ExtendDuration
+}
+public enum SongType
+{
+    WindSong,
+    FireSong,
+    WaterSong
 }
 
 public class PlayerData : MonoBehaviour
@@ -18,32 +26,53 @@ public class PlayerData : MonoBehaviour
     public bool performing;
     public int SongDuration, preparing;
     public bool shouldExitSpecialDeck;
+    public bool FireEnchant;
     public Slider Hpbar;
     public DeckManager DM;
     public ActionBarManager actionBarManager;
     public TimeLineManager timeLineManager;
-    // 支援多層效果
+    public RectTransform rectTransform;
+    /// <summary>
+    /// key 效果名 value 效果量 duration 持續回合 type 疊加類型
+    /// </summary>
     public Dictionary<string, List<(float value, int duration, BuffStackType type)>> Effects = new Dictionary<string, List<(float value, int duration, BuffStackType type)>>();
+    public List<SummonData> summons = new List<SummonData>();
 
     void Start()
     {
         Hpbar.maxValue = MaxHP;
         CurrentHP = MaxHP;
         Hpbar.value = CurrentHP;
-        DM = FindObjectOfType<DeckManager>();
-        actionBarManager = FindObjectOfType<ActionBarManager>();
+        DM = FindAnyObjectByType<DeckManager>();
+        actionBarManager = FindAnyObjectByType<ActionBarManager>();
     }
 
-    public void ApplyBuff(string effectType, float value, int duration = -1, BuffStackType stackType = BuffStackType.StackValue)
+    public void ApplyEffect(string effectType, float value, int duration = -1, BuffStackType stackType = BuffStackType.StackValue)
     {
         if (!Effects.ContainsKey(effectType))
+            Effects[effectType] = new List<(float, int, BuffStackType)>();
+
+        if (stackType == BuffStackType.ExtendDuration)
         {
-            Effects[effectType] = new List<(float value, int duration, BuffStackType type)>();
+            if (Effects[effectType].Count > 0)
+            {
+                // 延長第一層的時間
+                var first = Effects[effectType][0];
+                int newDuration = first.duration + duration;
+                Effects[effectType][0] = (first.value, newDuration, first.type);
+            }
+            else
+            {
+                Effects[effectType].Add((value, duration, stackType));
+            }
+        }
+        else
+        {
+            // StackValue：永遠新建一層
+            Effects[effectType].Add((value, duration, stackType));
         }
 
-        // 為每個應用添加新層
-        Effects[effectType].Add((value, duration >= 0 ? duration : -1, stackType));
-        ApplyBuffEffect(effectType);
+        ApplyEffect(effectType);
     }
 
     public void RemoveBuff(string buffType)
@@ -51,38 +80,55 @@ public class PlayerData : MonoBehaviour
         if (Effects.ContainsKey(buffType))
         {
             Effects.Remove(buffType);
-            ApplyBuffEffect(buffType); // 更新效果
+            ApplyEffect(buffType); // 更新效果
         }
     }
 
-    private void ApplyBuffEffect(string buffType)
+    private void ApplyEffect(string buffType)
     {
-        if (Effects.ContainsKey(buffType))
+        float totalValue = 0f;
+        if (Effects.TryGetValue(buffType, out var list))
         {
-            float totalValue = Effects[buffType].Sum(e => e.value); // 計算總效果值
-            switch (buffType)
-            {
-                case "Speed":
-                    SpeedChange(totalValue);
-                    break;
-                case "ActionSlot":
-                    if (actionBarManager != null)
-                    {
-                        actionBarManager.ExtraSlot = (int)totalValue;
-                        if (actionBarManager.ExtraSlot < 0) actionBarManager.ExtraSlot = 0;
-                    }
-                    break;
-                case "Strength":
-                    // 暫未實現
-                    break;
-                case "Preparing":
-                    // 暫未實現
-                    break;
-                case "Fragile":
-                case "Weak":
-                    Debug.Log($"{buffType} layers: {totalValue}, duration: {Effects[buffType][0].duration}"); // 取第一層 duration 作為參考
-                    break;
-            }
+            for (int i = 0; i < list.Count; i++)
+                totalValue += list[i].value;
+        }
+
+        switch (buffType)
+        {
+            case "Speed":
+                SpeedChange(totalValue);
+                break;
+            case "ActionSlot":
+                if (actionBarManager != null)
+                    actionBarManager.ExtraSlot = Mathf.Max(0, (int)totalValue);
+                break;
+            case "Strength":
+                break;
+            case "Preparing":
+                break;
+            case "Burn":
+                break;
+            case "Ignite":
+                break;
+            case "FireEnchant":
+                FireEnchant = true;
+                break;
+            //虛弱 造成傷害減少25%
+            case "Weak":
+                break;
+            //易碎 受到傷害增加25%
+            case "Fragile":
+                break;
+            //碎甲 獲得的格檔減少25%    
+            case "ArmorBreak":
+                break;
+            //弱點 每層使受到傷害固定增加2    
+            case "WeakPoint":
+                break;
+            case "MasterOfBow":
+                break;
+            case "PrimaryColor":
+                break;              
         }
     }
 
@@ -100,23 +146,59 @@ public class PlayerData : MonoBehaviour
 
     public void TakeDamage(int amount)
     {
-        if (Guard - amount >= 0)
+        int finalDamage = amount;
+
+        if (Effects.ContainsKey("Fragile"))
         {
-            Guard -= amount;
+            finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
         }
-        else if (Guard - amount < 0)
+
+        if (Effects.ContainsKey("WeakPoint"))
         {
-            int overDamage = amount - Guard;
+            int weakStacks = (int)Effects["WeakPoint"][0].value;
+            finalDamage += weakStacks * 2;
+        }
+        WaterGuardian guardian = null;
+        foreach (var summon in summons)
+        {
+            guardian = summon as WaterGuardian;
+            if (guardian != null)
+                break;
+        }
+
+        if (guardian != null)
+        {
+            guardian.TakeDamage(finalDamage);
+            return;
+        }
+
+        if (Guard - finalDamage >= 0)
+        {
+            Guard -= finalDamage;
+        }
+        else
+        {
+            int overDamage = finalDamage - Guard;
             Guard = 0;
             CurrentHP -= overDamage;
             if (CurrentHP < 0) CurrentHP = 0;
         }
+
         updateHpUi();
     }
 
     public void GainGuard(int amount)
     {
-        Guard += amount;
+        if (Effects.ContainsKey("ArmorBreak"))
+        {
+            int modNum = (int)MathF.Round(amount * 0.75f);
+            Guard += modNum;
+        }
+        else
+        {
+            Guard += amount;
+        }
+
     }
 
     public void TurnAddCard(int amount)
@@ -129,84 +211,83 @@ public class PlayerData : MonoBehaviour
         DM.extraDraw += amount;
     }
 
-    public void Performing(int duration, string deckType, GameObject usedCard)
+    public void Performing(int duration, string deckType, GameObject usedCard, SongType songType)
     {
         performing = true;
         SongDuration = duration;
         DM.EnterSpecialDeck(deckType, usedCard);
     }
 
+    public void BurnDamageCount()
+    {
+        if (!Effects.ContainsKey("Burn"))
+        {
+            return;
+        }
+        
+        float burnDamage = Effects["Burn"].Sum(a=>a.value);
+        TakeDamage((int)burnDamage);
+        if (Effects.ContainsKey("Ignite"))
+        {
+            Effects["Burn"][0] = (Effects["Burn"][0].value - 1, Effects["Burn"][0].duration, Effects["Burn"][0].type);
+        }
+        else
+        {
+            Effects.Remove("Burn");
+        }
+    }
     public void EffectTurnCountDown()
     {
+        var touchedKeys = new HashSet<string>(Effects.Keys);
+
+        var keys = new List<string>(Effects.Keys);
+        foreach (var key in keys)
+        {
+            var list = Effects[key];
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var (value, duration, type) = list[i];
+                if (duration < 0)
+                    continue;
+
+                duration--;
+                if (duration <= 0)
+                {
+                    list.RemoveAt(i);
+                    continue;
+                }
+
+                list[i] = (value, duration, type);
+            }
+
+            if (list.Count == 0)
+                Effects.Remove(key);
+        }
+
+        foreach (var key in touchedKeys)
+            ApplyEffect(key);
+
         if (performing)
         {
             SongDuration--;
             if (SongDuration <= 0)
             {
                 performing = false;
-                preparing = 3;
                 shouldExitSpecialDeck = true;
             }
-        }
-
-        var effectsToUpdate = new Dictionary<string, List<(float value, int duration, BuffStackType type)>>();
-        var effectsToRemove = new List<string>();
-
-        foreach (var effect in Effects)
-        {
-            var updatedLayers = new List<(float value, int duration, BuffStackType type)>();
-            bool hasActiveLayers = false;
-
-            foreach (var layer in effect.Value)
-            {
-                if (layer.duration > 0)
-                {
-                    int newDuration = layer.duration - 1;
-                    if (newDuration <= 0)
-                    {
-                        // 過期層不處理
-                    }
-                    else
-                    {
-                        updatedLayers.Add((layer.value, newDuration, layer.type));
-                        hasActiveLayers = true;
-                    }
-                }
-                else if (layer.duration == -1) // 永久效果
-                {
-                    updatedLayers.Add(layer);
-                    hasActiveLayers = true;
-                }
-            }
-
-            if (hasActiveLayers)
-            {
-                effectsToUpdate[effect.Key] = updatedLayers;
-            }
-            else
-            {
-                effectsToRemove.Add(effect.Key);
-            }
-        }
-
-        // 更新效果
-        Effects.Clear();
-        foreach (var kvp in effectsToUpdate)
-        {
-            Effects[kvp.Key] = kvp.Value;
-        }
-        foreach (var key in effectsToRemove)
-        {
-            Effects.Remove(key);
-        }
-
-        // 重新應用效果
-        foreach (var effect in Effects)
-        {
-            ApplyBuffEffect(effect.Key);
-        }
+        }    
     }
 
+    public void AddSummon(SummonData summonData)
+    {
+        summons.Add(summonData);
+        summonData.owner = this;
+    }
+    public void RemoveSummon(SummonData summonData)
+    {
+        if(summons.Contains(summonData))
+        summons.Remove(summonData);
+    }
     public void updateHpUi()
     {
         Hpbar.value = CurrentHP;

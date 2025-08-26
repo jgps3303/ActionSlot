@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,13 +12,12 @@ public class EnemyData : ScriptableObject
     public float speed = 100f;
     public int Guard;
     public Slider Hpbar;
-    public TimeLineManager timeLineManager; // 保留作為參數，但不依賴 Inspector 綁定
+    public TimeLineManager timeLineManager;
 
-    public Dictionary<string, (float value, int duration)> Effects = new Dictionary<string, (float, int)>();
-
+    public Dictionary<string, List<(float value, int duration, BuffStackType type)>> Effects = new Dictionary<string, List<(float value, int duration, BuffStackType type)>>();
     public void Initialize(GameObject owner)
     {
-        if (Hpbar != null) return; // 防止重複生成
+        if (Hpbar != null) return;
 
         CurrentHP = MaxHp;
         GameObject healthBarPrefab = Resources.Load<GameObject>("Prefab/HpBar");
@@ -33,20 +34,32 @@ public class EnemyData : ScriptableObject
         }
     }
 
-    public void ApplyBuff(string effectType, float value, int duration = -1)
+    public void ApplyEffect(string effectType, float value, int duration = -1, BuffStackType stackType = BuffStackType.StackValue)
     {
-        if (Effects.ContainsKey(effectType))
+        if (!Effects.ContainsKey(effectType))
+            Effects[effectType] = new List<(float, int, BuffStackType)>();
+
+        if (stackType == BuffStackType.ExtendDuration)
         {
-            float newValue = Effects[effectType].value + value;
-            int newDuration = Effects[effectType].duration;
-            if (duration >= 0) newDuration = Mathf.Max(newDuration, duration);
-            Effects[effectType] = (newValue, newDuration);
+            if (Effects[effectType].Count > 0)
+            {
+                // 延長第一層的時間
+                var first = Effects[effectType][0];
+                int newDuration = first.duration + duration;
+                Effects[effectType][0] = (first.value, newDuration, first.type);
+            }
+            else
+            {
+                Effects[effectType].Add((value, duration, stackType));
+            }
         }
         else
         {
-            Effects[effectType] = (value, duration);
+            // StackValue：永遠新建一層
+            Effects[effectType].Add((value, duration, stackType));
         }
-        ApplyBuffEffect(effectType);
+
+        ApplyEffect(effectType);
     }
 
     public void RemoveBuff(string buffType)
@@ -54,32 +67,57 @@ public class EnemyData : ScriptableObject
         if (Effects.ContainsKey(buffType))
         {
             Effects.Remove(buffType);
-            ApplyBuffEffect(buffType);
+            ApplyEffect(buffType);
         }
     }
 
-    private void ApplyBuffEffect(string buffType)
+    private void ApplyEffect(string buffType)
     {
-        float totalValue = Effects.ContainsKey(buffType) ? Effects[buffType].value : 0;
+        float totalValue = 0f;
+        if (Effects.TryGetValue(buffType, out var list))
+        {
+            for (int i = 0; i < list.Count; i++)
+                totalValue += list[i].value;
+        }
+
         switch (buffType)
         {
             case "Speed":
-                SpeedChange();
+                SpeedChange(totalValue); // 會用 base speed + totalValue
                 break;
             case "Strength":
                 break;
+            case "Burn":
+                break;
+            case "Ignite":
+                break;
+            //虛弱 造成傷害減少25%
+            case "Weak":
+                break;
+            //易碎 受到傷害增加25%
+            case "Fragile":
+                break;
+            //碎甲 獲得的格檔減少25%    
+            case "ArmorBreak":
+                break;
+            //弱點 每層使受到傷害固定增加2    
+            case "WeakPoint":
+                break;            
         }
     }
 
-    private void SpeedChange()
+    private void SpeedChange(float totalSpeed)
     {
-        float totalSpeed = speed + (Effects.ContainsKey("Speed") ? Effects["Speed"].value : 0);
         if (timeLineManager != null)
         {
-            int index = timeLineManager.iconOwners.IndexOf(GetOwningGameObject());
-            if (index != -1)
+            GameObject owner = GetOwningGameObject();
+            if (owner != null)
             {
-                timeLineManager.speeds[index] = totalSpeed;
+                int index = timeLineManager.iconOwners.IndexOf(owner);
+                if (index != -1)
+                {
+                    timeLineManager.speeds[index] = speed + totalSpeed;
+                }
             }
         }
     }
@@ -99,63 +137,99 @@ public class EnemyData : ScriptableObject
 
     public void TakeDamage(int amount)
     {
-        if (Guard - amount >= 0)
+        int finalDamage = amount;
+
+        if (Effects.ContainsKey("Fragile"))
         {
-            Guard -= amount;
+            finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
         }
-        else if (Guard - amount < 0)
+
+        if (Effects.ContainsKey("WeakPoint"))
         {
-            int overDamage = amount - Guard;
+            int weakStacks = (int)Effects["WeakPoint"][0].value;
+            finalDamage += weakStacks * 2;
+        }
+        if (Guard - finalDamage >= 0)
+        {
+            Guard -= finalDamage;
+        }
+        else
+        {
+            int overDamage = finalDamage - Guard;
             Guard = 0;
             CurrentHP -= overDamage;
             if (CurrentHP < 0) CurrentHP = 0;
         }
-        UpdateHpUi();
+
+        updateHpUi();
     }
 
     public void GainGuard(int amount)
     {
-        Guard += amount;
+        if (Effects.ContainsKey("ArmorBreak"))
+        {
+            int modNum = (int)MathF.Round(amount * 0.75f);
+            Guard += modNum;
+        }
+        else
+        {
+            Guard += amount;
+        }
+
     }
 
+    public void BurnDamageCount()
+    {
+        if (!Effects.ContainsKey("Burn"))
+        {
+            return;
+        }
+
+        float burnDamage = Effects["Burn"].Sum(a => a.value);
+        TakeDamage((int)burnDamage);
+
+        if (Effects.ContainsKey("Ignite"))
+        {
+            Effects["Burn"][0] = (Effects["Burn"][0].value - 1, Effects["Burn"][0].duration, Effects["Burn"][0].type);
+        }
+        else
+        {
+            Effects.Remove("Burn");
+        }
+    }
     public void EffectTurnCountDown()
     {
-        var effectsToUpdate = new Dictionary<string, (float value, int duration)>();
-        var effectsToRemove = new List<string>();
+        var touchedKeys = new HashSet<string>(Effects.Keys);
 
-        foreach (var effect in Effects)
+        var keys = new List<string>(Effects.Keys);
+        foreach (var key in keys)
         {
-            if (effect.Value.duration > 0)
+            var list = Effects[key];
+            for (int i = list.Count - 1; i >= 0; i--)
             {
-                int newDuration = effect.Value.duration - 1;
-                if (newDuration <= 0)
+                var (value, duration, type) = list[i];
+                if (duration < 0)
+                    continue;
+
+                duration--;
+                if (duration <= 0)
                 {
-                    effectsToRemove.Add(effect.Key);
+                    list.RemoveAt(i);
+                    continue;
                 }
-                else
-                {
-                    effectsToUpdate[effect.Key] = (effect.Value.value, newDuration);
-                }
+
+                list[i] = (value, duration, type);
             }
+
+            if (list.Count == 0)
+                Effects.Remove(key);
         }
 
-        foreach (var kvp in effectsToUpdate)
-        {
-            Effects[kvp.Key] = kvp.Value;
-        }
-
-        foreach (var effectType in effectsToRemove)
-        {
-            RemoveBuff(effectType);
-        }
-
-        foreach (var effect in Effects)
-        {
-            ApplyBuffEffect(effect.Key);
-        }
+        foreach (var key in touchedKeys)
+            ApplyEffect(key);
     }
 
-    public void UpdateHpUi()
+    public void updateHpUi()
     {
         if (Hpbar != null)
         {
@@ -163,10 +237,6 @@ public class EnemyData : ScriptableObject
         }
     }
 
-    public float GetStrength()
-    {
-        return Effects.ContainsKey("Strength") ? Effects["Strength"].value : 0;
-    }
 
     public void UpdateHpBarPosition(Transform enemyTransform)
     {

@@ -1024,35 +1024,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06fbb59c44e7a0f45b03cce20d3ad768, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mainDrawPile:
-  - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-  - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-  - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
+  MainDeck:
+  - {fileID: 4223461944978903767, guid: 3d8367cfe919dd24e9982a978d260261, type: 3}
+  - {fileID: 4223461944978903767, guid: 3d8367cfe919dd24e9982a978d260261, type: 3}
+  - {fileID: 4223461944978903767, guid: 3d8367cfe919dd24e9982a978d260261, type: 3}
+  - {fileID: 4223461944978903767, guid: 7bdcbb9dd5db1344093781f82462db5a, type: 3}
+  - {fileID: 4223461944978903767, guid: 7bdcbb9dd5db1344093781f82462db5a, type: 3}
+  - {fileID: 4223461944978903767, guid: 3ce2eb97b5e94e44e93fa1b356d3378e, type: 3}
+  - {fileID: 4223461944978903767, guid: 3ce2eb97b5e94e44e93fa1b356d3378e, type: 3}
   - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
-  - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
-  - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
+  - {fileID: 4223461944978903767, guid: ea30072bd8fa92145bbfc7af4492ef05, type: 3}
   - {fileID: 4223461944978903767, guid: d2bc950f34708e349b0c25710f9aea34, type: 3}
-  - {fileID: 4223461944978903767, guid: d2bc950f34708e349b0c25710f9aea34, type: 3}
-  - {fileID: 4223461944978903767, guid: d2bc950f34708e349b0c25710f9aea34, type: 3}
-  - {fileID: 4223461944978903767, guid: d2bc950f34708e349b0c25710f9aea34, type: 3}
+  InbattleMainDrawPile: []
   specialDeckConfigs:
   - deckType: WindSong
     drawPile:
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-    - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
-    - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
-    - {fileID: 4223461944978903767, guid: 7885d91d3a6fae4458053c51d7b93443, type: 3}
+    - {fileID: 4223461944978903767, guid: 3d8367cfe919dd24e9982a978d260261, type: 3}
   currentDeck:
     drawPile: []
     throwPile: []
     hand: []
-    consumable: []
   consumable: []
   spawnPoint: {fileID: 1630017147}
   startPoint: {fileID: 379880927}
@@ -1292,9 +1283,11 @@ MonoBehaviour:
   TimeLineRect: {fileID: 1461354141}
   playerIconPrefab: {fileID: 4011001733762979828, guid: bb54a69e06880c04188b7f66b4f28c96, type: 3}
   enemyIconPrefab: {fileID: 8723855139979782764, guid: d1d881159f7a7394cb17103aeefa008d, type: 3}
+  summonIconPrefab: {fileID: 4011001733762979828, guid: 5a5957d58b05a944fb7ba269c18cbd76, type: 3}
   DM: {fileID: 1077267930}
   actionBarManager: {fileID: 1077267931}
   check: 0
+  playerData: {fileID: 0}
   icons: []
   speeds: []
   iconOwners: []
@@ -1445,10 +1438,13 @@ MonoBehaviour:
   SongDuration: 0
   preparing: 0
   shouldExitSpecialDeck: 0
+  FireEnchant: 0
   Hpbar: {fileID: 1089526131}
   DM: {fileID: 0}
   actionBarManager: {fileID: 0}
   timeLineManager: {fileID: 1461354142}
+  rectTransform: {fileID: 914151727}
+  summons: []
 --- !u!1 &1630017146
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,0 +1,47 @@
+using UnityEngine;
+
+public class WaterSong : CardData
+{
+    public WaterSong()
+    {
+        cardName = "WaterSong";
+        cardClass = CardClass.BARD;
+        cardTarget = CardTarget.SELF;
+        cardType = CardType.SKILL;
+        cost = 3;
+    }
+
+    public override void Use(PlayerData p, EnemyData e)
+    {
+        base.Use(p, e);
+        GameObject cardObject = p.DM.currentDeck.hand.Find(card => card.GetComponent<CardDisplay>().cardName == cardName);
+        p.Performing(4, "WaterSong", cardObject, SongType.WaterSong);
+        GameObject prefab = Resources.Load<GameObject>("Prefab/Summons/WaterFighter");
+        if (prefab == null)
+        {
+            return;
+        }
+        GameObject summonObj = GameObject.Instantiate(prefab, p.rectTransform);
+        SummonData summon = summonObj.GetComponent<SummonData>();
+        summon.owner = p;
+        summon.Initialize(summonObj);
+        p.AddSummon(summon);
+        if (summon.timeLineManager == null)
+            summon.timeLineManager = UnityEngine.Object.FindAnyObjectByType<TimeLineManager>();
+        summon.timeLineManager.CreateSummonIcon(summon);
+        
+        GameObject prefab1 = Resources.Load<GameObject>("Prefab/Summons/WaterGuardian");
+        if (prefab == null)
+        {
+            return;
+        }
+        GameObject summonObj1 = GameObject.Instantiate(prefab, p.rectTransform);
+        SummonData summon1 = summonObj.GetComponent<SummonData>();
+        summon1.owner = p;
+        summon1.Initialize(summonObj1);
+        p.AddSummon(summon1);
+        if (summon1.timeLineManager == null)
+        summon1.timeLineManager = UnityEngine.Object.FindAnyObjectByType<TimeLineManager>();
+        summon1.timeLineManager.CreateSummonIcon(summon1);
+    }
+}

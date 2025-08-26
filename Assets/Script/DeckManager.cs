@@ -6,7 +6,8 @@ public class DeckManager : MonoBehaviour
 {
     public static DeckManager Instance;
 
-    [SerializeField] private List<GameObject> mainDrawPile = new List<GameObject>();
+    [SerializeField] public List<GameObject> MainDeck = new List<GameObject>();
+    [SerializeField] public List<GameObject> InbattleMainDrawPile = new List<GameObject>();
     private DeckState mainDeck = new DeckState();
 
     [SerializeField] private List<SpecialDeckConfig> specialDeckConfigs = new List<SpecialDeckConfig>();
@@ -15,9 +16,9 @@ public class DeckManager : MonoBehaviour
     private Dictionary<string, List<GameObject>> specialDeckTemplates = new Dictionary<string, List<GameObject>>();
 
     public DeckState currentDeck;
-    private string currentDeckType = "Main";
-
     public List<GameObject> consumable = new List<GameObject>();
+
+    private string currentDeckType = "Main";
 
     public RectTransform spawnPoint;
     public RectTransform startPoint;
@@ -31,7 +32,9 @@ public class DeckManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
-        mainDeck.drawPile = new List<GameObject>(mainDrawPile);
+        // 初始化戰鬥用抽牌堆
+        InbattleMainDrawPile = new List<GameObject>(MainDeck);
+        mainDeck.drawPile = new List<GameObject>(InbattleMainDrawPile);
         currentDeck = mainDeck;
 
         foreach (var config in specialDeckConfigs)
@@ -55,58 +58,61 @@ public class DeckManager : MonoBehaviour
     }
 
     public void AddCard(int count)
+{
+    for (int i = 0; i < count; i++)
     {
-        for (int i = 0; i < count; i++)
+        if (currentDeck.drawPile.Count == 0)
         {
-            if (currentDeck.drawPile.Count == 0)
-            {
-                ResetDrawPile();
-                if (currentDeck.drawPile.Count == 0) break;
-            }
-            if (currentDeck.drawPile.Count > 0)
-            {
-                int randomIndex = Random.Range(0, currentDeck.drawPile.Count);
-                GameObject cardPrefab = currentDeck.drawPile[randomIndex];
-                currentDeck.drawPile.RemoveAt(randomIndex);
-
-                GameObject cardInstance = Instantiate(cardPrefab, startPoint.position, Quaternion.identity);
-                cardInstance.SetActive(true);
-                cardInstance.transform.SetParent(transform, false);
-
-                CardDisplay identity = cardInstance.GetComponent<CardDisplay>();
-                CardAction action = cardInstance.GetComponent<CardAction>();
-                if (identity != null && action != null)
-                {
-                    CardData data = CardFactory.CreateCard(identity.cardName);
-                    action.SetCardData(data);
-                }
-
-                RectTransform cardRectTransform = cardInstance.GetComponent<RectTransform>();
-                cardRectTransform.anchoredPosition = startPoint.anchoredPosition;
-
-                ResetCardState(cardInstance);
-
-                currentDeck.hand.Add(cardInstance);
-            }
+            Shuffle();
+            if (currentDeck.drawPile.Count == 0) break;
         }
-        RefreshHand();
+
+        if (currentDeck.drawPile.Count > 0)
+        {
+            int randomIndex = Random.Range(0, currentDeck.drawPile.Count);
+            GameObject cardPrefab = currentDeck.drawPile[randomIndex];
+            currentDeck.drawPile.RemoveAt(randomIndex);
+
+            GameObject card = Instantiate(cardPrefab, startPoint.position, Quaternion.identity, transform);
+
+            CardDisplay identity = card.GetComponent<CardDisplay>();
+            CardAction action = card.GetComponent<CardAction>();
+            if (identity != null && action != null)
+            {
+                CardData data = CardFactory.CreateCard(identity.cardName);
+                action.SetCardData(data);
+            }
+
+            RectTransform cardRectTransform = card.GetComponent<RectTransform>();
+            cardRectTransform.anchoredPosition = startPoint.anchoredPosition;
+
+            ResetCardState(card);
+
+            currentDeck.hand.Add(card);
+        }
     }
+    RefreshHand();
+}
 
-    private void ResetDrawPile()
+    /// <summary>
+    /// 把丟棄堆洗回抽牌堆
+    /// </summary>
+   public void Shuffle()
+{
+    if (currentDeck.throwPile.Count > 0)
     {
-        if (currentDeckType == "Main")
-        {
-            currentDeck.drawPile = new List<GameObject>(mainDrawPile);
-        }
-        else
-        {
-            if (specialDeckTemplates.ContainsKey(currentDeckType))
-            {
-                currentDeck.drawPile = new List<GameObject>(specialDeckTemplates[currentDeckType]);
-            }
-        }
+        currentDeck.drawPile.AddRange(currentDeck.throwPile);
         currentDeck.throwPile.Clear();
     }
+
+    // Fisher-Yates 洗牌
+    for (int i = 0; i < currentDeck.drawPile.Count; i++)
+    {
+        int swapIndex = Random.Range(i, currentDeck.drawPile.Count);
+        (currentDeck.drawPile[i], currentDeck.drawPile[swapIndex]) = 
+            (currentDeck.drawPile[swapIndex], currentDeck.drawPile[i]);
+    }
+}
 
     private void ResetCardState(GameObject card)
     {
@@ -164,17 +170,24 @@ public class DeckManager : MonoBehaviour
     }
 
     public void EndTurn()
+{
+    var cardsToMove = new List<GameObject>(currentDeck.hand);
+    foreach (GameObject card in cardsToMove)
     {
-        foreach (Transform card in transform)
+        currentDeck.hand.Remove(card);
+        CardDisplay display = card.GetComponent<CardDisplay>();
+        if (display != null)
         {
-            if (card.gameObject.activeSelf)
+            GameObject prefab = Resources.Load<GameObject>($"Prefab/Card/{display.cardName}");
+            if (prefab != null)
             {
-                currentDeck.throwPile.Add(card.gameObject);
-                Destroy(card.gameObject);
+                currentDeck.throwPile.Add(prefab);
             }
         }
-        currentDeck.hand.Clear();
+
+        Destroy(card);
     }
+}
 
     public void EnterSpecialDeck(string deckType, GameObject usedCard)
     {
@@ -182,32 +195,24 @@ public class DeckManager : MonoBehaviour
 
         if (usedCard != null)
         {
-            currentDeck.throwPile.Add(usedCard);
-            usedCard.SetActive(false);
             currentDeck.hand.Remove(usedCard);
+            currentDeck.throwPile.Add(usedCard);
+
+            usedCard.SetActive(false);
             ResetCardState(usedCard);
-            Destroy(usedCard);
         }
 
-        var cardsToRemove = new List<GameObject>();
-        foreach (GameObject card in currentDeck.hand)
+        foreach (GameObject card in new List<GameObject>(currentDeck.hand))
         {
-            if (card != null && card != usedCard)
-            {
-                cardsToRemove.Add(card);
-            }
-        }
-        foreach (GameObject card in cardsToRemove)
-        {
-            card.SetActive(false);
-            Destroy(card);
             currentDeck.hand.Remove(card);
+            currentDeck.throwPile.Add(card);
+
+            card.SetActive(false);
         }
 
         specialDecks[deckType].drawPile = new List<GameObject>(specialDeckTemplates[deckType]);
         specialDecks[deckType].throwPile.Clear();
         specialDecks[deckType].hand.Clear();
-        specialDecks[deckType].consumable.Clear();
 
         currentDeck = specialDecks[deckType];
         currentDeckType = deckType;
@@ -219,37 +224,67 @@ public class DeckManager : MonoBehaviour
     {
         if (currentDeckType == "Main") return;
 
-        var cardsToRemove = new List<GameObject>();
-        foreach (GameObject card in currentDeck.hand)
+        foreach (GameObject card in new List<GameObject>(currentDeck.hand))
         {
-            if (card != null)
-            {
-                cardsToRemove.Add(card);
-            }
-        }
-        foreach (GameObject card in cardsToRemove)
-        {
-            card.SetActive(false);
-            Destroy(card);
             currentDeck.hand.Remove(card);
+            currentDeck.throwPile.Add(card);
+
+            card.SetActive(false);
         }
 
-        mainDeck.drawPile = new List<GameObject>(mainDrawPile);
+        mainDeck.drawPile = new List<GameObject>(InbattleMainDrawPile);
         mainDeck.throwPile.Clear();
-        consumable = new List<GameObject>();
         currentDeck = mainDeck;
         currentDeckType = "Main";
+    }
 
-        // 抽牌邏輯移到 StartTurn
+    public void CreateCardInstance(CardData data)
+    {
+        GameObject prefab = Resources.Load<GameObject>($"Prefab/Card/{data.cardName}");
+        if (prefab == null)
+        {
+            UnityEngine.Debug.LogError($"Prefab for {data.cardName} not found at Prefab/Card/{data.cardName}!");
+            return;
+        }
+        GameObject cardInstance = GameObject.Instantiate(prefab, startPoint.position, Quaternion.identity, transform);
+        CardAction action = cardInstance.GetComponent<CardAction>();
+        if (action != null) action.SetCardData(data);
+
+        currentDeck.hand.Add(cardInstance);
+        RefreshHand();
+    }
+
+    public void AddRandomCardToHand()
+    {
+        var keys = new List<string>(CardFactory.GetAllCardIds());
+        string randomKey = keys[UnityEngine.Random.Range(0, keys.Count)];
+        CardData newCard = CardFactory.CreateCard(randomKey);
+
+        newCard.cost = 1;
+        Debug.Log("add"+newCard);
+        CreateCardInstance(newCard);
+    }
+
+    public void AddCardByNameContains(string keyword)
+    {
+        var keys = new List<string>(CardFactory.GetAllCardIds());
+        var matched = keys.FindAll(k => k.Contains(keyword));
+
+        if (matched.Count == 0) return;
+
+        string chosen = matched[UnityEngine.Random.Range(0, matched.Count)];
+        CardData newCard = CardFactory.CreateCard(chosen);
+
+        CreateCardInstance(newCard);
     }
 }
+
 [System.Serializable]
 public class DeckState
 {
     public List<GameObject> drawPile = new List<GameObject>();
     public List<GameObject> throwPile = new List<GameObject>();
     public List<GameObject> hand = new List<GameObject>();
-    public List<GameObject> consumable = new List<GameObject>();
 }
 
 [System.Serializable]

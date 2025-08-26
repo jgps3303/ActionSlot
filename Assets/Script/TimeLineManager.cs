@@ -1,15 +1,19 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 
 public class TimeLineManager : MonoBehaviour
 {
     public RectTransform TimeLineRect;
     public GameObject playerIconPrefab;
     public GameObject enemyIconPrefab;
-    public DeckManager DM; // 恢復 DeckManager 引用
-    public ActionBarManager actionBarManager; // 恢復 ActionBarManager 引用
+    public GameObject summonIconPrefab;
+
+    public DeckManager DM;
+    public ActionBarManager actionBarManager;
     public bool check = false;
+    public PlayerData playerData;
 
     public List<RectTransform> icons = new List<RectTransform>();
     public List<float> speeds = new List<float>();
@@ -26,6 +30,7 @@ public class TimeLineManager : MonoBehaviour
     void Start()
     {
         TimeLineLength = TimeLineRect.rect.width;
+        playerData = FindAnyObjectByType<PlayerData>();
         DM = FindAnyObjectByType<DeckManager>(); // 初始化 DeckManager
         actionBarManager = FindAnyObjectByType<ActionBarManager>(); // 初始化 ActionBarManager
         InitializeCharacters();
@@ -75,7 +80,12 @@ public class TimeLineManager : MonoBehaviour
         int index = iconOwners.IndexOf(owner);
         if (index != -1)
         {
-            Destroy(icons[index].gameObject); // 銷毀 ICON 遊戲對象
+            if (currentTurnActor == owner)
+            {
+                EndTurn();
+            }
+
+            Destroy(icons[index].gameObject);
             icons.RemoveAt(index);
             speeds.RemoveAt(index);
             iconOwners.RemoveAt(index);
@@ -107,9 +117,7 @@ public class TimeLineManager : MonoBehaviour
         {
             if (check)
             {
-                actionBarManager.action(); // 使用 ActionBarManager
-                DM.EndTurn(); // 使用 DeckManager
-                EndTurn();
+                StartCoroutine(PlayerActionCoroutine());
             }
         }
     }
@@ -144,17 +152,49 @@ public class TimeLineManager : MonoBehaviour
 
         if (actor.CompareTag("Player"))
         {
+            if (playerData.Effects.ContainsKey("PrimaryColor"))
+            {
+                int stacks = (int)playerData.Effects["PrimaryColor"].Sum(e => e.value);
+                for (int i = 0; i < stacks; i++)
+                    DM.AddRandomCardToHand();
+            }
+
+            if (playerData.Effects.ContainsKey("MasterOfBow"))
+            {
+                int stacks = (int)playerData.Effects["MasterOfBow"].Sum(e => e.value);
+                for (int i = 0; i < stacks; i++)
+                    DM.AddCardByNameContains("Shot");
+            }
             DM.StartTurn();
+            playerData.BurnDamageCount();
+
+
         }
         else if (actor.CompareTag("Enemy"))
         {
-            Debug.Log("敵人回合開始，執行行動中...");
             StartCoroutine(EnemyActionCoroutine());
+        }
+        else if (actor.CompareTag("Summon"))
+        {
+            Debug.Log("summons get Turn");
+            SummonData summonData = actor.GetComponent<SummonData>();
+            if (summonData != null)
+            {
+
+                summonData.TurnStart();
+            }
+            EndTurn();
         }
     }
 
     IEnumerator EnemyActionCoroutine()
     {
+        if (currentTurnActor == null)
+        {
+            EndTurn();
+            yield break;
+        }
+
         yield return StartCoroutine(ExecuteEnemyAction());
         EndTurn();
     }
@@ -164,17 +204,27 @@ public class TimeLineManager : MonoBehaviour
         EnemyManager em = currentTurnActor.GetComponent<EnemyManager>();
         if (em != null && em.enemyAI != null)
         {
-            yield return em.enemyAI.Act(this, currentTurnIcon);
-        }
-        else
-        {
-            Debug.LogWarning("找不到 EnemyManager 或 AI，執行預設等待...");
-            yield return new WaitForSeconds(0.5f);
+            em.enemyData.BurnDamageCount();
+            if (em == null)
+            {
+                EndTurn();
+                yield break;
+            }
+
+            if (em.enemyAI != null)
+            {
+                yield return em.enemyAI.Act(this, currentTurnIcon);
+            }
+            else
+            {
+                yield return new WaitForSeconds(0.5f);
+            }
         }
     }
 
     void EndTurn()
     {
+        if (currentTurnActor == null) return;
         Debug.Log(currentTurnActor.name + " 回合結束！");
 
         int index = iconOwners.IndexOf(currentTurnActor);
@@ -184,11 +234,10 @@ public class TimeLineManager : MonoBehaviour
             accumulatedProgress[index] += nextProgressOffset[index]; // 應用下次進度偏移
             nextProgressOffset[index] = 0f; // 重置偏移
             icons[index].anchoredPosition = new Vector2(
-                TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
-                icons[index].anchoredPosition.y);
+            TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
+            icons[index].anchoredPosition.y);
         }
 
-        // 回合結束時計算冷卻
         if (currentTurnActor.CompareTag("Player"))
         {
             PlayerData playerData = currentTurnActor.GetComponent<PlayerData>();
@@ -227,7 +276,6 @@ public class TimeLineManager : MonoBehaviour
             }
             else
             {
-                // 即時調整當前進度
                 accumulatedProgress[index] += percentage / 100f; // 正數提前，負數推遲
                 accumulatedProgress[index] = Mathf.Clamp(accumulatedProgress[index], -1f, 1f); // 限制範圍 -100% 到 100%
                 icons[index].anchoredPosition = new Vector2(
@@ -235,6 +283,9 @@ public class TimeLineManager : MonoBehaviour
                     icons[index].anchoredPosition.y);
                 Debug.Log($"Adjusted current progress for {iconOwners[index].name} to {accumulatedProgress[index]}");
             }
+            icons[index].anchoredPosition = new Vector2(
+            TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
+            icons[index].anchoredPosition.y);
         }
     }
 
@@ -259,5 +310,18 @@ public class TimeLineManager : MonoBehaviour
     public bool IsActorInTurn(GameObject actor)
     {
         return currentTurnActor == actor;
+    }
+    public void CreateSummonIcon(SummonData summon)
+    {
+        CreateIcon(summonIconPrefab, summon.speed, summon.gameObject);
+    }
+    private IEnumerator PlayerActionCoroutine()
+    {
+        // 等 ActionBarManager 播放所有卡片
+        yield return StartCoroutine(actionBarManager.ExecuteActionsSequentially());
+
+        // 等卡片播放完畢後再處理 Deck 與回合結束
+        DM.EndTurn();
+        EndTurn();
     }
 }
