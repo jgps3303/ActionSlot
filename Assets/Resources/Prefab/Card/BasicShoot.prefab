@@ -92,6 +92,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardName: BasicShoot
   CtypeDisplay: 0
+  STD: 0
 --- !u!114 &8357180161397720910
 MonoBehaviour:
   m_ObjectHideFlags: 0

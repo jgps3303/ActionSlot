@@ -6,6 +6,8 @@ public class Surprise : CardData
     public Surprise()
     {
         cardName = "Surprise";
+        cardDisplayName = "出其不易";
+        cardDiscription = "打出抽牌堆中的隨機1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.SKILL;

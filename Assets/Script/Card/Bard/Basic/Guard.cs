@@ -5,6 +5,8 @@ public class Gurad : CardData
     public Gurad()
     {
         cardName = "Gurad";
+        cardDisplayName = "防禦";
+        cardDiscription = "獲得4點格擋";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

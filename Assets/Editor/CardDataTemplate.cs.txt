@@ -1,0 +1,27 @@
+using UnityEngine;
+
+public class #SCRIPTNAME# : CardData
+{
+    public #SCRIPTNAME#()
+    {
+        cardName = "#SCRIPTNAME#";
+	    cardDisplayName = "";
+	    cardDiscription = "";
+	    UpgradeDiscription = "";
+    }
+
+    public override void Use(PlayerData p, EnemyData e)
+    {
+        base.Use(p, e);
+    }
+
+    public override void Upgrade()
+    {
+        base.Upgrade();
+    }
+
+    public override void TempUpgrade()
+    {
+        base.TempUpgrade();
+    }
+}

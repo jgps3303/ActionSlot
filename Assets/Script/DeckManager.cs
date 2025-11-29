@@ -19,6 +19,11 @@ public class DeckManager : MonoBehaviour
     public List<GameObject> consumable = new List<GameObject>();
 
     private string currentDeckType = "Main";
+    [Header("Throw UI")]
+    public GameObject throwUI;
+    public GameObject confirmThrowButton;
+    private List<GameObject> selectedToThrow = new List<GameObject>();
+    private int requiredThrowCount = 0;
 
     public RectTransform spawnPoint;
     public RectTransform startPoint;
@@ -27,6 +32,8 @@ public class DeckManager : MonoBehaviour
     public float cardWidth = 190f;
     public int extraTurnDraw;
     public int extraDraw;
+    public int extraTurnThrow;
+    public int extraThrow;
     private const int HAND_LIMIT = 5;
 
     void Awake()
@@ -58,61 +65,59 @@ public class DeckManager : MonoBehaviour
     }
 
     public void AddCard(int count)
-{
-    for (int i = 0; i < count; i++)
     {
-        if (currentDeck.drawPile.Count == 0)
+        for (int i = 0; i < count; i++)
         {
-            Shuffle();
-            if (currentDeck.drawPile.Count == 0) break;
-        }
-
-        if (currentDeck.drawPile.Count > 0)
-        {
-            int randomIndex = Random.Range(0, currentDeck.drawPile.Count);
-            GameObject cardPrefab = currentDeck.drawPile[randomIndex];
-            currentDeck.drawPile.RemoveAt(randomIndex);
-
-            GameObject card = Instantiate(cardPrefab, startPoint.position, Quaternion.identity, transform);
-
-            CardDisplay identity = card.GetComponent<CardDisplay>();
-            CardAction action = card.GetComponent<CardAction>();
-            if (identity != null && action != null)
+            if (currentDeck.drawPile.Count == 0)
             {
-                CardData data = CardFactory.CreateCard(identity.cardName);
-                action.SetCardData(data);
+                Shuffle();
+                if (currentDeck.drawPile.Count == 0) break;
             }
 
-            RectTransform cardRectTransform = card.GetComponent<RectTransform>();
-            cardRectTransform.anchoredPosition = startPoint.anchoredPosition;
+            if (currentDeck.drawPile.Count > 0)
+            {
+                int randomIndex = Random.Range(0, currentDeck.drawPile.Count);
+                GameObject cardPrefab = currentDeck.drawPile[randomIndex];
+                currentDeck.drawPile.RemoveAt(randomIndex);
 
-            ResetCardState(card);
+                GameObject card = Instantiate(cardPrefab, startPoint.position, Quaternion.identity, transform);
 
-            currentDeck.hand.Add(card);
+                CardDisplay identity = card.GetComponent<CardDisplay>();
+                CardAction action = card.GetComponent<CardAction>();
+                if (identity != null && action != null)
+                {
+                    CardData data = CardFactory.CreateCard(identity.cardName);
+                    action.SetCardData(data);
+                }
+
+                RectTransform cardRectTransform = card.GetComponent<RectTransform>();
+                cardRectTransform.anchoredPosition = startPoint.anchoredPosition;
+
+                ResetCardState(card);
+
+                currentDeck.hand.Add(card);
+            }
         }
+        RefreshHand();
     }
-    RefreshHand();
-}
 
     /// <summary>
-    /// 把丟棄堆洗回抽牌堆
+    /// 洗牌
     /// </summary>
-   public void Shuffle()
-{
-    if (currentDeck.throwPile.Count > 0)
+    public void Shuffle()
     {
-        currentDeck.drawPile.AddRange(currentDeck.throwPile);
-        currentDeck.throwPile.Clear();
+        if (currentDeck.throwPile.Count > 0)
+        {
+            currentDeck.drawPile.AddRange(currentDeck.throwPile);
+            currentDeck.throwPile.Clear();
+        }
+        for (int i = 0; i < currentDeck.drawPile.Count; i++)
+        {
+            int swapIndex = Random.Range(i, currentDeck.drawPile.Count);
+            (currentDeck.drawPile[i], currentDeck.drawPile[swapIndex]) =
+                (currentDeck.drawPile[swapIndex], currentDeck.drawPile[i]);
+        }
     }
-
-    // Fisher-Yates 洗牌
-    for (int i = 0; i < currentDeck.drawPile.Count; i++)
-    {
-        int swapIndex = Random.Range(i, currentDeck.drawPile.Count);
-        (currentDeck.drawPile[i], currentDeck.drawPile[swapIndex]) = 
-            (currentDeck.drawPile[swapIndex], currentDeck.drawPile[i]);
-    }
-}
 
     private void ResetCardState(GameObject card)
     {
@@ -167,27 +172,32 @@ public class DeckManager : MonoBehaviour
 
         AddCard(HAND_LIMIT + extraTurnDraw + extraDraw);
         extraTurnDraw = 0;
+        int throwCount = extraTurnThrow + extraThrow;
+        if (throwCount > 0)
+        {
+            OpenThrowSelectUI(throwCount);
+        }
     }
 
     public void EndTurn()
-{
-    var cardsToMove = new List<GameObject>(currentDeck.hand);
-    foreach (GameObject card in cardsToMove)
     {
-        currentDeck.hand.Remove(card);
-        CardDisplay display = card.GetComponent<CardDisplay>();
-        if (display != null)
+        var cardsToMove = new List<GameObject>(currentDeck.hand);
+        foreach (GameObject card in cardsToMove)
         {
-            GameObject prefab = Resources.Load<GameObject>($"Prefab/Card/{display.cardName}");
-            if (prefab != null)
+            currentDeck.hand.Remove(card);
+            CardDisplay display = card.GetComponent<CardDisplay>();
+            if (display != null)
             {
-                currentDeck.throwPile.Add(prefab);
+                GameObject prefab = Resources.Load<GameObject>($"Prefab/Card/{display.cardName}");
+                if (prefab != null)
+                {
+                    currentDeck.throwPile.Add(prefab);
+                }
             }
-        }
 
-        Destroy(card);
+            Destroy(card);
+        }
     }
-}
 
     public void EnterSpecialDeck(string deckType, GameObject usedCard)
     {
@@ -261,7 +271,7 @@ public class DeckManager : MonoBehaviour
         CardData newCard = CardFactory.CreateCard(randomKey);
 
         newCard.cost = 1;
-        Debug.Log("add"+newCard);
+        Debug.Log("add" + newCard);
         CreateCardInstance(newCard);
     }
 
@@ -276,6 +286,103 @@ public class DeckManager : MonoBehaviour
         CardData newCard = CardFactory.CreateCard(chosen);
 
         CreateCardInstance(newCard);
+    }
+    /// <summary>
+    /// 開啟棄牌選擇介面
+    /// </summary>
+    public void OpenThrowSelectUI(int count)
+    {
+        if (throwUI != null)
+            throwUI.SetActive(true);
+
+        if (confirmThrowButton != null)
+            confirmThrowButton.SetActive(false);
+
+        requiredThrowCount = count;
+        selectedToThrow.Clear();
+
+        // 為手牌綁定點擊事件
+        foreach (GameObject card in currentDeck.hand)
+        {
+            var button = card.GetComponent<UnityEngine.UI.Button>();
+            if (button == null)
+                button = card.AddComponent<UnityEngine.UI.Button>();
+
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(() => ToggleSelectCard(card));
+        }
+    }
+
+    /// <summary>
+    /// 切換卡牌選擇狀態
+    /// </summary>
+    private void ToggleSelectCard(GameObject card)
+    {
+        if (selectedToThrow.Contains(card))
+        {
+            selectedToThrow.Remove(card);
+            card.transform.localScale = Vector3.one;
+        }
+        else
+        {
+            if (selectedToThrow.Count >= requiredThrowCount)
+            {
+                Debug.Log("已達上限，不能再選。");
+                return;
+            }
+            selectedToThrow.Add(card);
+            card.transform.localScale = Vector3.one * 1.1f;
+        }
+
+        if (confirmThrowButton != null)
+            confirmThrowButton.SetActive(selectedToThrow.Count == requiredThrowCount);
+    }
+    /// <summary>
+    /// 按下確認棄牌按鈕
+    /// </summary>
+    public void ConfirmThrowSelection()
+    {
+        if (selectedToThrow.Count < requiredThrowCount)
+        {
+            Debug.Log($"必須選擇 {requiredThrowCount} 張卡，當前選了 {selectedToThrow.Count}");
+            return;
+        }
+
+        ActionBarManager ABM = FindAnyObjectByType<ActionBarManager>();
+        if (ABM != null)
+            ABM.reset();
+
+        foreach (GameObject card in selectedToThrow)
+        {
+            currentDeck.hand.Remove(card);
+            CardDisplay display = card.GetComponent<CardDisplay>();
+
+            if (display != null)
+            {
+                GameObject prefab = Resources.Load<GameObject>($"Prefab/Card/{display.cardName}");
+                if (prefab != null)
+                    currentDeck.throwPile.Add(prefab);
+            }
+
+            Destroy(card);
+        }
+
+        extraTurnThrow = 0;
+        requiredThrowCount = 0;
+        selectedToThrow.Clear();
+
+        if (throwUI != null)
+            throwUI.SetActive(false);
+
+        if (confirmThrowButton != null)
+            confirmThrowButton.SetActive(false);
+
+        StartCoroutine(RefreshHandNextFrame());
+    }
+    private System.Collections.IEnumerator RefreshHandNextFrame()
+    {
+        yield return null;
+        RefreshHand();
     }
 }
 

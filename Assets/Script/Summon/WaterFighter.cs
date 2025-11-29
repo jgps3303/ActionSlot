@@ -29,6 +29,6 @@ public class WaterFighter : SummonData
     }
     public override void OnDeathEffect()
     {
-        Debug.Log("not in perform");
+        Debug.Log("is death");
     }
 }

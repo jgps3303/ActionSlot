@@ -175,9 +175,22 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
         public IEnumerator PlayCard(PlayerData p, EnemyData e)
     {
-        if(hasPlay & !playTwice) yield break;
+        if (hasPlay & !playTwice) yield break;
         hasPlay = true;
-        cardData.Use(p, e);
+
+        if (cardData.cardType == CardType.ATTACK && cardData.baseAttackTime > 1)
+        {
+            for (int i = 0; i < cardData.baseAttackTime; i++)
+            {
+                cardData.ApplyEffects(p, e);
+                yield return new WaitForSeconds(0.2f);
+            }
+        }
+        else
+        {
+            cardData.Use(p, e);
+        }
+        cardData.ResetInitialEffect(p, e);
         if (cardData.actionType == ActionType.CONSUMABLE)
         {
             var dm = p?.DM;
@@ -188,7 +201,8 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             }
             gameObject.SetActive(false);
         }
-        yield return new WaitForSeconds(0.2f);
+
         Debug.Log("animation End");
     }
+
 }

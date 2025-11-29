@@ -6,6 +6,8 @@ public class SummonWaterFighter : CardData
     public SummonWaterFighter()
     {
         cardName = "SummonWaterFighter";
+        cardDisplayName = "碧水鬥士";
+        cardDiscription = "召喚碧水鬥士，若場上已存在碧水鬥士則使我方全體單位獲得1臨時力量";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;
@@ -31,11 +33,11 @@ public class SummonWaterFighter : CardData
     public override void Upgrade()
     {
         base.Upgrade();
-
+        UpgradeBaseCost(0);
     }
     public override void TempUpgrade()
     {
         base.TempUpgrade();
-
+        UpgradeBaseCost(0);
     }
 }

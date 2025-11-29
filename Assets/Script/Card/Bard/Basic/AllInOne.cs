@@ -6,6 +6,9 @@ public class AllInOne : CardData
     public AllInOne()
     {
         cardName = "AllInOne";
+        cardDisplayName = "萬箭齊發";
+        cardDiscription = "打出抽牌堆中所有攻擊行動卡並將其[消耗]";
+        UpgradeDiscription = "[前奏：獲得1臨時力量]";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;  // 要先選敵人
         cardType = CardType.SKILL;

@@ -5,6 +5,8 @@ public class ArrowGet : CardData
     public ArrowGet()
     {
         cardName = "ArrowGet";
+        cardDisplayName = "取箭";
+        cardDiscription = "下回合額外抽取1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

@@ -5,6 +5,9 @@ public class WindSong : CardData
     public WindSong()
     {
         cardName = "WindSong";
+        cardDisplayName = "風之歌";
+        cardDiscription = "[演奏]演奏[風之歌]4回合";
+        UpgradeDiscription = "[前奏：獲得1臨時行動槽]";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

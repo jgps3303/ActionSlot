@@ -5,6 +5,9 @@ public class WaterSong : CardData
     public WaterSong()
     {
         cardName = "WaterSong";
+        cardDisplayName = "水之歌";
+        cardDiscription = "[演奏]演奏[水之歌]4回合";
+        UpgradeDiscription = "[前奏：獲得1臨時行動槽]";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

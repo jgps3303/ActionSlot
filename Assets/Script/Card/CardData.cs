@@ -41,7 +41,11 @@ public enum CardRarity
 public class CardData
 {
     public int cost, baseDamage, baseGuard, baseDraw, baseDiscard, baseheal, baseMagicNumber;
+    public int baseAttackTime = 1;
     public string cardName;
+    public string cardDisplayName;
+    public string cardDiscription;
+    public string UpgradeDiscription;
     public CardTarget cardTarget;
     public CardClass cardClass;
     public CardType cardType;
@@ -51,7 +55,8 @@ public class CardData
     public bool upgraded = false;
     public bool tempUpgraded = false;
     public bool consumable = false;
-    private int originalCost, originalDamage, originalGuard, originalDraw, originalMagicNumber;
+    private int originalCost , originalDamage, originalGuard, originalDraw, originalMagicNumber, originalAttackTime;
+    private string originalName, originalDiscription;
     public CardData()
     {
         SaveOriginalValues();
@@ -60,17 +65,21 @@ public class CardData
 
     private void SaveOriginalValues()
     {
+        originalName = cardName;
+        originalDiscription = cardDiscription;
         originalCost = cost;
         originalDamage = baseDamage;
         originalGuard = baseGuard;
         originalDraw = baseDraw;
         originalMagicNumber = baseMagicNumber;
+        originalAttackTime = baseAttackTime;
     }
     public virtual void Upgrade()
     {
         if (!upgraded)
         {
             upgraded = true;
+            UpgradeName();
         }
     }
     public virtual void TempUpgrade()
@@ -78,6 +87,7 @@ public class CardData
         if (!tempUpgraded)
         {
             tempUpgraded = true;
+            UpgradeName();
 
         }
     }
@@ -86,6 +96,8 @@ public class CardData
         if (tempUpgraded)
         {
             tempUpgraded = false;
+            cardName = originalName;
+            cardDiscription = originalDiscription;
             cost = originalCost;
             baseDamage = originalDamage;
             baseGuard = originalGuard;
@@ -96,7 +108,10 @@ public class CardData
     protected void UpgradeName()
     {
         if (!cardName.EndsWith("+"))
+        {
             cardName += "+";
+        }
+        cardDiscription += " " + UpgradeDiscription;
     }
 
     protected void UpgradeDamage(int amount) => baseDamage += amount;
@@ -111,23 +126,33 @@ public class CardData
             case CardTarget.SELF:
                 ApplyEffects(p);
                 break;
+
             case CardTarget.ENEMY:
-                if (cardType == CardType.ATTACK & p.FireEnchant)
+                if (cardType == CardType.ATTACK && p.FireEnchant && e != null)
                 {
-                    e.ApplyEffect("Burn", 1, 1, BuffStackType.StackValue);
+                    e.ApplyEffect("Burn", 1, -1, BuffStackType.StackValue);
                 }
-                ApplyEffects(p,e);
+                ApplyEffects(p, e);
                 break;
+
             case CardTarget.ALL_ENEMY:
-            if (cardType == CardType.ATTACK & p.FireEnchant)
+                var allEnemies = CardAction.EnemySelector.GetAllEnemies();
+                foreach (var enemyManager in allEnemies)
                 {
-                    e.ApplyEffect("Burn", 1, 1, BuffStackType.StackValue);
+                    var enemyData = enemyManager.enemyData;
+                    if (enemyData == null) continue;
+
+                    if (cardType == CardType.ATTACK && p.FireEnchant)
+                    {
+                        enemyData.ApplyEffect("Burn", 1, -1, BuffStackType.StackValue);
+                    }
+
+                    ApplyEffects(p, enemyData);
                 }
-                ApplyEffects(p,e);
                 break;
         }
     }
-    protected virtual void ApplyEffects(PlayerData player)
+    public virtual void ApplyEffects(PlayerData player)
     {
         if (baseDraw > 0)
         {
@@ -138,24 +163,31 @@ public class CardData
             player.GainGuard(baseGuard);
         }
     }
-    protected virtual void ApplyEffects(EnemyData enemy)
+    public virtual void ApplyEffects(EnemyData enemy)
     {
-        if (baseDamage > 0)
+        if (baseDamage > 0 && baseAttackTime > 0)
         {
-            enemy.TakeDamage(baseDamage);
+            for (int i = 0; i < baseAttackTime; i++)
+            {
+                enemy.TakeDamage(baseDamage);
+            }
         }
         
     }
-    protected virtual void ApplyEffects(PlayerData player, EnemyData enemy)
+    public virtual void ApplyEffects(PlayerData player, EnemyData enemy)
     {
         int finalDamage = 0;
         if (player.Effects.ContainsKey("Strength"))
         {
-            finalDamage = (int)player.Effects["Strength"][0].value;
+            finalDamage = (int)player.GetEffectTotal("Strength");
         }
-        if (baseDamage > 0)
+
+        if (baseDamage > 0 && baseAttackTime > 0)
         {
-            enemy.TakeDamage(baseDamage + finalDamage);
+            for (int i = 0; i < baseAttackTime; i++)
+            {
+                enemy.TakeDamage(baseDamage + finalDamage);
+            }
         }
     }
     public virtual void InitialEffect(PlayerData p, EnemyData e)

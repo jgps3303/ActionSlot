@@ -15,6 +15,6 @@ public class WaterGuardian : SummonData
     }
     public override void OnDeathEffect()
     {
-        Debug.Log("not in perform");
+        Debug.Log("is death");
     }
 }

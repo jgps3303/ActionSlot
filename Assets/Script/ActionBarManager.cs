@@ -29,8 +29,6 @@ public class ActionBarManager : MonoBehaviour
         CurrentSlot = 0;
         cardTargetMap.Clear();
     }
-
-    // 🔹 改成逐張 Coroutine 播放
     public void action()
     {
         StartCoroutine(ExecuteActionsSequentially());
@@ -51,7 +49,6 @@ public class ActionBarManager : MonoBehaviour
 
             // 找目標
             EnemyData e = GetTarget(action);
-
             yield return StartCoroutine(action.PlayCard(p, e));
         }
         ActionSlot.Clear();

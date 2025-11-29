@@ -1,16 +1,19 @@
 using UnityEngine;
 
-public class DelayShot : CardData
+public class DelayShoot : CardData
 {
-    public DelayShot()
+    public DelayShoot()
     {
-        cardName = "DelayShot";
+        cardName = "DelayShoot";
+        cardDisplayName = "推遲射擊";
+        cardDiscription = "造成11點傷害，推遲行動10%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.ATTACK;
         cardRarity = CardRarity.NORMAL;
         cost = 2;
         baseDamage = 11;
+        baseAttackTime = 1;
     }
 
     public override void Use(PlayerData p, EnemyData e)
@@ -22,12 +25,12 @@ public class DelayShot : CardData
     public override void Upgrade()
     {
         base.Upgrade();
-        UpgradeBaseCost(cost - 1);
+        UpgradeBaseCost(1);
     }
 
     public override void TempUpgrade()
     {
         base.TempUpgrade();
-        UpgradeBaseCost(cost - 1);
+        UpgradeBaseCost(1);
     }
 }

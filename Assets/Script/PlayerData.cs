@@ -5,6 +5,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UI;
 
+
 public enum BuffStackType
 {
     StackValue,
@@ -45,6 +46,14 @@ public class PlayerData : MonoBehaviour
         Hpbar.value = CurrentHP;
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
+    }
+    void Update()
+    {
+        if (Input.GetKeyDown("s"))
+        {
+            ApplyEffect("Strength", 6, -1, BuffStackType.StackValue);
+            Debug.Log("Strength total = " + GetEffectTotal("Strength"));
+        }
     }
 
     public void ApplyEffect(string effectType, float value, int duration = -1, BuffStackType stackType = BuffStackType.StackValue)
@@ -155,7 +164,7 @@ public class PlayerData : MonoBehaviour
 
         if (Effects.ContainsKey("WeakPoint"))
         {
-            int weakStacks = (int)Effects["WeakPoint"][0].value;
+            int weakStacks = (int)GetEffectTotal("WeakPoint");
             finalDamage += weakStacks * 2;
         }
         WaterGuardian guardian = null;
@@ -198,8 +207,17 @@ public class PlayerData : MonoBehaviour
         {
             Guard += amount;
         }
-
     }
+    public float GetEffectTotal(string key)
+    {
+        if (!Effects.TryGetValue(key, out var list) || list == null || list.Count == 0)
+            return 0f;
+        float sum = 0f;
+        for (int i = 0; i < list.Count; i++)
+            sum += list[i].value;
+        return sum;
+    }
+
 
     public void TurnAddCard(int amount)
     {
@@ -226,7 +244,7 @@ public class PlayerData : MonoBehaviour
         }
         
         float burnDamage = Effects["Burn"].Sum(a=>a.value);
-        TakeDamage((int)burnDamage);
+        CurrentHP = CurrentHP - (int)burnDamage;
         if (Effects.ContainsKey("Ignite"))
         {
             Effects["Burn"][0] = (Effects["Burn"][0].value - 1, Effects["Burn"][0].duration, Effects["Burn"][0].type);

@@ -5,13 +5,15 @@ public class BasicShoot : CardData
     public BasicShoot()
     {
         cardName = "BasicShoot";
+        cardDisplayName = "射擊";
+        cardDiscription = "造成5點傷害";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;
         cardRarity = CardRarity.BASIC;
-        actionType = ActionType.CONSUMABLE;
         cost = 1;
         baseDamage = 5;
+        baseAttackTime = 1;
     }
     public override void Use(PlayerData p, EnemyData e)
     {
