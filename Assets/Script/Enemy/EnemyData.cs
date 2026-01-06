@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,21 +8,24 @@ public class EnemyData : ScriptableObject
 {
     public int MaxHp = 20;
     public int CurrentHP = 20;
-    public float speed = 100f;
+    public float baseSpeed = 0.15f; // ✅ 建議用 progress/s（跟你的 timeline 0~1 對齊）
     public int Guard;
+
     public Slider Hpbar;
     public TimeLineManager timeLineManager;
 
-    public Dictionary<string, List<(float value, int duration, BuffStackType type)>> Effects = new Dictionary<string, List<(float value, int duration, BuffStackType type)>>();
     public void Initialize(GameObject owner)
     {
         if (Hpbar != null) return;
 
         CurrentHP = MaxHp;
-        GameObject healthBarPrefab = Resources.Load<GameObject>("Prefab/HpBar");
-        if (healthBarPrefab != null)
+
+        GameObject HPpBarPrefab = Resources.Load<GameObject>("Prefab/Battle/HpBar_Enemy");
+        if (HPpBarPrefab != null)
         {
-            GameObject healthBarInstance = Instantiate(healthBarPrefab, FindAnyObjectByType<Canvas>().transform);
+            GameObject healthBarInstance = Instantiate(
+                HPpBarPrefab, FindAnyObjectByType<Canvas>().transform);
+
             Hpbar = healthBarInstance.GetComponentInChildren<Slider>();
             if (Hpbar != null)
             {
@@ -34,121 +36,33 @@ public class EnemyData : ScriptableObject
         }
     }
 
-    public void ApplyEffect(string effectType, float value, int duration = -1, BuffStackType stackType = BuffStackType.StackValue)
+    // ✅ 給 timeline 取速度用（若你敵人用 EnemyManager/SpeedStat 也可不用）
+    public float GetSpeed(GameObject owner)
     {
-        if (!Effects.ContainsKey(effectType))
-            Effects[effectType] = new List<(float, int, BuffStackType)>();
+        float bonus = 0f;
+        var ec = owner.GetComponent<EffectController>();
+        if (ec != null) bonus = ec.Total(EffectController.EffectId.Speed);
 
-        if (stackType == BuffStackType.ExtendDuration)
-        {
-            if (Effects[effectType].Count > 0)
-            {
-                // 延長第一層的時間
-                var first = Effects[effectType][0];
-                int newDuration = first.duration + duration;
-                Effects[effectType][0] = (first.value, newDuration, first.type);
-            }
-            else
-            {
-                Effects[effectType].Add((value, duration, stackType));
-            }
-        }
-        else
-        {
-            // StackValue：永遠新建一層
-            Effects[effectType].Add((value, duration, stackType));
-        }
-
-        ApplyEffect(effectType);
+        return baseSpeed + bonus;
     }
 
-    public void RemoveBuff(string buffType)
-    {
-        if (Effects.ContainsKey(buffType))
-        {
-            Effects.Remove(buffType);
-            ApplyEffect(buffType);
-        }
-    }
-
-    private void ApplyEffect(string buffType)
-    {
-        float totalValue = 0f;
-        if (Effects.TryGetValue(buffType, out var list))
-        {
-            for (int i = 0; i < list.Count; i++)
-                totalValue += list[i].value;
-        }
-
-        switch (buffType)
-        {
-            case "Speed":
-                SpeedChange(totalValue); // 會用 base speed + totalValue
-                break;
-            case "Strength":
-                break;
-            case "Burn":
-                break;
-            case "Ignite":
-                break;
-            //虛弱 造成傷害減少25%
-            case "Weak":
-                break;
-            //易碎 受到傷害增加25%
-            case "Fragile":
-                break;
-            //碎甲 獲得的格檔減少25%    
-            case "ArmorBreak":
-                break;
-            //弱點 每層使受到傷害固定增加2    
-            case "WeakPoint":
-                break;            
-        }
-    }
-
-    private void SpeedChange(float totalSpeed)
-    {
-        if (timeLineManager != null)
-        {
-            GameObject owner = GetOwningGameObject();
-            if (owner != null)
-            {
-                int index = timeLineManager.iconOwners.IndexOf(owner);
-                if (index != -1)
-                {
-                    timeLineManager.speeds[index] = speed + totalSpeed;
-                }
-            }
-        }
-    }
-
-    private GameObject GetOwningGameObject()
-    {
-        EnemyManager[] managers = FindObjectsByType<EnemyManager>(FindObjectsSortMode.None);
-        foreach (var manager in managers)
-        {
-            if (manager.enemyData == this)
-            {
-                return manager.gameObject;
-            }
-        }
-        return null;
-    }
-
-    public void TakeDamage(int amount)
+    public void TakeDamage(GameObject owner, int amount)
     {
         int finalDamage = amount;
 
-        if (Effects.ContainsKey("Fragile"))
+        var ec = owner.GetComponent<EffectController>();
+        if (ec != null)
         {
-            finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
+            if (ec.Has(EffectController.EffectId.Fragile))
+                finalDamage = Mathf.RoundToInt(finalDamage * 1.25f);
+
+            if (ec.Has(EffectController.EffectId.WeakPoint))
+            {
+                int stacks = Mathf.RoundToInt(ec.Total(EffectController.EffectId.WeakPoint));
+                finalDamage += stacks * 2;
+            }
         }
 
-        if (Effects.ContainsKey("WeakPoint"))
-        {
-            int weakStacks = (int)Effects["WeakPoint"][0].value;
-            finalDamage += weakStacks * 2;
-        }
         if (Guard - finalDamage >= 0)
         {
             Guard -= finalDamage;
@@ -164,117 +78,81 @@ public class EnemyData : ScriptableObject
         updateHpUi();
     }
 
-    public void GainGuard(int amount)
+    public void GainGuard(GameObject owner, int amount)
     {
-        if (Effects.ContainsKey("ArmorBreak"))
+        var ec = owner.GetComponent<EffectController>();
+        if (ec != null && ec.Has(EffectController.EffectId.ArmorBreak))
         {
-            int modNum = (int)MathF.Round(amount * 0.75f);
-            Guard += modNum;
-        }
-        else
-        {
-            Guard += amount;
+            amount = (int)MathF.Round(amount * 0.75f);
         }
 
+        Guard += amount;
+        updateHpUi();
     }
 
-    public void BurnDamageCount()
+    // ✅ Burn/Ignite：照你原本規則
+    public void ApplyBurn(GameObject owner)
     {
-        if (!Effects.ContainsKey("Burn"))
-        {
+        var ec = owner.GetComponent<EffectController>();
+        if (ec == null) return;
+
+        if (!ec.Has(EffectController.EffectId.Burn))
             return;
-        }
-
-        float burnDamage = Effects["Burn"].Sum(a => a.value);
-        TakeDamage((int)burnDamage);
-
-        if (Effects.ContainsKey("Ignite"))
+        int burnDamage = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Burn));
+        if (burnDamage > 0)
         {
-            Effects["Burn"][0] = (Effects["Burn"][0].value - 1, Effects["Burn"][0].duration, Effects["Burn"][0].type);
+            CurrentHP -= burnDamage;
+            if (CurrentHP < 0) CurrentHP = 0;
+            updateHpUi();
+        }
+        if (ec.Has(EffectController.EffectId.Ignite))
+        {
+            ec.AdjustFirstValue(EffectController.EffectId.Burn, -1);
         }
         else
         {
-            Effects.Remove("Burn");
+            ec.Remove(EffectController.EffectId.Burn);
         }
     }
-    public void EffectTurnCountDown()
+
+
+    public void TickEffects(GameObject owner)
     {
-        var touchedKeys = new HashSet<string>(Effects.Keys);
-
-        var keys = new List<string>(Effects.Keys);
-        foreach (var key in keys)
-        {
-            var list = Effects[key];
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                var (value, duration, type) = list[i];
-                if (duration < 0)
-                    continue;
-
-                duration--;
-                if (duration <= 0)
-                {
-                    list.RemoveAt(i);
-                    continue;
-                }
-
-                list[i] = (value, duration, type);
-            }
-
-            if (list.Count == 0)
-                Effects.Remove(key);
-        }
-
-        foreach (var key in touchedKeys)
-            ApplyEffect(key);
+        owner.GetComponent<EffectController>()?.TickTurn();
     }
 
     public void updateHpUi()
     {
         if (Hpbar != null)
-        {
             Hpbar.value = CurrentHP;
-        }
     }
-
 
     public void UpdateHpBarPosition(Transform enemyTransform)
     {
-        if (Hpbar != null)
-        {
-            RectTransform hpRect = Hpbar.GetComponent<RectTransform>();
-            if (hpRect != null)
-            {
-                Vector3 viewportPos = Camera.main.WorldToViewportPoint(enemyTransform.position + Vector3.down * 1.5f);
-                RectTransform canvasRect = Hpbar.transform.parent.GetComponent<RectTransform>();
-                if (canvasRect != null)
-                {
-                    Vector2 canvasSize = canvasRect.sizeDelta;
-                    Vector2 localPos = new Vector2(
-                        (viewportPos.x * canvasSize.x) - (canvasSize.x * 0.5f),
-                        (viewportPos.y * canvasSize.y) - (canvasSize.y * 0.5f) + 50f
-                    );
-                    hpRect.anchoredPosition = localPos;
-                }
-            }
-        }
+        if (Hpbar == null) return;
+
+        RectTransform hpRect = Hpbar.GetComponent<RectTransform>();
+        if (hpRect == null) return;
+
+        Vector3 viewportPos = Camera.main.WorldToViewportPoint(enemyTransform.position + Vector3.down * 1.5f);
+        RectTransform canvasRect = Hpbar.transform.parent.GetComponent<RectTransform>();
+        if (canvasRect == null) return;
+
+        Vector2 canvasSize = canvasRect.sizeDelta;
+        Vector2 localPos = new Vector2(
+            (viewportPos.x * canvasSize.x) - (canvasSize.x * 0.5f),
+            (viewportPos.y * canvasSize.y) - (canvasSize.y * 0.5f) + 50f
+        );
+        hpRect.anchoredPosition = localPos;
     }
 
-    // 通用方法影響行動條
-    public void AdjustTimeLine(float percentage, bool isNextTurn = false)
+    // 通用方法影響行動條（保留）
+    public void AdjustTimeLine(GameObject owner, float percentage, bool isNextTurn = false)
     {
-        if (timeLineManager != null)
-        {
-            GameObject owner = GetOwningGameObject();
-            if (owner != null)
-            {
-                int index = timeLineManager.iconOwners.IndexOf(owner);
-                if (index != -1)
-                {
-                    timeLineManager.AdvanceIcon(timeLineManager.icons[index], percentage, isNextTurn);
-                    Debug.Log($"Adjusted {owner.name}'s timeline by {percentage}%{(isNextTurn ? " for next turn" : " instantly")}");
-                }
-            }
-        }
+        if (timeLineManager == null) return;
+
+        int index = timeLineManager.iconOwners.IndexOf(owner);
+        if (index != -1)
+            timeLineManager.AdvanceIcon(timeLineManager.icons[index], percentage, isNextTurn);
     }
 }

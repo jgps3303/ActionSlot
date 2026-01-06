@@ -15,7 +15,7 @@ public class DoubleShoot : CardData
         baseDamage = 6;
         baseAttackTime = 2;
     }
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
     }

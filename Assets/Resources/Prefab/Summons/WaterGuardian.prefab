@@ -12,6 +12,8 @@ GameObject:
   - component: {fileID: 3380506408287891532}
   - component: {fileID: 3405275301018521218}
   - component: {fileID: -5829437603473281308}
+  - component: {fileID: 1744090401143446690}
+  - component: {fileID: 2585340723705788286}
   m_Layer: 5
   m_Name: WaterGuardian
   m_TagString: Summon
@@ -89,10 +91,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   summonName: 
-  speed: 0.5
+  baseSpeed: 0.5
   MaxHp: 30
-  CurrentHp: 10
-  Guard: 0
   owner: {fileID: 0}
   timeLineManager: {fileID: 0}
   Hpbar: {fileID: 0}
+--- !u!114 &1744090401143446690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481089415497705077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04ca1c47b05e226439f6fc076b50934d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &2585340723705788286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 481089415497705077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1dabbd48a4ecb14db36bc56e3f476f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

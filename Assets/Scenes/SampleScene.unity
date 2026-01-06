@@ -340,6 +340,8 @@ GameObject:
   - component: {fileID: 304195554}
   - component: {fileID: 304195553}
   - component: {fileID: 304195552}
+  - component: {fileID: 304195557}
+  - component: {fileID: 304195556}
   m_Layer: 5
   m_Name: E1 (1)
   m_TagString: Enemy
@@ -431,6 +433,30 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 304195550}
   m_CullTransparentMesh: 1
+--- !u!114 &304195556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304195550}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04ca1c47b05e226439f6fc076b50934d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &304195557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304195550}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1dabbd48a4ecb14db36bc56e3f476f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &379880926
 GameObject:
   m_ObjectHideFlags: 0
@@ -1057,6 +1083,8 @@ GameObject:
   - component: {fileID: 895781786}
   - component: {fileID: 895781785}
   - component: {fileID: 895781784}
+  - component: {fileID: 895781788}
+  - component: {fileID: 895781789}
   m_Layer: 5
   m_Name: E1
   m_TagString: Enemy
@@ -1148,6 +1176,30 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 895781782}
   m_CullTransparentMesh: 1
+--- !u!114 &895781788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 895781782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1dabbd48a4ecb14db36bc56e3f476f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &895781789
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 895781782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04ca1c47b05e226439f6fc076b50934d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &914151723
 GameObject:
   m_ObjectHideFlags: 0
@@ -1273,8 +1325,10 @@ GameObject:
   m_Component:
   - component: {fileID: 1077267929}
   - component: {fileID: 1077267930}
+  - component: {fileID: 1077267934}
   - component: {fileID: 1077267931}
   - component: {fileID: 1077267932}
+  - component: {fileID: 1077267933}
   m_Layer: 5
   m_Name: GameManager
   m_TagString: Untagged
@@ -1313,25 +1367,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06fbb59c44e7a0f45b03cce20d3ad768, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  MainDeck:
-  - {fileID: 4223461944978903767, guid: 6bf203cb44351f842bb56df71e766861, type: 3}
-  - {fileID: 4223461944978903767, guid: 4b166a297facd404fae45c37e0bce012, type: 3}
-  - {fileID: 4223461944978903767, guid: 4b166a297facd404fae45c37e0bce012, type: 3}
-  - {fileID: 4223461944978903767, guid: d5c40607e310a284bbce363786f27aa4, type: 3}
-  - {fileID: 4223461944978903767, guid: d5c40607e310a284bbce363786f27aa4, type: 3}
-  - {fileID: 4223461944978903767, guid: 2366f6c19019a2c40a9941d6f5c934b8, type: 3}
-  - {fileID: 4223461944978903767, guid: 2366f6c19019a2c40a9941d6f5c934b8, type: 3}
-  - {fileID: 4223461944978903767, guid: 97cc2526831e0224f8eb325e9da8bb62, type: 3}
-  - {fileID: 4223461944978903767, guid: 97cc2526831e0224f8eb325e9da8bb62, type: 3}
+  cardPrefabDB: {fileID: 0}
+  MainDeck: []
   InbattleMainDrawPile: []
-  specialDeckConfigs:
-  - deckType: WindSong
-    drawPile:
-    - {fileID: 4223461944978903767, guid: 3d8367cfe919dd24e9982a978d260261, type: 3}
   currentDeck:
     drawPile: []
     throwPile: []
     hand: []
+    forcedTop: []
   consumable: []
   throwUI: {fileID: 38751974}
   confirmThrowButton: {fileID: 192281213}
@@ -1357,10 +1400,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ActionSlot: []
+  finaleCard: {fileID: 0}
   p: {fileID: 0}
-  MaxSlot: 3
+  MaxSlot: 0
   CurrentSlot: 0
   ExtraSlot: 0
+  turnExtraSlot: 0
 --- !u!114 &1077267932
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1373,6 +1418,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c911957f19080694ea486a2b7c0112e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1077267933
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1077267928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f819a129b3be849a90054a0f46f5bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  FaceInDice:
+  - faceName: 0
+    point: 0
+  - faceName: 0
+    point: 0
+  - faceName: 0
+    point: 0
+  - faceName: 0
+    point: 0
+  - faceName: 0
+    point: 0
+  - faceName: 0
+    point: 0
+  ABM: {fileID: 1077267931}
+  lastRollFaces: []
+  rollTimes: 0
+  totalPoint: 0
+--- !u!114 &1077267934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1077267928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40d4e768bdf123244a49147edeeb096e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  resourcesRoot: Prefab/Card
 --- !u!114 &1089526131 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 962011440767404405, guid: 69a370c81e435b24cac8a950fe870198, type: 3}
@@ -1577,13 +1664,13 @@ MonoBehaviour:
   enemyIconPrefab: {fileID: 8723855139979782764, guid: d1d881159f7a7394cb17103aeefa008d, type: 3}
   summonIconPrefab: {fileID: 4011001733762979828, guid: 5a5957d58b05a944fb7ba269c18cbd76, type: 3}
   DM: {fileID: 1077267930}
+  diceManager: {fileID: 1077267933}
   actionBarManager: {fileID: 1077267931}
   check: 0
-  playerData: {fileID: 0}
   icons: []
-  speeds: []
   iconOwners: []
   accumulatedProgress: []
+  nextProgressOffset: []
 --- !u!114 &1461354143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1633,6 +1720,8 @@ GameObject:
   - component: {fileID: 1468160750}
   - component: {fileID: 1468160749}
   - component: {fileID: 1468160751}
+  - component: {fileID: 1468160753}
+  - component: {fileID: 1468160752}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -1722,21 +1811,42 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d225ab1b5a5a0748bbb5d5881481874, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  speed: 1
-  MaxHP: 20
-  CurrentHP: 20
-  Guard: 0
+  baseSpeed: 1
+  MaxHP: 50
   performing: 0
   SongDuration: 0
-  preparing: 0
-  shouldExitSpecialDeck: 0
   FireEnchant: 0
   Hpbar: {fileID: 1089526131}
   DM: {fileID: 0}
   actionBarManager: {fileID: 0}
   timeLineManager: {fileID: 1461354142}
-  rectTransform: {fileID: 914151727}
   summons: []
+  health: {fileID: 0}
+  rectTransform: {fileID: 914151727}
+--- !u!114 &1468160752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1468160748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f1dabbd48a4ecb14db36bc56e3f476f4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1468160753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1468160748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04ca1c47b05e226439f6fc076b50934d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1630017146
 GameObject:
   m_ObjectHideFlags: 0
@@ -1975,7 +2085,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1675037307130125605, guid: 69a370c81e435b24cac8a950fe870198, type: 3}
       propertyPath: m_Name
-      value: HpBar
+      value: HpBar_Player
       objectReference: {fileID: 0}
     - target: {fileID: 3243260075550905072, guid: 69a370c81e435b24cac8a950fe870198, type: 3}
       propertyPath: m_Pivot.x

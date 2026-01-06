@@ -16,10 +16,10 @@ public class SlowShoot : CardData
         baseAttackTime = 1;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        e.ApplyEffect("Speed", -0.05f, 1);
+        AddEffect(e,EffectController.EffectId.Speed, -0.05f, 1);
     }
 
     public override void Upgrade()

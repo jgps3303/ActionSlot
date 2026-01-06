@@ -6,10 +6,10 @@ public class CardDisplay : MonoBehaviour
     public CardData cardData;
     public enum cardtypeDisplay
     {
-            ATTACK,
-            SKILL,
-            POWER,
-            MATERIAL
+        ATTACK,
+        SKILL,
+        POWER,
+        MATERIAL
     }
     public enum SpecialTypeDisplay
     {

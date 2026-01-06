@@ -15,7 +15,7 @@ public class OverDrawShoot : CardData
         baseDamage = 15;
         baseAttackTime = 1;
     }
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         p.AdjustTimeLine(-20f, true);

@@ -13,7 +13,7 @@ public class PushUp : CardData
         cardRarity = CardRarity.RARE;
         cost = 2;
     }
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         foreach (SummonData summonData in p.summons)

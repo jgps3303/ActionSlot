@@ -8,7 +8,7 @@ public class DelayShoot : CardData
         cardDisplayName = "推遲射擊";
         cardDiscription = "造成11點傷害，推遲行動10%";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
+        cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;
         cardRarity = CardRarity.NORMAL;
         cost = 2;
@@ -16,7 +16,7 @@ public class DelayShoot : CardData
         baseAttackTime = 1;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager  e)
     {
         base.Use(p, e);
         e.AdjustTimeLine(-10f,false);

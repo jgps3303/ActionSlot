@@ -16,31 +16,27 @@ public class BouncingArrow : CardData
         baseDamage = 4;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager _ignored = null)
     {
         List<EnemyManager> enemies = CardAction.EnemySelector.GetAllEnemies();
-        if (enemies == null || enemies.Count == 0)
-            return;
-
+        if (enemies == null || enemies.Count == 0) return;
         int enemyCount = enemies.Count;
+        int strengthBonus = 0;
+        var pEc = p.GetComponent<EffectController>();
+        if (pEc != null)
+            strengthBonus = Mathf.RoundToInt(pEc.Total(EffectController.EffectId.Strength));
 
         for (int i = 0; i < enemyCount; i++)
         {
             foreach (var enemy in enemies)
             {
-                if (enemy == null || enemy.enemyData == null) continue;
+                if (enemy == null) continue;
 
-                int totalDamage = baseDamage;
-                if (p.Effects.ContainsKey("Strength"))
-                {
-                    totalDamage += (int)p.GetEffectTotal("Strength");
-                }
-
-                enemy.enemyData.TakeDamage(totalDamage);
-
+                int totalDamage = baseDamage + strengthBonus;
+                enemy.TakeDamage(totalDamage);
                 if (p.FireEnchant)
                 {
-                    enemy.enemyData.ApplyEffect("Burn", 1, 1, BuffStackType.StackValue);
+                    AddEffect(enemy, EffectController.EffectId.Burn, 1f, 1, BuffStackType.StackValue);
                 }
             }
         }

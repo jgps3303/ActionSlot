@@ -5,7 +5,7 @@ public class WaterGuardian : SummonData
     public WaterGuardian()
     {
         MaxHp = 30;
-        speed = 0.5f;
+        baseSpeed = 0.5f;
         
     }
 

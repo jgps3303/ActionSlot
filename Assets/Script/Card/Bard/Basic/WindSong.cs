@@ -14,12 +14,12 @@ public class WindSong : CardData
         cost = 3;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         GameObject cardObject = p.DM.currentDeck.hand.Find(card => card.GetComponent<CardDisplay>().cardName == cardName);
         p.Performing(4, "WindSong", cardObject, SongType.WindSong);
-        p.ApplyEffect("Speed", 0.25f, 4,BuffStackType.StackValue);
-        p.ApplyEffect("ActionSlot", 1, 4,BuffStackType.StackValue);
+        AddEffect(p,EffectController.EffectId.Speed, 1f, 4,BuffStackType.StackValue);
+        AddEffect(p,EffectController.EffectId.ActionSlot, 1, 4,BuffStackType.StackValue);
     }
 }

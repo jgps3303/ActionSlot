@@ -17,7 +17,7 @@ public class AngerOfPoseidon : CardData
         baseAttackTime = 1;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         List<System.Type> summonTypes = new List<System.Type>();

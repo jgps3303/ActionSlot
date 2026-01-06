@@ -14,7 +14,7 @@ public class Surprise : CardData
         cardRarity = CardRarity.RARE;
         cost = 1;
     }
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         List<GameObject> attackCards = new List<GameObject>();

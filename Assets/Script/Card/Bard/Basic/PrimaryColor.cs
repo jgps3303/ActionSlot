@@ -13,10 +13,10 @@ public class PrimaryColor : CardData
         cardType = CardType.POWER;
         cost = 3;
     }
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        p.ApplyEffect("PrimaryColor", 1f, -1);
+        AddEffect(p, EffectController.EffectId.PrimaryColor, 1f, -1);
     }
         public override void Upgrade()
     {

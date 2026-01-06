@@ -15,7 +15,7 @@ public class AllInOne : CardData
         cost = 3;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
 

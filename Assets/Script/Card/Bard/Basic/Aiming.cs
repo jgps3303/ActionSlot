@@ -15,36 +15,31 @@ public class Aiming : CardData
         cost = 0;
     }
 
-    public override void Use(PlayerData p, EnemyData e)
+    public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        e.ApplyEffect("Fragile", 2, 2, BuffStackType.StackValue);
+
+        // 給予 2 層 Fragile，持續 2 回合
+        AddEffect(e, EffectController.EffectId.Fragile, 2, 2, BuffStackType.ExtendDuration);
     }
 
-    public override void Upgrade()
+    public override void InitialEffect(PlayerData p, EnemyManager e = null)
     {
-        base.Upgrade();
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-    }
-    public override void InitialEffect(PlayerData p, EnemyData e = null)
-    {
-        if (upgraded == true || tempUpgraded == true)
+        if (upgraded || tempUpgraded)
         {
-            p.ApplyEffect("Strength", 1, -1, BuffStackType.StackValue);
+            AddEffect(p, EffectController.EffectId.Strength, 1, -1, BuffStackType.StackValue);
             hasAppliedInitialEffect = true;
         }
     }
-    public override void ResetInitialEffect(PlayerData p, EnemyData e = null)
+
+    public override void ResetInitialEffect(PlayerData p, EnemyManager e = null)
     {
-        if (upgraded == true || tempUpgraded == true)
+        if (upgraded || tempUpgraded)
         {
             if (hasAppliedInitialEffect)
             {
-                p.ApplyEffect("Strength", -1, -1, BuffStackType.StackValue);
+                // 用 -1 抵掉前奏的 +1
+                AddEffect(p, EffectController.EffectId.Strength, -1, -1, BuffStackType.StackValue);
                 hasAppliedInitialEffect = false;
             }
         }

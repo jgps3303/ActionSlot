@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class EnemyManager : MonoBehaviour
+public class EnemyManager : MonoBehaviour, ITurnHooks
 {
     public EnemyData enemyData;
     public BaseEnemyAI enemyAI;
@@ -15,9 +15,12 @@ public class EnemyManager : MonoBehaviour
     {
         if (enemyData != null)
         {
-            enemyData = ScriptableObject.Instantiate(enemyData); // 創建獨立副本
+            enemyData = Instantiate(enemyData); // 創建獨立副本
             enemyData.Initialize(gameObject); // 傳遞自身以便定位
             enemyData.timeLineManager = timeLineManager; // 動態設置 TimeLineManager
+
+            var sp = GetComponent<SpeedStat>();
+            if (sp != null) sp.baseSpeed = enemyData.baseSpeed;
         }
     }
 
@@ -43,9 +46,19 @@ public class EnemyManager : MonoBehaviour
     public void DealDamageToPlayer(int amount)
     {
         PlayerData player = GameObject.FindWithTag("Player")?.GetComponent<PlayerData>();
+        int finalDamage = amount;
+        var ec = GetComponent<EffectController>();
+        if (ec.Has(EffectController.EffectId.Strength))
+        {
+            finalDamage += Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
+        }
+        if(ec.Has(EffectController.EffectId.Weak))
+        {
+            finalDamage = Mathf.RoundToInt(finalDamage * 0.75f);
+        }
         if (player != null)
         {
-            player.TakeDamage(amount);
+            player.TakeDamage(finalDamage,gameObject);
         }
     }
 
@@ -53,7 +66,33 @@ public class EnemyManager : MonoBehaviour
     {
         if (enemyData != null)
         {
-            enemyData.EffectTurnCountDown();
+            enemyData?.TickEffects(gameObject);
         }
+    }
+    public void TakeDamage(int amount)
+    {
+        if (enemyData != null)
+            enemyData.TakeDamage(gameObject, amount);
+    }
+
+    public void GainGuard(int amount)
+    {
+        if (enemyData != null)
+            enemyData.GainGuard(gameObject, amount);
+    }
+    public void AdjustTimeLine(float percentage, bool isNextTurn = false)
+    {
+        if (enemyData != null)
+            enemyData.AdjustTimeLine(gameObject, percentage, isNextTurn);
+    }
+
+    public void OnTurnStart()
+    {
+        enemyData?.ApplyBurn(gameObject);
+    }
+
+    public void OnTurnEnd()
+    {
+        enemyData?.TickEffects(gameObject);
     }
 }

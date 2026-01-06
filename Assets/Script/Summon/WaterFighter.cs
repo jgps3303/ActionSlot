@@ -5,13 +5,11 @@ public class WaterFighter : SummonData
     public WaterFighter()
     {
         MaxHp = 20;
-        speed = 0.5f;
-        
+        baseSpeed = 0.5f;
     }
 
     public override void TurnStart()
     {
-
         // if (owner.performing != true)
         // {
         //     Death();
@@ -19,14 +17,22 @@ public class WaterFighter : SummonData
         // else
         // {
             // Debug.Log("in perform");
-            GameObject[] enemy = GameObject.FindGameObjectsWithTag("Enemy");
-            foreach (var target in enemy)
-            {
-                EnemyManager EM = target.GetComponent<EnemyManager>();
-                EM.enemyData.TakeDamage(5);
-            }
         // }
+        int strength = 0;
+        var ec = GetComponent<EffectController>();
+        if (ec != null) strength = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
+
+        int dmg = 5 + strength;
+
+        GameObject[] enemyObjs = GameObject.FindGameObjectsWithTag("Enemy");
+        foreach (var obj in enemyObjs)
+        {
+            var em = obj.GetComponent<EnemyManager>();
+            if (em == null) continue;
+            em.TakeDamage(dmg);
+        }
     }
+
     public override void OnDeathEffect()
     {
         Debug.Log("is death");
