@@ -15,7 +15,7 @@ public class WaterEnchant : CardData
         cardRarity = CardRarity.RARE;
         cost = 0;
 
-        baseMagicNumber = 1; // 下回合獲得的行動槽數量
+        baseMagicNumber = 1;
     }
 
     public override void InitialEffect(PlayerData p, EnemyManager e = null)

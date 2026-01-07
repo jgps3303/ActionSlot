@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class SpeedStat : MonoBehaviour, ISpeedProvider
 {
-    public float baseSpeed = 0.1f; // 依你專案調整
+    public float baseSpeed = 0.1f;
     public EffectController effects;
 
     void Awake()

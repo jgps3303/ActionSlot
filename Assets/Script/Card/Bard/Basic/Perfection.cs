@@ -17,15 +17,12 @@ public class Perfection : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-
-        // 這場戰鬥永久：cost -1
         AddEffect(p, EffectController.EffectId.CostDown, 1f, -1, BuffStackType.StackValue);
     }
 
     public override void Upgrade()
     {
         base.Upgrade();
-        // 你的規則：-1 大概率是減費
         UpgradeBaseCost(2);
     }
 

@@ -4,7 +4,7 @@ public class EnemyManager : MonoBehaviour, ITurnHooks
 {
     public EnemyData enemyData;
     public BaseEnemyAI enemyAI;
-    public TimeLineManager timeLineManager; // 移動到 EnemyManager，Inspector 綁定
+    public TimeLineManager timeLineManager;
 
     void Awake()
     {
@@ -15,9 +15,9 @@ public class EnemyManager : MonoBehaviour, ITurnHooks
     {
         if (enemyData != null)
         {
-            enemyData = Instantiate(enemyData); // 創建獨立副本
-            enemyData.Initialize(gameObject); // 傳遞自身以便定位
-            enemyData.timeLineManager = timeLineManager; // 動態設置 TimeLineManager
+            enemyData = Instantiate(enemyData);
+            enemyData.Initialize(gameObject);
+            enemyData.timeLineManager = timeLineManager;
 
             var sp = GetComponent<SpeedStat>();
             if (sp != null) sp.baseSpeed = enemyData.baseSpeed;
@@ -29,8 +29,8 @@ public class EnemyManager : MonoBehaviour, ITurnHooks
         if (enemyData != null && enemyData.CurrentHP <= 0)
         {
             RemoveFromTimeLine();
-            Destroy(enemyData.Hpbar.gameObject); // 銷毀血條
-            Destroy(gameObject); // 銷毀敵人
+            Destroy(enemyData.Hpbar.gameObject);
+            Destroy(gameObject);
         }
     }
 
@@ -39,7 +39,7 @@ public class EnemyManager : MonoBehaviour, ITurnHooks
         TimeLineManager timeLine = FindAnyObjectByType<TimeLineManager>();
         if (timeLine != null)
         {
-            timeLine.RemoveIcon(gameObject); // 調用 TimeLineManager 的方法移除 ICON
+            timeLine.RemoveIcon(gameObject);
         }
     }
 

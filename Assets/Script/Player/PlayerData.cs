@@ -3,10 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-
-/// <summary>
-/// 給 TimeLineManager 用：回合開始/結束時呼叫，讓效果系統不必塞在 TimeLineManager 裡
-/// </summary>
 public interface ITurnHooks
 {
     void OnTurnStart();
@@ -41,11 +37,8 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
     {
         effects = GetComponent<EffectController>();
         health = GetComponent<Health>();
-
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
-
-        // 初始化血量 UI
         if (health != null)
         {
             health.Init(MaxHP, Hpbar);
@@ -60,18 +53,13 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
         }
     }
 
-    // =========================
-    // ISpeedProvider
-    // =========================
     public float GetSpeed()
     {
         float bonus = (effects != null) ? effects.Total(EffectController.EffectId.Speed) : 0f;
         return baseSpeed + bonus;
     }
 
-    // =========================
-    // ITurnHooks（TimeLineManager 會在回合開始/結束呼叫）
-    // =========================
+    // 回合開始
     public void OnTurnStart()
     {
         int sp = (effects != null) ? Mathf.RoundToInt(effects.Total(EffectController.EffectId.SongPreparing)) : 0;
@@ -92,7 +80,6 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
 
     public void OnTurnEnd()
     {
-        // 效果倒數（duration--）
         effects?.TickTurn();
         if (performing)
         {
@@ -123,10 +110,6 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
         }
     }
 
-    // =========================
-    // 對外 API：其他系統/敵人會呼叫的功能
-    // =========================
-
     public void TurnAddCard(int amount)
     {
         DM.extraTurnDraw += amount;
@@ -137,7 +120,6 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
     }
     public void TakeDamage(int amount, GameObject attacker = null)
     {
-        // 水守護者替傷：照你原本邏輯保留
         WaterGuardian guardian = null;
         foreach (var summon in summons)
         {
@@ -166,13 +148,11 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
     public void AddSummon(SummonData summonData)
     {
         if (summonData == null) return;
-
-        // 滿上限就讓最早的一隻死亡
         if (summons.Count >= maxSummons)
         {
-            var oldest = summons[0];
-            if (oldest != null)
-                oldest.Death(); // 會自動 RemoveSummon + 移除Icon
+            var oldSummon = summons[0];
+            if (oldSummon != null)
+                oldSummon.Death();
             else
                 summons.RemoveAt(0);
         }

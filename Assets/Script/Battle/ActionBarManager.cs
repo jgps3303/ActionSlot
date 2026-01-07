@@ -18,17 +18,13 @@ public class ActionBarManager : MonoBehaviour
     {
         p = FindAnyObjectByType<PlayerData>();
     }
-
-    // =========================
-    // ✅ 目標 Map：敵人 + 召喚物
-    // =========================
     private readonly Dictionary<CardAction, EnemyManager> enemyTargetMap = new();
     private readonly Dictionary<CardAction, SummonData> summonTargetMap = new();
 
     public void SetEnemyTarget(CardAction card, EnemyManager enemy)
     {
         enemyTargetMap[card] = enemy;
-        summonTargetMap.Remove(card); // 避免同卡雙目標
+        summonTargetMap.Remove(card);
     }
 
     public void SetSummonTarget(CardAction card, SummonData summon)
@@ -73,11 +69,7 @@ public class ActionBarManager : MonoBehaviour
         {
             CardAction action = ActionSlot[i];
             int position = i;
-
-            // ✅ 位置效果（你原本的邏輯保留）
             action.cardData.ApplyPositionEffect(p, position == 0, position);
-
-            // ✅ Forge（你原本的邏輯保留）
             if (pec != null && pec.Has(EffectController.EffectId.Forge))
             {
                 if (!action.cardData.upgraded && !action.cardData.tempUpgraded)

@@ -17,8 +17,6 @@ public class RiskingLife : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-
-        // 給 1 層 => deathTimes = 1 + 1 = 2 次
         AddEffect(p, EffectController.EffectId.RiskingLife, 1, -1, BuffStackType.StackValue);
     }
 

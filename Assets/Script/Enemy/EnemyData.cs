@@ -8,7 +8,7 @@ public class EnemyData : ScriptableObject
 {
     public int MaxHp = 20;
     public int CurrentHP = 20;
-    public float baseSpeed = 0.15f; // ✅ 建議用 progress/s（跟你的 timeline 0~1 對齊）
+    public float baseSpeed = 0.15f;
     public int Guard;
 
     public Slider Hpbar;
@@ -17,9 +17,7 @@ public class EnemyData : ScriptableObject
     public void Initialize(GameObject owner)
     {
         if (Hpbar != null) return;
-
         CurrentHP = MaxHp;
-
         GameObject HPpBarPrefab = Resources.Load<GameObject>("Prefab/Battle/HpBar_Enemy");
         if (HPpBarPrefab != null)
         {
@@ -36,20 +34,17 @@ public class EnemyData : ScriptableObject
         }
     }
 
-    // ✅ 給 timeline 取速度用（若你敵人用 EnemyManager/SpeedStat 也可不用）
     public float GetSpeed(GameObject owner)
     {
         float bonus = 0f;
         var ec = owner.GetComponent<EffectController>();
         if (ec != null) bonus = ec.Total(EffectController.EffectId.Speed);
-
         return baseSpeed + bonus;
     }
 
     public void TakeDamage(GameObject owner, int amount)
     {
         int finalDamage = amount;
-
         var ec = owner.GetComponent<EffectController>();
         if (ec != null)
         {
@@ -62,7 +57,6 @@ public class EnemyData : ScriptableObject
                 finalDamage += stacks * 2;
             }
         }
-
         if (Guard - finalDamage >= 0)
         {
             Guard -= finalDamage;
@@ -85,12 +79,10 @@ public class EnemyData : ScriptableObject
         {
             amount = (int)MathF.Round(amount * 0.75f);
         }
-
         Guard += amount;
         updateHpUi();
     }
 
-    // ✅ Burn/Ignite：照你原本規則
     public void ApplyBurn(GameObject owner)
     {
         var ec = owner.GetComponent<EffectController>();
@@ -130,14 +122,11 @@ public class EnemyData : ScriptableObject
     public void UpdateHpBarPosition(Transform enemyTransform)
     {
         if (Hpbar == null) return;
-
         RectTransform hpRect = Hpbar.GetComponent<RectTransform>();
         if (hpRect == null) return;
-
         Vector3 viewportPos = Camera.main.WorldToViewportPoint(enemyTransform.position + Vector3.down * 1.5f);
         RectTransform canvasRect = Hpbar.transform.parent.GetComponent<RectTransform>();
         if (canvasRect == null) return;
-
         Vector2 canvasSize = canvasRect.sizeDelta;
         Vector2 localPos = new Vector2(
             (viewportPos.x * canvasSize.x) - (canvasSize.x * 0.5f),
@@ -146,7 +135,7 @@ public class EnemyData : ScriptableObject
         hpRect.anchoredPosition = localPos;
     }
 
-    // 通用方法影響行動條（保留）
+    //影響行動條
     public void AdjustTimeLine(GameObject owner, float percentage, bool isNextTurn = false)
     {
         if (timeLineManager == null) return;

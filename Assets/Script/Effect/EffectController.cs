@@ -15,31 +15,27 @@ public class EffectController : MonoBehaviour
         Fragile,
         ArmorBreak,
         WeakPoint,
-
-        // --- DOT / 狀態 ---
         Burn,
         Ignite,
-
-        // --- 你專案擴充用 ---
         ActionSlot,        // 行動槽增加
-        PrimaryColor,      // 回合開始抽隨機卡
-        MasterOfBow,       // 回合開始加射擊卡
+        PrimaryColor,      // 回合抽隨機
+        MasterOfBow,       // 回合加射擊
         FireArmor,         // 受傷給攻擊者灼傷
-        Forge,             // 打出的下X張卡 temp upgrade
-        CostDown,          // 費用-1（Perfection 類）
-        PlayingWater,      // 召喚物行動後給全體臨時力量
-        SandCastle,        // 你之前提到的（如果沒用到可刪）
+        Forge,             // 打出的下X張卡upgrade
+        CostDown,          // 費用-
+        PlayingWater,      // 行動後臨時力量
+        SandCastle,        // 沙堡
         Reborn,            // 歸來
         RiskingLife,       // 遺言觸發+次數
-        SongPreparing,     // 下回合抽特定類型卡（如果你有用到）
-        NextTurnSlot,    // 下回合臨時能量
+        SongPreparing,     // 抽特定
+        NextTurnSlot,    // 下回合行動槽
     }
 
     [System.Serializable]
     public class EffectInstance
     {
         public float value;
-        public int duration; // -1 永久
+        public int duration;
         public BuffStackType stackType;
         public bool fresh;
     }
@@ -57,7 +53,7 @@ public class EffectController : MonoBehaviour
             _effects[id] = list;
         }
 
-        // ExtendDuration：已有一層就延長第一層 duration（你原本設計）
+        // ExtendDuration延長
         if (stack == BuffStackType.ExtendDuration && list.Count > 0)
         {
             if (list[0].duration >= 0)
@@ -68,7 +64,7 @@ public class EffectController : MonoBehaviour
             return;
         }
 
-        // StackValue：永遠新增一層
+        // StackValue疊層
         list.Add(new EffectInstance
         {
             value = value,
@@ -104,8 +100,7 @@ public class EffectController : MonoBehaviour
             _effects.Remove(id);
     }
     /// <summary>
-    /// 回合倒數：把所有 duration>0 的效果扣 1。
-    /// ✅ 新套用的效果（fresh=true）第一次 Tick 不扣，避免「剛上就少一回合」
+    /// 回合倒數 duration>0 的-1。
     /// </summary>
     public void TickTurn()
     {
@@ -138,18 +133,14 @@ public class EffectController : MonoBehaviour
         }
     }
     /// <summary>
-    /// 調整第一層 value
+    /// 調整第一層
     /// </summary>
     public void AdjustFirstValue(EffectId id, float delta)
     {
         if (!_effects.TryGetValue(id, out var list) || list == null || list.Count == 0) return;
-
         list[0].value += delta;
-
-        // value <= 0 就移除第一層
         if (list[0].value <= 0f)
             list.RemoveAt(0);
-
         if (list.Count == 0)
             _effects.Remove(id);
     }

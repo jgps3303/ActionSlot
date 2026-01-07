@@ -18,8 +18,6 @@ public class Aiming : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-
-        // 給予 2 層 Fragile，持續 2 回合
         AddEffect(e, EffectController.EffectId.Fragile, 2, 2, BuffStackType.ExtendDuration);
     }
 
@@ -38,7 +36,6 @@ public class Aiming : CardData
         {
             if (hasAppliedInitialEffect)
             {
-                // 用 -1 抵掉前奏的 +1
                 AddEffect(p, EffectController.EffectId.Strength, -1, -1, BuffStackType.StackValue);
                 hasAppliedInitialEffect = false;
             }

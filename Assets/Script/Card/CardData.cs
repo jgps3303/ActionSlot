@@ -114,7 +114,6 @@ public class CardData
             case CardTarget.SELF:
                 ApplyEffects(p);
                 break;
-
             case CardTarget.ENEMY:
                 if (cardType == CardType.ATTACK && p.FireEnchant && e != null)
                 {
@@ -122,12 +121,11 @@ public class CardData
                     if (ec != null)
                         ec.Apply(EffectController.EffectId.Burn, 1, -1, BuffStackType.StackValue);
                 }
-
                 ApplyEffects(p, e);
                 break;
 
             case CardTarget.ALL_ENEMY:
-                var allEnemies = CardAction.EnemySelector.GetAllEnemies(); // 你原本就是回傳 EnemyManager 列表
+                var allEnemies = CardAction.EnemySelector.GetAllEnemies();
                 foreach (var enemyManager in allEnemies)
                 {
                     if (enemyManager == null) continue;
@@ -138,7 +136,6 @@ public class CardData
                         if (ec != null)
                             ec.Apply(EffectController.EffectId.Burn, 1, -1, BuffStackType.StackValue);
                     }
-
                     ApplyEffects(p, enemyManager);
                 }
                 break;
@@ -149,18 +146,16 @@ public class CardData
     {
         if (baseDraw > 0)
             player.TurnAddCard(baseDraw);
-
         if (baseGuard > 0)
             player.GainGuard(baseGuard);
     }
     public virtual void ApplyEffects(EnemyManager enemy)
     {
         if (enemy == null) return;
-
         if (baseDamage > 0 && baseAttackTime > 0)
         {
             for (int i = 0; i < baseAttackTime; i++)
-                enemy.TakeDamage(baseDamage); // 需要 EnemyManager 有 TakeDamage 轉接（我下面給你）
+                enemy.TakeDamage(baseDamage);
         }
     }
     public virtual void ApplyEffects(PlayerData player, EnemyManager enemy)
@@ -192,10 +187,8 @@ public class CardData
     protected void AddEffect(Component target, EffectController.EffectId id, float value, int duration = -1, BuffStackType stack = BuffStackType.StackValue)
     {
         if (target == null) return;
-
         var ec = target.GetComponent<EffectController>();
         if (ec == null) return;
-
         ec.Apply(id, value, duration, stack);
     }
     public bool HasTag(CardTag tag)

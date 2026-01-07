@@ -49,7 +49,6 @@ public class PrairieFire : CardData
     public override void Upgrade()
     {
         base.Upgrade();
-        // 你表格是 -1 => 通常是減費用
         UpgradeBaseCost(0);
     }
 

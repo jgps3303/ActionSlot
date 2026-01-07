@@ -51,7 +51,7 @@ public class TimeLineManager : MonoBehaviour
             if (EM != null && EM.enemyData != null)
             {
                 CreateIcon(enemyIconPrefab, enemy);
-                EM.enemyData.Initialize(enemy); // 你目前的敵人血條初始化仍保留
+                EM.enemyData.Initialize(enemy);
             }
         }
     }
@@ -109,20 +109,16 @@ public class TimeLineManager : MonoBehaviour
 
     float GetOwnerSpeed(GameObject owner)
     {
-        // ✅ 新：從 owner 上的 ISpeedProvider 取速度（玩家用 PlayerData.GetSpeed / 或 SpeedStat）
         var sp = owner.GetComponent<ISpeedProvider>();
         if (sp != null) return sp.GetSpeed();
-
-        // ✅ fallback：避免你還沒完全掛好元件就整個不動（之後可以移除）
         var pd = owner.GetComponent<PlayerData>();
-        if (pd != null) return pd.baseSpeed; // 你新 PlayerData 是 baseSpeed
+        if (pd != null) return pd.baseSpeed;
 
         var em = owner.GetComponent<EnemyManager>();
         if (em != null && em.enemyData != null) return em.enemyData.baseSpeed;
 
         var summon = owner.GetComponent<SummonData>();
         if (summon != null) return summon.baseSpeed;
-
         return 0f;
     }
 
@@ -132,9 +128,8 @@ public class TimeLineManager : MonoBehaviour
         {
             if (hasReachedEnd) return;
             if (iconOwners[i] == currentTurnActor) continue;
-
-            float speed = GetOwnerSpeed(iconOwners[i]);      // progress/s
-            float progress = speed * Time.deltaTime;         // 本幀增加
+            float speed = GetOwnerSpeed(iconOwners[i]);// progress/s
+            float progress = speed * Time.deltaTime;
             accumulatedProgress[i] += progress;
 
             icons[i].anchoredPosition = new Vector2(
@@ -216,10 +211,7 @@ public class TimeLineManager : MonoBehaviour
                 TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
                 icons[index].anchoredPosition.y);
         }
-
-        // ✅ 新：回合結束一律交給 actor 自己做（倒數、performing、效果結束等）
         currentTurnActor.GetComponent<ITurnHooks>()?.OnTurnEnd();
-
         currentTurnActor = null;
         currentTurnIcon = null;
         isPaused = false;

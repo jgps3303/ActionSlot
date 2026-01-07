@@ -61,8 +61,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         }
         cachedRealCost = realCost;
         canvasGroup.blocksRaycasts = false;
-
-        // 第一張選擇的卡：如果不是指定敵人的卡，先做 InitialEffect
         if (actionBarManager.ActionSlot.Count == 0)
         {
             isFirstSelectedCard = true;
@@ -72,14 +70,12 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
                 cardData.InitialEffect(actionBarManager.p, null);
             }
         }
-
-        // 需要選敵
         if (cardData.cardTarget == CardTarget.ENEMY)
         {
             var enemies = EnemySelector.GetAllEnemies();
             if (enemies.Count == 1)
             {
-                UseCard(enemies[0], realCost); // ✅ 直接用 EnemyManager
+                UseCard(enemies[0], realCost);
             }
             else if (enemies.Count > 1)
             {
@@ -124,7 +120,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         canvasGroup.blocksRaycasts = true;
     }
 
-    // ✅ 改：action 目標型別 EnemyManager
     public void action(PlayerData p, EnemyManager e)
     {
         cardData.Use(p, e);
@@ -172,7 +167,7 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
                         EnemyManager enemyManager = go.GetComponent<EnemyManager>();
                         if (enemyManager != null)
                         {
-                            selectedEnemy = enemyManager; // ✅ 直接存 EnemyManager
+                            selectedEnemy = enemyManager;
                             selected = true;
                             break;
                         }
@@ -208,9 +203,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
                 foreach (var result in results)
                 {
                     GameObject go = result.gameObject;
-
-                    // 你召喚物如果沒有 tag "Summon"，就改用 GetComponentInParent
-                    // 建議你召喚物本體 tag = "Summon"
                     if (go.CompareTag("Summon"))
                     {
                         selectedSummon = go.GetComponentInParent<SummonData>();
@@ -232,8 +224,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         UseCard(selectedSummon);
     }
 
-
-    // ✅ 改：UseCard 收 EnemyManager
     private void UseCard(EnemyManager enemy, int realCost)
     {
         actionBarManager.AddToActionSlot(this);
@@ -258,8 +248,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         actionBarManager.SetSummonTarget(this, summon);
     }
 
-    
-
     public IEnumerator PlayCard(PlayerData p, EnemyManager e, SummonData s)
     {
         if (hasPlay & !playTwice) yield break;
@@ -268,7 +256,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         {
             if (cardData.cardTarget == CardTarget.ALL_ENEMY)
             {
-                // ALL_ENEMY 交給 Use() 一次處理（Use 本身已吃 baseAttackTime）
                 cardData.Use(p, null);
             }
             else

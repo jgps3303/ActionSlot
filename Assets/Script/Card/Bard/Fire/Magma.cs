@@ -50,7 +50,6 @@ public class Magma : CardData
         ec.Apply(EffectController.EffectId.Burn, burn * mult, -1, BuffStackType.StackValue);
     }
 
-    // 把 Burn 的「總量」加減（用於撤銷前奏的 +3）
     private void AdjustBurnTotal(EffectController ec, float delta)
     {
         float burn = ec.Total(EffectController.EffectId.Burn);
