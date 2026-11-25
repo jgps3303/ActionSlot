@@ -115,8 +115,8 @@ public class MapScreen : MonoBehaviour
         bossButton = Button(root, Loc.Get("map.challengeBoss", "挑戰頭目"), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(360, 90),
                             () => RunManager.Instance.StartBattle("boss")).gameObject;
         bossButton.GetComponent<Image>().color = new Color32(150, 40, 40, 255);
-        // 骰子面板：畫面（棋盤）中央
-        optionRow = Rect(root, "DicePanel", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(900, 300));
+        // 骰子提示與確認：畫面下方（3D 骰子本體在棋盤中央）
+        optionRow = Rect(root, "DicePanel", new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(900, 150));
 
         // 格子提示
         tooltip = Rect(root, "Tooltip", new Vector2(0, 0), Vector2.zero, new Vector2(300, 80));
@@ -147,8 +147,8 @@ public class MapScreen : MonoBehaviour
     // 擲出 S.mapDiceRolled 顆 → 點骰子選要用的（再點取消）→ 顆數在 [mapUseMin, mapUseMax] 內才能確認。
     // 超過上限的選擇（依點選順序）顯示紅色。
     readonly List<int> selected = new List<int>();          // 已選的骰子（索引，依點選順序）
-    readonly List<Image> diceImgs = new List<Image>();
-    readonly List<Text> diceTexts = new List<Text>();
+    readonly List<MapDice3D> dice3d = new List<MapDice3D>();
+    Transform diceRoot;
     Button confirmButton;
     Text confirmText, diceHint;
 
@@ -178,45 +178,24 @@ public class MapScreen : MonoBehaviour
         Stretch(diceHint.rectTransform, new Vector2(0, -50), new Vector2(0, -10));
         diceHint.rectTransform.anchorMin = new Vector2(0, 1);
 
-        float size = 120, gap = 28, x0 = -(n - 1) * (size + gap) / 2f;
+        // 3D 骰子：棋盤中央，橫向排開
+        diceRoot = new GameObject("Dice").transform;
+        var center = board.WorldBounds().center;
+        diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
+        float gap = 1.35f, x0 = -(n - 1) * gap / 2f;
         for (int k = 0; k < n; k++)
         {
-            int idx = k;
-            var die = Rect(optionRow, "Die" + k, new Vector2(0.5f, 0.5f), new Vector2(x0 + k * (size + gap), 10), new Vector2(size, size));
-            var img = die.gameObject.AddComponent<Image>();
-            img.color = Color.white;
-            var btn = die.gameObject.AddComponent<Button>();
-            btn.transition = Selectable.Transition.None;
-            btn.onClick.AddListener(() => ToggleDie(idx));
-            var t = Label(die, 56, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Stretch(t.rectTransform);
-            t.color = new Color32(30, 30, 40, 255);
-            t.text = FaceLabel(k);
-            diceImgs.Add(img); diceTexts.Add(t);
-            if (animate) StartCoroutine(Tumble(die, t, k));
+            var d = MapDice3D.Create(diceRoot, k, S.dice, 0.95f);
+            d.transform.localPosition = new Vector3(x0 + k * gap, 0, 0);
+            int face = S.pendingRollFaces[k];
+            if (animate) d.Throw(new Vector3(x0 + k * gap * 0.3f, -cam.orthographicSize * 0.9f, 0), face, k * 0.12f, null);
+            else d.Settle(face);
+            dice3d.Add(d);
         }
 
         confirmButton = Button(optionRow, "", new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(360, 64), Confirm);
         confirmText = confirmButton.GetComponentInChildren<Text>();
         UpdateDiceSelection();
-    }
-
-    /// <summary>骰子翻滾動畫：亂數跳動＋旋轉，停在實際點數。</summary>
-    IEnumerator Tumble(RectTransform die, Text t, int k)
-    {
-        var rng = new System.Random(k * 31 + Time.frameCount);
-        die.localRotation = Quaternion.identity;
-        die.DOKill();
-        die.DOPunchRotation(new Vector3(0, 0, 360), 0.6f + k * 0.12f, 6, 0.6f);
-        die.DOPunchScale(Vector3.one * 0.2f, 0.6f + k * 0.12f, 5, 0.5f);
-        float end = Time.time + 0.55f + k * 0.12f;
-        while (Time.time < end)
-        {
-            t.text = (1 + rng.Next(6)).ToString();
-            yield return new WaitForSeconds(0.06f);
-        }
-        t.text = FaceLabel(k);
-        die.localRotation = Quaternion.identity;
     }
 
     void ToggleDie(int k)
@@ -232,13 +211,13 @@ public class MapScreen : MonoBehaviour
     /// <summary>更新骰子顏色、提示、確認鈕與落點預覽。</summary>
     void UpdateDiceSelection()
     {
-        for (int k = 0; k < diceImgs.Count; k++)
+        for (int k = 0; k < dice3d.Count; k++)
         {
             int order = selected.IndexOf(k);
-            diceImgs[k].color = order < 0 ? new Color32(200, 200, 205, 255)                 // 未選：灰
-                              : order < S.mapUseMax ? new Color32(255, 213, 79, 255)         // 已選：金
-                              : new Color32(230, 70, 70, 255);                               // 超過上限：紅
-            diceImgs[k].transform.localScale = order >= 0 ? Vector3.one * 1.08f : Vector3.one;
+            dice3d[k].SetTint(order < 0 ? new Color(0.72f, 0.72f, 0.76f)                    // 未選：灰
+                              : order < S.mapUseMax ? new Color(1f, 0.85f, 0.35f)            // 已選：金
+                              : new Color(1f, 0.35f, 0.35f));                                // 超過上限：紅
+            dice3d[k].transform.DOScale(order >= 0 ? 1.1f : 0.95f, 0.12f);
         }
         diceHint.text = Loc.Format("map.pickDice", "點選要使用的骰子（{min}～{max} 顆，再點取消）",
                                    ("min", S.mapUseMin), ("max", S.mapUseMax));
@@ -275,7 +254,10 @@ public class MapScreen : MonoBehaviour
     {
         for (int i = optionRow.childCount - 1; i >= 0; i--) Destroy(optionRow.GetChild(i).gameObject);
         if (optionRow.TryGetComponent<Image>(out var bg)) bg.color = new Color(0, 0, 0, 0);
-        diceImgs.Clear(); diceTexts.Clear();
+        foreach (var d in dice3d) if (d != null) d.transform.DOKill();
+        dice3d.Clear();
+        if (diceRoot != null) Destroy(diceRoot.gameObject);
+        diceRoot = null;
         board.ShowHighlight(-1);
         tooltip.gameObject.SetActive(false);
     }
@@ -385,6 +367,10 @@ public class MapScreen : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F9)) { Loc.Cycle(); Reload(); }
 
         bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        if (!overUI && dice3d.Count > 0 && Input.GetMouseButtonDown(0) &&
+            Physics.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var dhit, 100f) &&
+            dhit.collider.TryGetComponent<MapDice3D>(out var die))
+            ToggleDie(die.Index);
         if (overUI || cam == null || deckPanel.activeSelf) return;
         var world = cam.ScreenToWorldPoint(Input.mousePosition);
         var hit = Physics2D.OverlapPoint(new Vector2(world.x, world.y));

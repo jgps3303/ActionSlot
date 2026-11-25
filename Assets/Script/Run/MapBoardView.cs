@@ -33,7 +33,8 @@ public class MapBoardView : MonoBehaviour
         {
             Vector2Int g = RingCell(i, side);
             // 等角投影：格子越「後面」(gx+gy 越大) 畫面越上方
-            var pos = new Vector3((g.x - g.y) * HalfW, (g.x + g.y) * HalfH, 0f);
+            // 起點在最前方的角，往左上走（逆時針，同一般大富翁）
+            var pos = new Vector3((g.y - g.x) * HalfW, (g.x + g.y) * HalfH, 0f);
             int order = -(g.x + g.y) * 10;
             tilePos.Add(pos); tileOrder.Add(order);
 
