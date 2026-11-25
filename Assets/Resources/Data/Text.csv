@@ -1,4 +1,20 @@
 ﻿key,zh-TW,en
+map.roll,擲骰,Roll
+map.challengeBoss,挑戰頭目,Fight the boss
+map.rollsLeft,剩餘擲骰 {n} 次,{n} rolls left
+map.lap,第 {n} 圈,Lap {n}
+map.useAll,全用 {a}+{b}+{c},Use all {a}+{b}+{c}
+map.dropOne,捨掉 {d}（用 {a}+{b}）,Drop {d} (use {a}+{b})
+map.steps,{n} 步,{n} steps
+map.diceResult,骰出：,Rolled: 
+map.previewPass,（會經過起點：格子將重新排列）,(Passes Start: tiles will reshuffle)
+map.passStart,經過起點：未錨定的格子重新排列,Passed Start: unanchored tiles reshuffled
+map.treasureGold,寶箱：獲得 {n} 金錢,Treasure: gained {n} gold
+map.rest,休息：回復 {n} HP,Rest: recovered {n} HP
+map.eventTodo,事件（M4 製作中）,Event (coming in M4)
+map.shopTodo,商店（M4 製作中）,Shop (coming in M4)
+map.backToStart,回到起點,Back at Start
+map.anchored,錨定,Anchored
 tile.start.name,起點,Start
 tile.monster.name,怪物,Monster
 tile.elite.name,菁英,Elite

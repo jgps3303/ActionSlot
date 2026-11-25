@@ -36,6 +36,8 @@ public class RunState
     public string boardTemplate;
     public List<TileState> board = new List<TileState>();
     public int lap;
+    /// <summary>已擲出、尚未選擇的 3 顆骰點數（存起來避免重新整理畫面就能重擲）。</summary>
+    public List<int> pendingRoll;
 
     /// <summary>開始一個大關：依模板生成棋盤、回到起點、補滿擲骰次數。</summary>
     public void StartAct()
@@ -49,6 +51,7 @@ public class RunState
         boardPos = 0;
         rollsLeft = t.rolls;
         lap = 0;
+        pendingRoll = null;
     }
 
     /// <summary>經過起點：未錨定的格子重排。</summary>
