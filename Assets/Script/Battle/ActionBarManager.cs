@@ -197,21 +197,22 @@ public class ActionBarManager : MonoBehaviour
 
         if (card.cardName == "TidalSlash")
         {
-            bool hasGuardian = false;
+            // 場上沒有碧水鬥士時佔用格數 -1（原本誤寫成檢查碧水守衛）
+            bool hasFighter = false;
             if (p != null && p.summons != null)
             {
                 for (int i = 0; i < p.summons.Count; i++)
                 {
                     var s = p.summons[i];
                     if (s == null) continue;
-                    if (s.GetComponent<WaterGuardian>() != null)
+                    if (s.GetComponent<WaterFighter>() != null)
                     {
-                        hasGuardian = true;
+                        hasFighter = true;
                         break;
                     }
                 }
             }
-            if (!hasGuardian) reduce += 1;
+            if (!hasFighter) reduce += 1;
         }
         int real = card.cost - reduce;
         if (real < 0) real = 0;

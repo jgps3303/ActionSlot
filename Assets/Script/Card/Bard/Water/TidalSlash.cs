@@ -20,7 +20,7 @@ public class TidalSlash : CardData
             var s = p.summons[i];
             if (s == null) continue;
 
-            if (s.GetComponent<WaterGuardian>() != null)
+            if (s.GetComponent<WaterFighter>() != null)
             {
                 s.AdjustTimeLine(baseAdvance, false);
             }
@@ -32,6 +32,6 @@ public class TidalSlash : CardData
     {
         if (p == null) return;
         foreach (var su in p.summons)
-            if (su != null && su.GetComponent<WaterGuardian>() != null) Shift(s, su, baseAdvance, false);
+            if (su != null && su.GetComponent<WaterFighter>() != null) Shift(s, su, baseAdvance, false);
     }
 }
