@@ -1,4 +1,8 @@
 ﻿key,zh-TW,en
+map.pickDice,點選要使用的骰子（{min}～{max} 顆，再點取消）,"Pick the dice to use ({min}-{max}, click again to cancel)"
+map.confirmMove,確認：走 {n} 步,Confirm: move {n}
+map.tooMany,最多 {n} 顆,At most {n} dice
+map.needMore,至少選 {n} 顆,Pick at least {n}
 map.enchant,地圖附魔：,Map enchant: 
 map.cmdGold,金錢 {n},Gold {n}
 map.cmdHp,HP {n},HP {n}

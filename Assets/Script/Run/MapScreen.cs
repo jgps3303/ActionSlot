@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -38,7 +39,7 @@ public class MapScreen : MonoBehaviour
         BuildBoard();
         BuildUI();
         Refresh();
-        if (S.pendingRoll != null && S.pendingRoll.Count > 0) ShowOptions();   // 擲完還沒選（例如切語言重建畫面）
+        if (S.pendingRoll != null && S.pendingRoll.Count > 0) ShowDice(animate: false);   // 擲完還沒選（例如切語言重建畫面）
     }
 
     // ---------- 場景 ----------
@@ -73,8 +74,9 @@ public class MapScreen : MonoBehaviour
         // 攝影機框住棋盤（上方留給狀態列、下方留給擲骰 UI）
         var b = board.WorldBounds();
         float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
-        cam.orthographicSize = Mathf.Max(b.extents.y * 1.35f, b.extents.x / aspect * 1.15f);
-        cam.transform.position = new Vector3(b.center.x, b.center.y - cam.orthographicSize * 0.08f, -10);
+        // 畫面上方約 12%、下方約 18% 留給 UI，棋盤填滿中間
+        cam.orthographicSize = Mathf.Max(b.extents.y / 0.72f, b.extents.x / aspect / 0.94f);
+        cam.transform.position = new Vector3(b.center.x, b.center.y - cam.orthographicSize * 0.06f, -10);
     }
 
     // ---------- UI ----------
@@ -107,13 +109,14 @@ public class MapScreen : MonoBehaviour
         Button(root, Loc.Get("map.testRun", "測試冒險"), new Vector2(1, 1), new Vector2(-24, -176), new Vector2(220, 64), () => { RunManager.Instance.NewRun(deckId: "test"); Reload(); });
 
         // 下方：擲骰 / 選項 / 挑戰頭目
-        rollsText = Label(Rect(root, "Rolls", new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(600, 40)), 24, TextAnchor.MiddleCenter, FontStyle.Bold);
+        rollsText = Label(Rect(root, "Rolls", new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(600, 40)), 26, TextAnchor.MiddleCenter, FontStyle.Bold);
         Stretch(rollsText.rectTransform);
         rollButton = Button(root, Loc.Get("map.roll", "擲骰"), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(320, 90), Roll).gameObject;
         bossButton = Button(root, Loc.Get("map.challengeBoss", "挑戰頭目"), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(360, 90),
                             () => RunManager.Instance.StartBattle("boss")).gameObject;
         bossButton.GetComponent<Image>().color = new Color32(150, 40, 40, 255);
-        optionRow = Rect(root, "Options", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1400, 110));
+        // 骰子面板：畫面（棋盤）中央
+        optionRow = Rect(root, "DicePanel", new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(900, 300));
 
         // 格子提示
         tooltip = Rect(root, "Tooltip", new Vector2(0, 0), Vector2.zero, new Vector2(300, 80));
@@ -135,70 +138,144 @@ public class MapScreen : MonoBehaviour
         message.text = S.lastMessage ?? "";
         rollsText.text = S.gameOver ? "" : Loc.Format("map.rollsLeft", "剩餘擲骰 {n} 次", ("n", S.rollsLeft));
         bool choosing = S.pendingRoll != null && S.pendingRoll.Count > 0;
+        rollsText.gameObject.SetActive(!choosing);
         rollButton.SetActive(!S.gameOver && !moving && !choosing && S.rollsLeft > 0);
         bossButton.SetActive(!S.gameOver && !moving && !choosing && S.rollsLeft <= 0);
     }
 
     // ---------- 擲骰與選擇 ----------
+    // 擲出 S.mapDiceRolled 顆 → 點骰子選要用的（再點取消）→ 顆數在 [mapUseMin, mapUseMax] 內才能確認。
+    // 超過上限的選擇（依點選順序）顯示紅色。
+    readonly List<int> selected = new List<int>();          // 已選的骰子（索引，依點選順序）
+    readonly List<Image> diceImgs = new List<Image>();
+    readonly List<Text> diceTexts = new List<Text>();
+    Button confirmButton;
+    Text confirmText, diceHint;
+
     void Roll()
     {
         if (moving || S.gameOver || S.rollsLeft <= 0) return;
         var rng = S.NextRng();
-        S.pendingRollFaces = Enumerable.Range(0, 3).Select(_ => rng.Next(S.dice.Count)).ToList();
+        int n = Mathf.Max(1, S.mapDiceRolled);
+        S.pendingRollFaces = Enumerable.Range(0, n).Select(_ => rng.Next(S.dice.Count)).ToList();
         S.pendingRoll = S.pendingRollFaces.Select(i => S.dice[i].point).ToList();
-        ShowOptions();
+        ShowDice(animate: true);
         Refresh();
     }
 
-    /// <summary>選項：全用、或捨掉其中 1 顆；步數相同的合併。</summary>
-    void ShowOptions()
+    string FaceLabel(int k) => S.pendingRoll[k] + (MapEnchants(S.pendingRollFaces[k]).Any() ? "★" : "");
+
+    void ShowDice(bool animate)
     {
         ClearOptions();
+        selected.Clear();
         var r = S.pendingRoll;
-        var faces = S.pendingRollFaces ?? new List<int> { -1, -1, -1 };
-        string F(int k) => r[k] + (MapEnchants(faces[k]).Any() ? "★" : "");
-        var opts = new List<(int steps, string label, List<int> used)>
-            { (r.Sum(), Loc.Format("map.useAll", "全用 {a}+{b}+{c}", ("a", F(0)), ("b", F(1)), ("c", F(2))), new List<int> { 0, 1, 2 }) };
-        for (int i = 0; i < 3; i++)
+        int n = r.Count;
+        if (!optionRow.TryGetComponent<Image>(out var bg)) bg = optionRow.gameObject.AddComponent<Image>();
+        bg.color = new Color32(10, 15, 25, 200);
+
+        diceHint = Label(Rect(optionRow, "Hint", new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(860, 40)), 24, TextAnchor.MiddleCenter, FontStyle.Bold);
+        Stretch(diceHint.rectTransform, new Vector2(0, -50), new Vector2(0, -10));
+        diceHint.rectTransform.anchorMin = new Vector2(0, 1);
+
+        float size = 120, gap = 28, x0 = -(n - 1) * (size + gap) / 2f;
+        for (int k = 0; k < n; k++)
         {
-            var kept = Enumerable.Range(0, 3).Where(k => k != i).ToList();
-            opts.Add((kept.Sum(k => r[k]), Loc.Format("map.dropOne", "捨掉 {d}（用 {a}+{b}）", ("d", F(i)), ("a", F(kept[0])), ("b", F(kept[1]))), kept));
+            int idx = k;
+            var die = Rect(optionRow, "Die" + k, new Vector2(0.5f, 0.5f), new Vector2(x0 + k * (size + gap), 10), new Vector2(size, size));
+            var img = die.gameObject.AddComponent<Image>();
+            img.color = Color.white;
+            var btn = die.gameObject.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(() => ToggleDie(idx));
+            var t = Label(die, 56, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(t.rectTransform);
+            t.color = new Color32(30, 30, 40, 255);
+            t.text = FaceLabel(k);
+            diceImgs.Add(img); diceTexts.Add(t);
+            if (animate) StartCoroutine(Tumble(die, t, k));
         }
-        // 步數相同、且觸發的地圖附魔也相同才合併（捨掉哪顆會影響附魔時讓玩家自己選）
-        string Sig((int steps, string label, List<int> used) o) =>
-            o.steps + "|" + string.Join(",", o.used.SelectMany(k => MapEnchants(faces[k]).Select(e => e.mapCommand)).OrderBy(x => x));
-        var unique = opts.GroupBy(Sig).Select(g => g.First()).OrderByDescending(o => o.steps).ToList();
 
-        // 骰子結果
-        var dice = Label(Rect(optionRow, "Dice", new Vector2(0.5f, 1), new Vector2(0, 60), new Vector2(800, 50)), 30, TextAnchor.MiddleCenter, FontStyle.Bold);
-        Stretch(dice.rectTransform);
-        dice.text = Loc.Get("map.diceResult", "骰出：") + string.Join("　", Enumerable.Range(0, 3).Select(k => $"[{F(k)}]"));
+        confirmButton = Button(optionRow, "", new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(360, 64), Confirm);
+        confirmText = confirmButton.GetComponentInChildren<Text>();
+        UpdateDiceSelection();
+    }
 
-        float w = 300, gap = 20, x0 = -(unique.Count - 1) * (w + gap) / 2f;
-        for (int k = 0; k < unique.Count; k++)
+    /// <summary>骰子翻滾動畫：亂數跳動＋旋轉，停在實際點數。</summary>
+    IEnumerator Tumble(RectTransform die, Text t, int k)
+    {
+        var rng = new System.Random(k * 31 + Time.frameCount);
+        die.localRotation = Quaternion.identity;
+        die.DOKill();
+        die.DOPunchRotation(new Vector3(0, 0, 360), 0.6f + k * 0.12f, 6, 0.6f);
+        die.DOPunchScale(Vector3.one * 0.2f, 0.6f + k * 0.12f, 5, 0.5f);
+        float end = Time.time + 0.55f + k * 0.12f;
+        while (Time.time < end)
         {
-            var (steps, label, used) = unique[k];
+            t.text = (1 + rng.Next(6)).ToString();
+            yield return new WaitForSeconds(0.06f);
+        }
+        t.text = FaceLabel(k);
+        die.localRotation = Quaternion.identity;
+    }
+
+    void ToggleDie(int k)
+    {
+        if (moving) return;
+        if (selected.Contains(k)) selected.Remove(k); else selected.Add(k);
+        UpdateDiceSelection();
+    }
+
+    bool SelectionValid => selected.Count >= S.mapUseMin && selected.Count <= S.mapUseMax;
+    int SelectedSteps => selected.Sum(k => S.pendingRoll[k]);
+
+    /// <summary>更新骰子顏色、提示、確認鈕與落點預覽。</summary>
+    void UpdateDiceSelection()
+    {
+        for (int k = 0; k < diceImgs.Count; k++)
+        {
+            int order = selected.IndexOf(k);
+            diceImgs[k].color = order < 0 ? new Color32(200, 200, 205, 255)                 // 未選：灰
+                              : order < S.mapUseMax ? new Color32(255, 213, 79, 255)         // 已選：金
+                              : new Color32(230, 70, 70, 255);                               // 超過上限：紅
+            diceImgs[k].transform.localScale = order >= 0 ? Vector3.one * 1.08f : Vector3.one;
+        }
+        diceHint.text = Loc.Format("map.pickDice", "點選要使用的骰子（{min}～{max} 顆，再點取消）",
+                                   ("min", S.mapUseMin), ("max", S.mapUseMax));
+        confirmButton.interactable = SelectionValid;
+        confirmButton.GetComponent<Image>().color = SelectionValid ? new Color32(45, 110, 70, 255) : new Color32(60, 60, 70, 255);
+        if (SelectionValid)
+        {
+            int steps = SelectedSteps;
             int dest = (S.boardPos + steps) % S.board.Count;
             bool passStart = S.boardPos + steps >= S.board.Count;
-            var btn = Button(optionRow, Loc.Format("map.steps", "{n} 步", ("n", steps)) + "\n<size=18>" + label + "</size>",
-                             new Vector2(0.5f, 0.5f), new Vector2(x0 + k * (w + gap), 0), new Vector2(w, 100), () => StartCoroutine(Move(steps, used)));
-            btn.GetComponentInChildren<Text>().supportRichText = true;
-            var hover = btn.gameObject.AddComponent<HoverCallback>();
-            hover.onEnter = () =>
-            {
-                board.ShowHighlight(dest);
-                var t = S.board[dest];
-                ShowTooltip(Loc.Get($"tile.{t.type}.name", t.type) +
-                            (passStart ? "\n" + Loc.Get("map.previewPass", "（會經過起點：格子將重新排列）") : ""),
-                            Input.mousePosition);
-            };
-            hover.onExit = () => { board.ShowHighlight(-1); tooltip.gameObject.SetActive(false); };
+            var t = S.board[dest];
+            confirmText.text = Loc.Format("map.confirmMove", "確認：走 {n} 步", ("n", steps));
+            board.ShowHighlight(dest);
+            diceHint.text += "\n<size=20>→ " + Loc.Get($"tile.{t.type}.name", t.type) +
+                             (passStart ? "　" + Loc.Get("map.previewPass", "（會經過起點：格子將重新排列）") : "") + "</size>";
         }
+        else
+        {
+            confirmText.text = selected.Count > S.mapUseMax
+                ? Loc.Format("map.tooMany", "最多 {n} 顆", ("n", S.mapUseMax))
+                : Loc.Format("map.needMore", "至少選 {n} 顆", ("n", S.mapUseMin));
+            board.ShowHighlight(-1);
+        }
+        diceHint.supportRichText = true;
+    }
+
+    void Confirm()
+    {
+        if (!SelectionValid || moving) return;
+        StartCoroutine(Move(SelectedSteps, new List<int>(selected)));
     }
 
     void ClearOptions()
     {
         for (int i = optionRow.childCount - 1; i >= 0; i--) Destroy(optionRow.GetChild(i).gameObject);
+        if (optionRow.TryGetComponent<Image>(out var bg)) bg.color = new Color(0, 0, 0, 0);
+        diceImgs.Clear(); diceTexts.Clear();
         board.ShowHighlight(-1);
         tooltip.gameObject.SetActive(false);
     }
@@ -317,7 +394,7 @@ public class MapScreen : MonoBehaviour
             ShowTooltip(Loc.Get($"tile.{t.type}.name", t.type) + "\n<size=16>" + Loc.Get($"tile.{t.type}.desc", "") +
                         (t.anchored ? "\n" + Loc.Get("map.anchored", "錨定") : "") + "</size>", Input.mousePosition);
         }
-        else if (optionRow.childCount == 0) tooltip.gameObject.SetActive(false);
+        else tooltip.gameObject.SetActive(false);
     }
 
     void ShowTooltip(string text, Vector2 screen)

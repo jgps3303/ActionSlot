@@ -93,6 +93,8 @@
 - 卡牌數值平衡是使用者的設計決定：可以指出離群值（同費傷害對照），不要擅自改數值。
 - `TimeLineManager.ActionStart()` 在暫停期間**每幀**被 `Update()` 呼叫；任何「條件成立就
   StartCoroutine」的邏輯都要先消耗旗標（2026-11-14 修過 check 未歸零導致出牌流程每幀重啟）。
+- **不要寫 `GetComponent<T>() ?? AddComponent<T>()` 或 `GetComponent<T>()?.X`**：編輯器中缺少的元件回傳「假 null」物件，
+  `??`/`?.` 判斷不到。用 `TryGetComponent` 或 `== null`（2026-11-25 連續踩三次）。
 - `CardData` 基底建構子先於子類別建構子執行：**不要在基底建構子讀子類別數值**
   （原始值快照已改到 `TempUpgrade()` 生效前）。多段攻擊每段用 `ApplyHit()`，
   不要在外層迴圈再呼叫會自帶迴圈的 `ApplyEffects(p,e)`。

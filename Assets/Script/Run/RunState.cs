@@ -41,6 +41,11 @@ public class RunState
     /// <summary>pendingRoll 每顆對應的骰面索引（判斷有沒有附魔）。</summary>
     public List<int> pendingRollFaces;
 
+    /// <summary>地圖擲骰：擲幾顆、最少/最多使用幾顆（遺物/事件可改）。</summary>
+    public int mapDiceRolled = 3;
+    public int mapUseMin = 2;
+    public int mapUseMax = 3;
+
     /// <summary>開始一個大關：依模板生成棋盤、回到起點、補滿擲骰次數。</summary>
     public void StartAct()
     {
