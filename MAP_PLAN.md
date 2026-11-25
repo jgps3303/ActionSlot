@@ -1,4 +1,4 @@
-# 地圖系統規劃（2026-11-25，狀態：M1、M2 完成待實測；下一步 M3）
+# 地圖系統規劃（2026-11-25，狀態：M1、M2 完成；M3 開發中）
 
 > 大富翁式繞圈地圖 × roguelike 房間。每個大關有固定擲骰次數，用完打王，贏了進下一大關。
 > 本檔是設計決定的唯一來源；改設計就改這裡。
@@ -38,6 +38,30 @@
 - 棋盤格數、每大關擲骰次數（M2 依「每次約 2～3 步」調）
 - 岔路/捷徑（後續地圖設計）
 
+
+## M3 決定（2026-11-25）
+
+- 戰鬥獎勵畫面在戰鬥場景打贏後直接跳出，選完才回地圖
+- 稀有度機率參考殺戮尖塔（一般 NORMAL 60 / RARE 37 / EPIC 3；菁英、頭目提高），放在 RewardPools.csv
+- 卡池：所有屬性大混池（之後再改）；BASIC 與標記 NoReward 的卡不出現
+- 寶箱：較多金錢＋一次三選一（稀有以上）；遺物做好後改
+- 休息：回 30% HP 或升級一張卡（二選一）
+
+## 事件腳本（M4，格式已確認）
+
+- **一個事件一個檔**（Assets/Resources/Events/），文字直接寫中文；其他語言放對應翻譯檔，沒翻的顯示中文
+- 以「AI 好讀好寫」為優先、變數簡單：只支援固定條件（金錢、HP、圈數、造訪次數、有某張卡），不做自訂變數與運算式
+- 結構：`event:` `title:` `image:` `anchor:` `revisit:` `acts:` `weight:` → `== 階段` 描述 → `* 選項` 文字＋ `require:` / `do:` / `goto:` / `end`
+- 指令與寶箱、休息、商店、遺物、地圖附魔共用（M3 實作），寫法 `名稱(參數)`，`;` 串接，`30~50` 為隨機範圍：
+  `money(n)` `hp(n)` `maxhp(n)` `heal(n|n%)` `card.reward(池[,張數])` `card.add(id)` `card.remove(choose|random|id)`
+  `card.upgrade(choose|random|id)` `dice.face(random|面, +n)` `dice.enchant(map, 指令)` `dice.enchant(battle, 效果, 值, 回合)`
+  `move(n)`（只在地圖擲骰）`battle(強度|遭遇)`（M4）`relic(…)`（M5）
+- 事件必備獎懲（2026-11-25 使用者定）：金錢、HP、**指定稀有度的卡牌三選一**、遺物、**骰面附魔**
+  （附魔要有獨立 UI：點骰子展開六面，選要附魔的面）
+- **機率選項**（類似「一直扣血、扣越多成功率越高」）：同一選項可重複選，數值用 `|` 依「第幾次」取值，不需變數/運算式，例：
+  `* 伸手進去（失去 {hp} HP，{chance}% 機率）` / `repeat: hp(-3|-4|-5|-6); chance(25|40|60|100)` /
+  `success: relic(random); goto 拿到了`（失敗就留在本階段、次數+1；超出列表用最後一個值）——M4 實作時定案
+
 ## 資料表（延續卡牌的做法：CSV + Text.csv + validate_tables）
 
 | 表 | 內容 | 階段 |
@@ -46,11 +70,11 @@
 | `Encounters.csv` | 遭遇：敵人組合、大關、強度（normal/elite/boss）、權重 | M1 |
 | `TileTypes.csv` | 格子種類：名稱、顏色、處理方式 | M2 |
 | `BoardTemplates.csv` | 每大關/模式：格數、各種格子數量、限制 | M2 |
-| `Events.csv` | 事件：選項、條件、效果指令、是否錨定、後續事件 | M4 |
+| `Events/*.txt` | 事件腳本（一事件一檔） | M4 |
+| `Rewards.csv` / `RewardPools.csv` | 獎勵指令、稀有度權重 | M3 |
 | `Relics.csv` | 遺物 | M5 |
 
-效果指令（事件/寶箱/商店/遺物共用）：`gold:-50; hp:+10; card:add:random_rare; card:upgrade:random;
-dice:face:+1; relic:random; battle:EncounterId; anchor; next:EventId` …（M4 定案）
+效果指令見上方「事件腳本」（RunCommands.cs，M3 實作）。
 
 ## 開發階段
 

@@ -1,0 +1,7 @@
+﻿id,commands
+battle_normal,money(10~20); card.reward(normal)
+battle_elite,money(25~35); card.reward(elite)
+battle_boss,money(60~80); card.reward(boss)
+treasure,money(50~80); card.reward(treasure)
+rest_heal,heal(30%)
+rest_smith,card.upgrade(choose)

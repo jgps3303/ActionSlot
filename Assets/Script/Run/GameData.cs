@@ -30,6 +30,13 @@ public static class GameData
 
     static Dictionary<string, EnemyRow> enemies;
     static Dictionary<string, TileTypeRow> tileTypes;
+    static Dictionary<string, Dictionary<CardRarity, float>> rewardPools;
+    static Dictionary<string, string> rewards;
+
+    /// <summary>獎勵池：稀有度 → 權重（RewardPools.csv）。</summary>
+    public static Dictionary<CardRarity, float> RewardPool(string id) { Load(); return rewardPools.TryGetValue(id, out var p) ? p : null; }
+    /// <summary>獎勵指令（Rewards.csv：battle_normal、treasure、rest_heal…）。</summary>
+    public static string Reward(string id) { Load(); return rewards.TryGetValue(id, out var r) ? r : ""; }
     static List<BoardTemplateRow> templates;
 
     public static IDictionary<string, TileTypeRow> TileTypes { get { Load(); return tileTypes; } }
@@ -72,6 +79,8 @@ public static class GameData
         if (enemies != null) return;
         enemies = new Dictionary<string, EnemyRow>();
         tileTypes = new Dictionary<string, TileTypeRow>();
+        rewardPools = new Dictionary<string, Dictionary<CardRarity, float>>();
+        rewards = new Dictionary<string, string>();
         templates = new List<BoardTemplateRow>();
         encounters = new List<EncounterRow>();
         decks = new List<(string, string, int)>();
@@ -110,6 +119,14 @@ public static class GameData
             foreach (var kv in r) if (tileTypes.ContainsKey(kv.Key)) t.counts[kv.Key] = Int(kv.Value, 0);
             templates.Add(t);
         }
+        foreach (var r in Rows("RewardPools"))
+        {
+            var w = new Dictionary<CardRarity, float>();
+            foreach (var kv in r)
+                if (System.Enum.TryParse(kv.Key, out CardRarity rar) && Float(kv.Value, 0) > 0) w[rar] = Float(kv.Value, 0);
+            rewardPools[r["pool"]] = w;
+        }
+        foreach (var r in Rows("Rewards")) rewards[r["id"]] = r["commands"];
         foreach (var r in Rows("Decks"))
             decks.Add((r["deck"], r["card"], Int(r["count"], 1)));
     }

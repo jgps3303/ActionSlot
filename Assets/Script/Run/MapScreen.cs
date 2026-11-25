@@ -298,12 +298,17 @@ public class MapScreen : MonoBehaviour
         var faces = S.pendingRollFaces;
         S.pendingRoll = null;
         S.pendingRollFaces = null;
-        // 地圖附魔：只有實際用到的骰面才觸發
+        // 地圖附魔：只有實際用到的骰面才觸發（指令系統，move(n) 可增加步數）
         var notes = new List<string>();
         if (used != null && faces != null)
             foreach (var k in used)
                 foreach (var en in MapEnchants(faces[k]))
-                    steps += ApplyMapCommand(en.mapCommand, notes);
+                {
+                    var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = null };
+                    yield return RunCommands.Run(en.mapCommand, ctx);
+                    steps += ctx.extraSteps;
+                    notes.AddRange(ctx.notes);
+                }
         moveNote = notes.Count > 0 ? Loc.Get("map.enchant", "地圖附魔：") + string.Join("、", notes) : null;
         if (moveNote != null) S.lastMessage = moveNote;
         S.rollsLeft--;
@@ -331,28 +336,6 @@ public class MapScreen : MonoBehaviour
     IEnumerable<DiceManager.enchant> MapEnchants(int faceIndex) =>
         faceIndex < 0 || faceIndex >= S.dice.Count ? Enumerable.Empty<DiceManager.enchant>()
             : S.dice[faceIndex].enchants.Where(e => e.scope == DiceManager.EnchantScope.Map && !string.IsNullOrEmpty(e.mapCommand));
-
-    /// <summary>
-    /// 地圖附魔效果指令（暫定最小集合，M4 擴充並與事件共用）：gold:+N、hp:+N、steps:+N，可用 ; 串接。
-    /// 回傳額外步數。
-    /// </summary>
-    int ApplyMapCommand(string command, List<string> notes)
-    {
-        int extraSteps = 0;
-        foreach (var part in command.Split(';'))
-        {
-            var kv = part.Trim().Split(':');
-            if (kv.Length != 2 || !int.TryParse(kv[1].Trim().TrimStart('+'), out int n)) { Debug.LogWarning("[地圖附魔] 看不懂的指令：" + part); continue; }
-            switch (kv[0].Trim())
-            {
-                case "gold": S.gold = Mathf.Max(0, S.gold + n); notes.Add(Loc.Format("map.cmdGold", "金錢 {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
-                case "hp": S.hp = Mathf.Clamp(S.hp + n, 0, S.maxHp); notes.Add(Loc.Format("map.cmdHp", "HP {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
-                case "steps": extraSteps += n; notes.Add(Loc.Format("map.cmdSteps", "步數 {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
-                default: Debug.LogWarning("[地圖附魔] 未知效果：" + kv[0]); break;
-            }
-        }
-        return extraSteps;
-    }
 
     /// <summary>停下的格子觸發。</summary>
     void Land()

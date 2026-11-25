@@ -1,4 +1,17 @@
 ﻿key,zh-TW,en
+cmd.money,金錢 {n},Gold {n}
+cmd.hp,HP {n},HP {n}
+cmd.maxhp,最大 HP {n},Max HP {n}
+cmd.heal,回復 {n} HP,Healed {n} HP
+cmd.cardAdd,獲得 {c},Gained {c}
+cmd.cardUpgrade,升級 {c},Upgraded {c}
+cmd.cardRemove,移除 {c},Removed {c}
+cmd.diceFace,骰面點數 {n}（現在 {p}）,Die face {n} (now {p})
+cmd.diceEnchant,骰面獲得附魔,A die face was enchanted
+cmd.move,步數 {n},Steps {n}
+ui.pickReward,選擇一張卡加入牌組,Choose a card to add
+ui.pickUpgrade,選擇要升級的卡,Choose a card to upgrade
+ui.pickRemove,選擇要移除的卡,Choose a card to remove
 ui.reset,清空行動槽,Clear slots
 ui.accept,確認出牌,Play cards
 map.pickDice,點選要使用的骰子（{min}～{max} 顆，再點取消）,"Pick the dice to use ({min}-{max}, click again to cancel)"

@@ -13,6 +13,7 @@ public enum CardTag
     Retain = 1 << 1,
     Bounce = 1 << 2,
     Ethereal = 1 << 3,   // [虛無]：回合結束時仍在手牌則消失（不進棄牌堆）
+    NoReward = 1 << 4,   // 不出現在獎勵池（未完成的卡等）
 }
 
 public class CardData
