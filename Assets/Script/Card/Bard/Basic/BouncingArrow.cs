@@ -6,14 +6,7 @@ public class BouncingArrow : CardData
     public BouncingArrow()
     {
         cardName = "BouncingArrow";
-        cardDisplayName = "彈跳箭矢";
-        cardDiscription = "每有1個敵人就所有敵人造成4點傷害1次";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ALL_ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.RARE;
-        cost = 1;
-        baseDamage = 4;
     }
 
     public override void Use(PlayerData p, EnemyManager _ignored = null)
@@ -36,17 +29,5 @@ public class BouncingArrow : CardData
                 }
             }
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeDamage(2);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeDamage(2);
     }
 }

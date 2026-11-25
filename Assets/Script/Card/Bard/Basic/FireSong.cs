@@ -5,13 +5,8 @@ public class FireSong : CardData
     public FireSong()
     {
         cardName = "FireSong";
-        cardDisplayName = "火之歌";
-        cardDiscription = "[演奏]演奏[火之歌]4回合";
         // UpgradeDiscription = "[前奏：獲得1臨時行動槽]";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
-        cardType = CardType.SKILL;
-        cost = 3;
     }
 
     public override void Use(PlayerData p, EnemyManager e)

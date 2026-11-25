@@ -54,7 +54,7 @@ FireShoot,fire,ATTACK,ENEMY,BASIC,1,7,1,,,,,,,,,,,2,,,,,,,,,
 FireWork,fire,ATTACK,ENEMY,RARE,1,4,1,,,,,,,,,,,2,,,,,,,,,
 Forging,fire,SKILL,SELF,NORMAL,1,,1,,,1,,,,,,,,,,,,1,,,,,magic=value
 Ignite,fire,SKILL,ALL_ENEMY,RARE,1,,1,,,,,,,,,,0,,,,,,,,,,
-Magma,fire,SKILL,ENEMY,RARE,1,,1,,,2,,,,CONSUMABLE,,,,,,,,,,,,,magic=mult
+Magma,fire,SKILL,ENEMY,RARE,1,,1,,,2,,,,CONSUMABLE,,,,,,,,1,,,,,magic=mult
 PrairieFire,fire,ATTACK,ALL_ENEMY,NORMAL,1,6,1,,,,,,,,,,0,,,,,,,,,,
 SmithWisdom,fire,SKILL,SELF,RARE,1,,1,,,,,,,,,,,,,,,,,,,,
 Sparkle,fire,ATTACK,ENEMY,NORMAL,1,5,1,,,,,,,CONSUMABLE,,,0,,,,,,,,,,

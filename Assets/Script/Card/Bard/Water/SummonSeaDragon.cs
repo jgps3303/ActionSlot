@@ -3,18 +3,11 @@ using UnityEngine.UI;
 
 public class SummonSeaDragon : CardData
 {
-    private float advance = 25f;
 
     public SummonSeaDragon()
     {
         cardName = "SummonSeaDragon";
-        cardDisplayName = "海龍";
-        cardDiscription = "召喚海龍，若海龍已存在使所有召喚物行動提前25%";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
-        cardType = CardType.SKILL;
-        cardRarity = CardRarity.RARE;
-        cost = 3;
     }
 
     public override void Use(PlayerData p, EnemyManager e)
@@ -23,7 +16,7 @@ public class SummonSeaDragon : CardData
 
         if (HasSeaDragon(p))
         {
-            AdvanceAllSummons(p, advance);
+            AdvanceAllSummons(p, baseAdvance);
         }
 
         GameObject prefab = Resources.Load<GameObject>("Prefab/Summons/SeaDragon");
@@ -80,17 +73,5 @@ public class SummonSeaDragon : CardData
             if (s == null) continue;
             s.AdjustTimeLine(percent, true);
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeBaseCost(2); // upgrade -1 => cost 2
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeBaseCost(2);
     }
 }

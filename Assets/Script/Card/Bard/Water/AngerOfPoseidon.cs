@@ -6,15 +6,7 @@ public class AngerOfPoseidon : CardData
     public AngerOfPoseidon()
     {
         cardName = "AngerOfPoseidon";
-        cardDisplayName = "海神之怒";
-        cardDiscription = "對所有敵人造成20點傷害，觸發所有召喚物的遺言後將他們重新召喚";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ALL_ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.EPIC;
-        cost = 3;
-        baseDamage = 20;
-        baseAttackTime = 1;
     }
 
     public override void Use(PlayerData p, EnemyManager e)
@@ -61,17 +53,5 @@ public class AngerOfPoseidon : CardData
         {
             Debug.Log("no summons");
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeBaseCost(2);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeBaseCost(2);
     }
 }

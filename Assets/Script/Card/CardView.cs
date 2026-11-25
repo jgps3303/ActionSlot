@@ -237,13 +237,14 @@ public class CardView : MonoBehaviour
         if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
         int cost = abm != null ? abm.GetCardCost(data) : data.cost;
 
-        if (!force && cost == shownCost && data.cardDisplayName == shownName && data.cardDiscription == shownDesc) return;
-        shownCost = cost; shownName = data.cardDisplayName; shownDesc = data.cardDiscription;
+        string desc = data.Description;
+        if (!force && cost == shownCost && data.cardDisplayName == shownName && desc == shownDesc) return;
+        shownCost = cost; shownName = data.cardDisplayName; shownDesc = desc;
 
         costText.text = cost.ToString();
         costText.color = cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;   // 被減費顯示綠色
         nameText.text = data.cardDisplayName;
-        descText.text = data.cardDiscription;
+        descText.text = desc;
     }
 
     // ---------- 小工具 ----------

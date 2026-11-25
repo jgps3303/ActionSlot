@@ -19,6 +19,15 @@ public class CardData
 {
     public int cost, baseDamage, baseGuard, baseDraw, baseDiscard, baseheal, baseMagicNumber;
     public int baseAttackTime = 1;
+    // 表格通用欄位（Cards.csv：magic2 / advance / advance2）
+    public int baseMagicNumber2;
+    public float baseAdvance, baseAdvance2;   // 時間軸百分比（推/拉條）
+    public string element;                    // basic / fire / water / wind
+
+    /// <summary>來源表格列（CardDatabase.Apply 設定；升級值從這裡讀）。</summary>
+    public CardDatabase.Row row;
+    /// <summary>說明模板（含 {damage} 等佔位符）。顯示請用 Description。</summary>
+    public string descTemplate;
 
     public string cardName;
     public string cardDisplayName;
@@ -48,15 +57,18 @@ public class CardData
     private static readonly System.Reflection.BindingFlags AllInstance =
         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 
+    /// <summary>正式升級：套用表格的升級欄位（up_*）。特殊升級在子類別覆寫並呼叫 base.Upgrade()。</summary>
     public virtual void Upgrade()
     {
         if (!upgraded)
         {
             upgraded = true;
             UpgradeName();
+            ApplyUpgradeValues();
         }
     }
 
+    /// <summary>臨時升級（鍛造）：與正式升級相同的數值變化，離開手牌時由 ResetTempUpgrade 還原。</summary>
     public virtual void TempUpgrade()
     {
         if (!tempUpgraded)
@@ -64,6 +76,42 @@ public class CardData
             _beforeTempUpgrade = (CardData)MemberwiseClone();
             tempUpgraded = true;
             UpgradeName();
+            ApplyUpgradeValues();
+        }
+    }
+
+    /// <summary>依表格升級欄位調整數值：up_cost_to 是設定值，其餘是增減。</summary>
+    protected void ApplyUpgradeValues()
+    {
+        if (row == null) return;
+        if (row.upCostTo.HasValue) cost = row.upCostTo.Value;
+        baseDamage += row.upDamage;
+        baseAttackTime += row.upHits;
+        baseGuard += row.upGuard;
+        baseDraw += row.upDraw;
+        baseMagicNumber += row.upMagic;
+        baseMagicNumber2 += row.upMagic2;
+        baseAdvance += row.upAdvance;
+        baseAdvance2 += row.upAdvance2;
+        tags |= row.upTags;
+    }
+
+    /// <summary>顯示用說明：模板代入目前數值；升級後附上升級說明（如新增的前奏）。</summary>
+    public string Description
+    {
+        get
+        {
+            string t = descTemplate ?? cardDiscription ?? "";
+            if ((upgraded || tempUpgraded) && !string.IsNullOrEmpty(UpgradeDiscription)) t += UpgradeDiscription;
+            return t.Replace("{damage}", baseDamage.ToString())
+                    .Replace("{hits}", baseAttackTime.ToString())
+                    .Replace("{guard}", baseGuard.ToString())
+                    .Replace("{draw}", baseDraw.ToString())
+                    .Replace("{magic}", baseMagicNumber.ToString())
+                    .Replace("{magic2}", baseMagicNumber2.ToString())
+                    .Replace("{advance}", baseAdvance.ToString("0.##"))
+                    .Replace("{advance2}", baseAdvance2.ToString("0.##"))
+                    .Replace("{cost}", cost.ToString());
         }
     }
 
@@ -88,8 +136,7 @@ public class CardData
     {
         if (cardDisplayName != null && !cardDisplayName.EndsWith("+"))
             cardDisplayName += "+";
-
-        cardDiscription += " " + UpgradeDiscription;
+        // 說明由 Description 依目前數值產生，不再手動接字串
     }
 
     protected void UpgradeDamage(int amount) => baseDamage += amount;

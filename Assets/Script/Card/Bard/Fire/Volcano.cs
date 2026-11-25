@@ -5,15 +5,7 @@ public class Volcano : CardData
     public Volcano()
     {
         cardName = "Volcano";
-        cardDisplayName = "火山噴發";
-        cardDiscription = "[前奏：獲得1臨時行動槽]對所有敵人造成10點傷害，觸發全部的灼傷";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ALL_ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.EPIC;
-        cost = 1;
-        baseDamage = 10;
-        baseAttackTime = 1;
     }
 
     public override void InitialEffect(PlayerData p, EnemyManager e = null)
@@ -49,17 +41,5 @@ public class Volcano : CardData
             if (em == null || em.IsDead) continue;
             em.TickBurn();
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeDamage(5);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeDamage(5);
     }
 }

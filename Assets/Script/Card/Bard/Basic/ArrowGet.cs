@@ -5,30 +5,12 @@ public class ArrowGet : CardData
     public ArrowGet()
     {
         cardName = "ArrowGet";
-        cardDisplayName = "取箭";
-        cardDiscription = "下回合額外抽取1張行動卡";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
-        cardType = CardType.SKILL;
-        cardRarity = CardRarity.BASIC;
-        cost = 1;
-        baseDraw = 1;
     }
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
 
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeDraw(1);
-    }
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeDraw(1);
     }
     
     // public override void InitialEffect(PlayerData p, EnemyData e = null)

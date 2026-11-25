@@ -5,15 +5,7 @@ public class Through : CardData
     public Through()
     {
         cardName = "Through";
-        cardDisplayName = "先發制人";
-        cardDiscription = "對所有敵人造成抽牌堆剩餘行動卡數的傷害";
-        UpgradeDiscription = "[固有]";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ALL_ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.RARE;
-        cost = 1;
-        baseAttackTime = 1;
     }
 
     public override void Use(PlayerData p, EnemyManager e)
@@ -45,17 +37,5 @@ public class Through : CardData
             if (data != null && data.cardType != CardType.MATERIAL)
                 count++;
         return count;
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        tags |= CardTag.Innate;
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        tags |= CardTag.Innate;
     }
 }

@@ -3,20 +3,12 @@ using UnityEngine.UI;
 
 public class SummonWaterGuardian : CardData
 {
-    private int guardAmount = 6;
 
     public SummonWaterGuardian()
     {
         cardName = "SummonWaterGuardian";
-        cardDisplayName = "碧水守衛";
-        cardDiscription = "召喚碧水守衛，若場上已存在碧水守衛則使所有召喚物獲得6點格擋值";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
-        cardType = CardType.SKILL;
-        cardRarity = CardRarity.NORMAL;
-        cost = 1;
 
-        baseMagicNumber = guardAmount;
     }
 
     public override void Use(PlayerData p, EnemyManager e)
@@ -84,17 +76,5 @@ public class SummonWaterGuardian : CardData
             if (s == null) continue;
             s.GainGuard(amount);
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeMagicNumber(3);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeMagicNumber(3);
     }
 }

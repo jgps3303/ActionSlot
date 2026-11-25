@@ -5,15 +5,7 @@ public class WaterGun : CardData
     public WaterGun()
     {
         cardName = "WaterGun";
-        cardDisplayName = "水槍";
-        cardDiscription = "[前奏：獲得1臨時行動槽]造成9點傷害，下回合額外抽取2張行動卡";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.RARE;
-        cost = 1;
-        baseDamage = 9;
-        baseAttackTime = 1;
     }
 
     public override void InitialEffect(PlayerData p, EnemyManager e = null)
@@ -40,17 +32,5 @@ public class WaterGun : CardData
 
         if (p != null && p.DM != null)
             p.DM.extraTurnDraw += 2;
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeBaseCost(0); // upgrade -1 => cost 0
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeBaseCost(0);
     }
 }

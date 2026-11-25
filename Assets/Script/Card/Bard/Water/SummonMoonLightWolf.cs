@@ -6,13 +6,7 @@ public class SummonMoonLightWolf : CardData
     public SummonMoonLightWolf()
     {
         cardName = "SummonMoonLightWolf";
-        cardDisplayName = "月光狼";
-        cardDiscription = "召喚月光狼，若月光狼已存在使所有敵人獲得2回合易傷並推遲所有敵人行動10%";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.SELF;
-        cardType = CardType.SKILL;
-        cardRarity = CardRarity.RARE;
-        cost = 3;
     }
 
     public override void Use(PlayerData p, EnemyManager e)
@@ -91,17 +85,5 @@ public class SummonMoonLightWolf : CardData
             if (em == null) continue;
             em.AdjustTimeLine(-delay, false);
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeBaseCost(2);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeBaseCost(2);
     }
 }

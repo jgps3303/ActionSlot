@@ -112,9 +112,12 @@ public static class CardFactory
 
     public static CardData CreateCard(string cardId)
     {
+        if (string.IsNullOrEmpty(cardId)) return null;
         if (cardCreators.TryGetValue(cardId, out var creator))
         {
-            return creator();
+            var data = creator();
+            CardDatabase.Apply(data);   // 表格為準：數值、類型、文本
+            return data;
         }
         return null;
     }

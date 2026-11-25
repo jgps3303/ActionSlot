@@ -5,16 +5,8 @@ public class PrairieFire : CardData
     public PrairieFire()
     {
         cardName = "PrairieFire";
-        cardDisplayName = "燎原";
-        cardDiscription = "[前奏：給予所有敵人2層灼傷][終曲：造成傷害提高5點]對所有敵人造成6點傷害";
         cardClass = CardClass.BARD;
-        cardTarget = CardTarget.ALL_ENEMY;
-        cardType = CardType.ATTACK;
-        cardRarity = CardRarity.NORMAL;
 
-        cost = 1;
-        baseDamage = 6;
-        baseAttackTime = 1;
     }
 
     public override void ApplyPositionEffect(PlayerData p, bool isFirstPosition, int position)
@@ -44,17 +36,5 @@ public class PrairieFire : CardData
             for (int t = 0; t < baseAttackTime; t++)
                 em.TakeDamage(baseDamage + bonus);
         }
-    }
-
-    public override void Upgrade()
-    {
-        base.Upgrade();
-        UpgradeBaseCost(0);
-    }
-
-    public override void TempUpgrade()
-    {
-        base.TempUpgrade();
-        UpgradeBaseCost(0);
     }
 }

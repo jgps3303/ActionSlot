@@ -1,0 +1,219 @@
+AllInOne: 刪除 Upgrade()（已由表格處理）
+AllInOne: 刪除 TempUpgrade()（已由表格處理）
+ArrowGet: 刪除 Upgrade()（已由表格處理）
+ArrowGet: 刪除 TempUpgrade()（已由表格處理）
+BasicShoot: 刪除 Upgrade()（已由表格處理）
+BasicShoot: 刪除 TempUpgrade()（已由表格處理）
+BigDraw: 刪除 Upgrade()（已由表格處理）
+BigDraw: 刪除 TempUpgrade()（已由表格處理）
+BouncingArrow: 刪除 Upgrade()（已由表格處理）
+BouncingArrow: 刪除 TempUpgrade()（已由表格處理）
+Bubble: 刪除 Upgrade()（已由表格處理）
+Bubble: 刪除 TempUpgrade()（已由表格處理）
+BurstShoot: 刪除 Upgrade()（已由表格處理）
+BurstShoot: 刪除 TempUpgrade()（已由表格處理）
+Cloak: 刪除 Upgrade()（已由表格處理）
+Cloak: 刪除 TempUpgrade()（已由表格處理）
+CrimsonMelody: 刪除 Upgrade()（已由表格處理）
+CrimsonMelody: 刪除 TempUpgrade()（已由表格處理）
+Dash: 刪除 Upgrade()（已由表格處理）
+Dash: 刪除 TempUpgrade()（已由表格處理）
+DelayShoot: 刪除 Upgrade()（已由表格處理）
+DelayShoot: 刪除 TempUpgrade()（已由表格處理）
+DirectAttack: 刪除 Upgrade()（已由表格處理）
+DirectAttack: 刪除 TempUpgrade()（已由表格處理）
+DoubleShoot: 刪除 Upgrade()（已由表格處理）
+DoubleShoot: 刪除 TempUpgrade()（已由表格處理）
+ExpandBag: 刪除 Upgrade()（已由表格處理）
+ExpandBag: 刪除 TempUpgrade()（已由表格處理）
+Guard: 刪除 Upgrade()（已由表格處理）
+Guard: 刪除 TempUpgrade()（已由表格處理）
+Hiding: advance → baseAdvance
+Hiding: 刪除 Upgrade()（已由表格處理）
+Hiding: 刪除 TempUpgrade()（已由表格處理）
+Hook: delay → baseAdvance
+Hook: 刪除 Upgrade()（已由表格處理）
+Hook: 刪除 TempUpgrade()（已由表格處理）
+LightLeg: 刪除 Upgrade()（已由表格處理）
+LightLeg: 刪除 TempUpgrade()（已由表格處理）
+MakingArrow: 刪除 Upgrade()（已由表格處理）
+MakingArrow: 刪除 TempUpgrade()（已由表格處理）
+MasterOfBow: 刪除 Upgrade()（已由表格處理）
+MasterOfBow: 刪除 TempUpgrade()（已由表格處理）
+Mist: 刪除 Upgrade()（已由表格處理）
+Mist: 刪除 TempUpgrade()（已由表格處理）
+OverDrawShoot: 刪除 Upgrade()（已由表格處理）
+OverDrawShoot: 刪除 TempUpgrade()（已由表格處理）
+Perfection: 刪除 Upgrade()（已由表格處理）
+Perfection: 刪除 TempUpgrade()（已由表格處理）
+PiercingShoot: 刪除 Upgrade()（已由表格處理）
+PiercingShoot: 刪除 TempUpgrade()（已由表格處理）
+PreparingShoot: 刪除 Upgrade()（已由表格處理）
+PreparingShoot: 刪除 TempUpgrade()（已由表格處理）
+PrimaryColor: 刪除 Upgrade()（已由表格處理）
+PrimaryColor: 刪除 TempUpgrade()（已由表格處理）
+SharpenArrow: 刪除 Upgrade()（已由表格處理）
+SharpenArrow: 刪除 TempUpgrade()（已由表格處理）
+ShootLeaf: 刪除 Upgrade()（已由表格處理）
+ShootLeaf: 刪除 TempUpgrade()（已由表格處理）
+SlowShoot: 刪除 Upgrade()（已由表格處理）
+SlowShoot: 刪除 TempUpgrade()（已由表格處理）
+SmokeGrenade: enemyDelay → baseAdvance
+SmokeGrenade: selfAdvance → baseAdvance2
+SmokeGrenade: 刪除 Upgrade()（已由表格處理）
+SmokeGrenade: 刪除 TempUpgrade()（已由表格處理）
+SongPreparing: 刪除 Upgrade()（已由表格處理）
+SongPreparing: 刪除 TempUpgrade()（已由表格處理）
+SoothThroat: 刪除 Upgrade()（已由表格處理）
+SoothThroat: 刪除 TempUpgrade()（已由表格處理）
+Strong: 刪除 Upgrade()（已由表格處理）
+Strong: 刪除 TempUpgrade()（已由表格處理）
+Surprise: 刪除 Upgrade()（已由表格處理）
+Surprise: 刪除 TempUpgrade()（已由表格處理）
+Through: 刪除 Upgrade()（已由表格處理）
+Through: 刪除 TempUpgrade()（已由表格處理）
+ToolKit: 刪除 Upgrade()（已由表格處理）
+ToolKit: 刪除 TempUpgrade()（已由表格處理）
+WeakShoot: 刪除 Upgrade()（已由表格處理）
+WeakShoot: 刪除 TempUpgrade()（已由表格處理）
+DragonBless: 刪除 Upgrade()（已由表格處理）
+DragonBless: 刪除 TempUpgrade()（已由表格處理）
+DragonFlame: 刪除 Upgrade()（已由表格處理）
+DragonFlame: 刪除 TempUpgrade()（已由表格處理）
+DragonIre: 刪除 Upgrade()（已由表格處理）
+DragonIre: 刪除 TempUpgrade()（已由表格處理）
+DragonScale: 刪除 Upgrade()（已由表格處理）
+DragonScale: 刪除 TempUpgrade()（已由表格處理）
+Explosion: 刪除 Upgrade()（已由表格處理）
+Explosion: 刪除 TempUpgrade()（已由表格處理）
+FireArmor: 刪除 Upgrade()（已由表格處理）
+FireArmor: 刪除 TempUpgrade()（已由表格處理）
+FireBall: 刪除 Upgrade()（已由表格處理）
+FireBall: 刪除 TempUpgrade()（已由表格處理）
+FireEnchant: 刪除 Upgrade()（已由表格處理）
+FireEnchant: 刪除 TempUpgrade()（已由表格處理）
+FireGuard: 刪除 Upgrade()（已由表格處理）
+FireGuard: 刪除 TempUpgrade()（已由表格處理）
+FirePunch: 刪除 Upgrade()（已由表格處理）
+FirePunch: 刪除 TempUpgrade()（已由表格處理）
+FireShoot: 刪除 Upgrade()（已由表格處理）
+FireShoot: 刪除 TempUpgrade()（已由表格處理）
+FireWork: 刪除 Upgrade()（已由表格處理）
+FireWork: 刪除 TempUpgrade()（已由表格處理）
+Forging: value → baseMagicNumber
+Forging: 刪除 Upgrade()（已由表格處理）
+Forging: 刪除 TempUpgrade()（已由表格處理）
+Ignite: 刪除 Upgrade()（已由表格處理）
+Ignite: 刪除 TempUpgrade()（已由表格處理）
+Magma: mult → baseMagicNumber
+Magma: 刪除 Upgrade()（已由表格處理）
+Magma: 刪除 TempUpgrade()（已由表格處理）
+PrairieFire: 刪除 Upgrade()（已由表格處理）
+PrairieFire: 刪除 TempUpgrade()（已由表格處理）
+SmithWisdom: 刪除 Upgrade()（已由表格處理）
+SmithWisdom: 刪除 TempUpgrade()（已由表格處理）
+Sparkle: 刪除 Upgrade()（已由表格處理）
+Sparkle: 刪除 TempUpgrade()（已由表格處理）
+Volcano: 刪除 Upgrade()（已由表格處理）
+Volcano: 刪除 TempUpgrade()（已由表格處理）
+AngerOfPoseidon: 刪除 Upgrade()（已由表格處理）
+AngerOfPoseidon: 刪除 TempUpgrade()（已由表格處理）
+Encourage: value → baseMagicNumber
+Encourage: 刪除 Upgrade()（已由表格處理）
+Encourage: 刪除 TempUpgrade()（已由表格處理）
+EveryBodyGO: 刪除 Upgrade()（已由表格處理）
+EveryBodyGO: 刪除 TempUpgrade()（已由表格處理）
+FrozenShoot: 刪除 Upgrade()（已由表格處理）
+FrozenShoot: 刪除 TempUpgrade()（已由表格處理）
+PlayingWater: 刪除 Upgrade()（已由表格處理）
+PlayingWater: 刪除 TempUpgrade()（已由表格處理）
+Puddle: delay → baseAdvance
+Puddle: effect → baseMagicNumber
+Puddle: 刪除 Upgrade()（已由表格處理）
+Puddle: 刪除 TempUpgrade()（已由表格處理）
+PushUp: 刪除 Upgrade()（已由表格處理）
+PushUp: 刪除 TempUpgrade()（已由表格處理）
+ReBorn: 刪除 Upgrade()（已由表格處理）
+ReBorn: 刪除 TempUpgrade()（已由表格處理）
+RiskingLife: 刪除 Upgrade()（已由表格處理）
+RiskingLife: 刪除 TempUpgrade()（已由表格處理）
+SandCastle: 刪除 Upgrade()（已由表格處理）
+SandCastle: 刪除 TempUpgrade()（已由表格處理）
+Splash: 刪除 Upgrade()（已由表格處理）
+Splash: 刪除 TempUpgrade()（已由表格處理）
+SummonMoonLightWolf: 刪除 Upgrade()（已由表格處理）
+SummonMoonLightWolf: 刪除 TempUpgrade()（已由表格處理）
+SummonSeaDragon: advance → baseAdvance
+SummonSeaDragon: 刪除 Upgrade()（已由表格處理）
+SummonSeaDragon: 刪除 TempUpgrade()（已由表格處理）
+SummonWaterFighter: 刪除 Upgrade()（已由表格處理）
+SummonWaterFighter: 刪除 TempUpgrade()（已由表格處理）
+SummonWaterGuardian: guardAmount → baseMagicNumber2
+SummonWaterGuardian: 刪除 Upgrade()（已由表格處理）
+SummonWaterGuardian: 刪除 TempUpgrade()（已由表格處理）
+TidalSlash: guardianAdvance → baseAdvance
+TidalSlash: 刪除 Upgrade()（已由表格處理）
+TidalSlash: 刪除 TempUpgrade()（已由表格處理）
+Warming: guardAmount → baseMagicNumber2
+Warming: 刪除 Upgrade()（已由表格處理）
+Warming: 刪除 TempUpgrade()（已由表格處理）
+WaterEnchant: nextActionAdvance → baseAdvance
+WaterEnchant: 刪除 Upgrade()（已由表格處理）
+WaterEnchant: 刪除 TempUpgrade()（已由表格處理）
+WaterGuard: summonAdvance → baseAdvance
+WaterGuard: 刪除 Upgrade()（已由表格處理）
+WaterGuard: 刪除 TempUpgrade()（已由表格處理）
+WaterGun: 刪除 Upgrade()（已由表格處理）
+WaterGun: 刪除 TempUpgrade()（已由表格處理）
+WaterMelody: 刪除 Upgrade()（已由表格處理）
+WaterMelody: 刪除 TempUpgrade()（已由表格處理）
+WaterShoot: summonAdvance → baseAdvance
+WaterShoot: 刪除 Upgrade()（已由表格處理）
+WaterShoot: 刪除 TempUpgrade()（已由表格處理）
+Waves: 刪除 Upgrade()（已由表格處理）
+Waves: 刪除 TempUpgrade()（已由表格處理）
+Breeze: 刪除 Upgrade()（已由表格處理）
+Breeze: 刪除 TempUpgrade()（已由表格處理）
+Campfire: 刪除 Upgrade()（已由表格處理）
+Campfire: 刪除 TempUpgrade()（已由表格處理）
+Cyclone: 刪除 Upgrade()（已由表格處理）
+Cyclone: 刪除 TempUpgrade()（已由表格處理）
+DisguiseAndWaiting: 刪除 Upgrade()（已由表格處理）
+DisguiseAndWaiting: 刪除 TempUpgrade()（已由表格處理）
+ElfPrank: delay → baseAdvance
+ElfPrank: 刪除 Upgrade()（已由表格處理）
+ElfPrank: 刪除 TempUpgrade()（已由表格處理）
+GreenMelody: 刪除 Upgrade()（已由表格處理）
+GreenMelody: 刪除 TempUpgrade()（已由表格處理）
+Hurricane: advance → baseAdvance
+Hurricane: 刪除 Upgrade()（已由表格處理）
+Hurricane: 刪除 TempUpgrade()（已由表格處理）
+Impaling: 刪除 Upgrade()（已由表格處理）
+Impaling: 刪除 TempUpgrade()（已由表格處理）
+Storm: 刪除 Upgrade()（已由表格處理）
+Storm: 刪除 TempUpgrade()（已由表格處理）
+Stumble: 刪除 Upgrade()（已由表格處理）
+Stumble: 刪除 TempUpgrade()（已由表格處理）
+TweetShoot: 刪除 Upgrade()（已由表格處理）
+TweetShoot: 刪除 TempUpgrade()（已由表格處理）
+TwineShoot: 刪除 Upgrade()（已由表格處理）
+TwineShoot: 刪除 TempUpgrade()（已由表格處理）
+Typhoon: 刪除 Upgrade()（已由表格處理）
+Typhoon: 刪除 TempUpgrade()（已由表格處理）
+Walking: 刪除 Upgrade()（已由表格處理）
+Walking: 刪除 TempUpgrade()（已由表格處理）
+WindBless: 刪除 Upgrade()（已由表格處理）
+WindBless: 刪除 TempUpgrade()（已由表格處理）
+WindBomb: 刪除 Upgrade()（已由表格處理）
+WindBomb: 刪除 TempUpgrade()（已由表格處理）
+WindElf: 刪除 Upgrade()（已由表格處理）
+WindElf: 刪除 TempUpgrade()（已由表格處理）
+WindEnchant: nextActionAdvance → baseAdvance
+WindEnchant: 刪除 Upgrade()（已由表格處理）
+WindEnchant: 刪除 TempUpgrade()（已由表格處理）
+WindGuard: nextActionAdvance → baseAdvance
+WindGuard: 刪除 Upgrade()（已由表格處理）
+WindGuard: 刪除 TempUpgrade()（已由表格處理）
+WindShoot: nextActionAdvance → baseAdvance
+WindShoot: 刪除 Upgrade()（已由表格處理）
+WindShoot: 刪除 TempUpgrade()（已由表格處理）
