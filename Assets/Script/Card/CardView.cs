@@ -26,6 +26,9 @@ public class CardView : MonoBehaviour
 
     // 上次顯示的內容（有變才重畫）
     private string shownName, shownDesc;
+    private bool shownOver;
+    /// <summary>純顯示卡（行動順序面板）由外部指定是否超支。</summary>
+    public bool costWarning;
     private int shownCost = int.MinValue;
 
     private static Font _font;
@@ -308,11 +311,13 @@ public class CardView : MonoBehaviour
         int cost = abm != null ? abm.GetCardCost(data) : data.cost;
 
         string desc = RichDescription(data);
-        if (!force && cost == shownCost && data.cardDisplayName == shownName && desc == shownDesc) return;
-        shownCost = cost; shownName = data.cardDisplayName; shownDesc = desc;
+        bool over = costWarning || (action != null && abm != null && abm.ActionSlot.Contains(action) && abm.IsOverBudgetCard(action));
+        if (!force && cost == shownCost && data.cardDisplayName == shownName && desc == shownDesc && over == shownOver) return;
+        shownCost = cost; shownName = data.cardDisplayName; shownDesc = desc; shownOver = over;
 
         costText.text = cost.ToString();
-        costText.color = cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;   // 被減費顯示綠色
+        // 超支＝紅、被減費＝綠
+        costText.color = over ? new Color32(255, 80, 80, 255) : cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;
         nameText.text = data.cardDisplayName;
         descText.text = desc;
     }

@@ -23,6 +23,71 @@ public class ActionBarManager : MonoBehaviour
     {
         p = FindAnyObjectByType<PlayerData>();
     }
+
+    // 已用格數依行動槽內容即時計算（移出、換順序、減費效果、召喚物變化都會正確反映）
+    void Update()
+    {
+        if (!IsExecuting) CurrentSlot = ComputeUsed();
+    }
+
+    int ComputeUsed()
+    {
+        int used = 0;
+        foreach (var a in ActionSlot) if (a != null) used += GetCardCost(a.cardData);
+        return used;
+    }
+
+    /// <summary>格數超支（例如移走/換掉帶「+臨時行動槽」前奏的第一張後）。超支時不能確認出牌。</summary>
+    public bool IsOverBudget => ComputeUsed() > TotalSlot;
+
+    /// <summary>依出牌順序累加佔用格數，這張卡是否落在上限之外（顯示紅字用）。</summary>
+    public bool IsOverBudgetCard(CardAction card)
+    {
+        int sum = 0;
+        foreach (var a in ActionSlot)
+        {
+            if (a == null) continue;
+            sum += GetCardCost(a.cardData);
+            if (a == card) return sum > TotalSlot;
+        }
+        return false;
+    }
+
+    /// <summary>移出行動槽（再點一次手牌、或在行動順序面板點擊）。</summary>
+    public void RemoveFromSlot(CardAction card)
+    {
+        if (IsExecuting || card == null || !ActionSlot.Contains(card)) return;
+        if (card.cardData.hasAppliedInitialEffect) card.ResetInitialEffect();
+        ActionSlot.Remove(card);
+        enemyTargetMap.Remove(card);
+        summonTargetMap.Remove(card);
+        card.resetCanvasGroup();
+        finaleCard = ActionSlot.Count > 0 ? ActionSlot[ActionSlot.Count - 1] : null;
+        RefreshFirstCardPrelude(null);
+    }
+
+    /// <summary>調整出牌順序（行動順序面板拖曳）。第一張換人時入槽型前奏跟著換。</summary>
+    public void MoveInSlot(CardAction card, int newIndex)
+    {
+        if (IsExecuting || card == null || !ActionSlot.Remove(card)) return;
+        newIndex = Mathf.Clamp(newIndex, 0, ActionSlot.Count);
+        ActionSlot.Insert(newIndex, card);
+        finaleCard = ActionSlot[ActionSlot.Count - 1];
+        RefreshFirstCardPrelude(null);
+    }
+
+    /// <summary>
+    /// 入槽型前奏（InitialEffect，如 +1臨時行動槽）只屬於「目前第一格」：
+    /// 其他卡若之前套用過就撤銷，第一張若還沒套用就套用。
+    /// </summary>
+    void RefreshFirstCardPrelude(EnemyManager targetForNewCard)
+    {
+        for (int i = 1; i < ActionSlot.Count; i++)
+            if (ActionSlot[i] != null && ActionSlot[i].cardData.hasAppliedInitialEffect) ActionSlot[i].ResetInitialEffect();
+        if (ActionSlot.Count > 0 && ActionSlot[0] != null && !ActionSlot[0].cardData.hasAppliedInitialEffect)
+            ActionSlot[0].cardData.InitialEffect(p, targetForNewCard ?? GetEnemyTarget(ActionSlot[0]));
+        CurrentSlot = ComputeUsed();
+    }
     private readonly Dictionary<CardAction, EnemyManager> enemyTargetMap = new();
     private readonly Dictionary<CardAction, SummonData> summonTargetMap = new();
 
@@ -110,11 +175,10 @@ public class ActionBarManager : MonoBehaviour
     /// </summary>
     public void AddToActionSlot(CardAction action, EnemyManager target = null)
     {
-        bool isFirst = ActionSlot.Count == 0;
         ActionSlot.Add(action);
         finaleCard = action;
-        if (isFirst)
-            action.cardData.InitialEffect(p, target);
+        action.resetCanvasGroup();   // 入槽後仍可點擊（再點一次＝取消）
+        RefreshFirstCardPrelude(ActionSlot.Count == 1 ? target : null);
     }
 
     public bool IsFinale(CardAction action)

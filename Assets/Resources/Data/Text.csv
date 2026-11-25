@@ -1,4 +1,8 @@
 ﻿key,zh-TW,en
+ui.overBudget,行動槽不足：請取消卡牌或調整順序,
+ui.overBudgetShort,超支,
+ui.actionOrder,行動順序,
+ui.cards,張,
 ui.slots,行動槽,
 ui.dice,骰子,
 effect.Speed.short,速,

@@ -25,6 +25,15 @@ public class BattleHUD : MonoBehaviour
     RectTransform pileContent, previewSlot;
     ScrollRect pileScroll;
     RectTransform tooltip;
+    // 行動順序面板
+    RectTransform orderPanel, orderRow;
+    Text orderHeader;
+    bool orderExpanded = true;
+    string orderSig;
+    readonly List<SlotItem> orderItems = new List<SlotItem>();
+    // 提示訊息
+    Text toastText;
+    float toastUntil;
     Text tooltipText;
 
     /// <summary>建立 HUD（掛在指定物件所在的根畫布上）。重複呼叫只會有一個。</summary>
@@ -60,6 +69,8 @@ public class BattleHUD : MonoBehaviour
         discardBtnText = PileButton("DiscardPile", new Vector2(1, 0), new Vector2(-24, 24), () => ShowPile(PileKind.Discard));
         exhaustBtnText = PileButton("ExhaustPile", new Vector2(1, 0), new Vector2(-24, 84), () => ShowPile(PileKind.Exhaust));
         BuildPilePanel();
+        BuildOrderPanel();
+        BuildToast();
         BuildTooltip();
     }
 
@@ -97,6 +108,8 @@ public class BattleHUD : MonoBehaviour
             exhaustBtnText.text = $"{T("ui.exhaustPile")}  {dm.exhaustPile.Count + dm.consumable.Count}";
         }
         if (pilePanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
+        RefreshOrderPanel();
+        if (toastText.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastText.transform.parent.gameObject.SetActive(false);
     }
 
     // ---------- 牌堆預覽 ----------
@@ -261,6 +274,187 @@ public class BattleHUD : MonoBehaviour
         var t = Label(rt, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
         Stretch(t.rectTransform);
         return t;
+    }
+
+    // ---------- 行動順序面板（手牌上方）----------
+    const float OrderScale = 0.5f;
+
+    void BuildOrderPanel()
+    {
+        orderPanel = Child("ActionOrder", (RectTransform)transform);
+        orderPanel.anchorMin = orderPanel.anchorMax = orderPanel.pivot = new Vector2(0.5f, 0);
+        orderPanel.sizeDelta = new Vector2(1100, 44);
+        orderPanel.anchoredPosition = new Vector2(0, 360);
+
+        // 標題列（點擊展開/收合）
+        var header = Child("Header", orderPanel);
+        header.anchorMin = header.anchorMax = header.pivot = new Vector2(0.5f, 0);
+        header.sizeDelta = new Vector2(520, 40);
+        header.anchoredPosition = Vector2.zero;
+        header.gameObject.AddComponent<Image>().color = new Color32(25, 25, 30, 220);
+        header.gameObject.AddComponent<Button>().onClick.AddListener(() => { orderExpanded = !orderExpanded; orderSig = null; });
+        orderHeader = Label(header, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+        orderHeader.supportRichText = true;
+        Stretch(orderHeader.rectTransform);
+
+        // 卡牌列
+        orderRow = Child("Row", orderPanel);
+        orderRow.anchorMin = orderRow.anchorMax = orderRow.pivot = new Vector2(0.5f, 0);
+        orderRow.sizeDelta = new Vector2(1100, CardView.Height * OrderScale);
+        orderRow.anchoredPosition = new Vector2(0, 48);
+    }
+
+    /// <summary>行動槽內容/順序/超支狀態有變才重建。</summary>
+    void RefreshOrderPanel()
+    {
+        if (abm == null) return;
+        var slot = abm.ActionSlot;
+        bool interactive = !abm.IsExecuting && !abm.IsTargeting;
+        var sb = new System.Text.StringBuilder();
+        sb.Append(orderExpanded).Append(interactive).Append(abm.TotalSlot).Append('|');
+        foreach (var a in slot) sb.Append(a != null ? a.GetInstanceID() : 0).Append(a != null && abm.IsOverBudgetCard(a) ? "!" : "").Append(',');
+        string sig = sb.ToString();
+        if (sig == orderSig) return;
+        orderSig = sig;
+
+        orderPanel.gameObject.SetActive(slot.Count > 0);
+        string arrow = orderExpanded ? "▼" : "▲";
+        string over = abm.IsOverBudget ? $"  <color=#FF6060>{T("ui.overBudgetShort", "超支")}</color>" : "";
+        orderHeader.text = $"{T("ui.actionOrder", "行動順序")} {arrow}  {slot.Count}{T("ui.cards", "張")} · {abm.CurrentSlot}/{abm.TotalSlot}{over}";
+
+        foreach (var it in orderItems) if (it != null) Destroy(it.gameObject);
+        orderItems.Clear();
+        orderRow.gameObject.SetActive(orderExpanded);
+        if (!orderExpanded) return;
+
+        for (int i = 0; i < slot.Count; i++)
+        {
+            if (slot[i] == null) continue;
+            var item = SlotItem.Create(this, slot[i], i, abm.IsOverBudgetCard(slot[i]), interactive);
+            orderItems.Add(item);
+        }
+        LayoutOrderItems(null);
+    }
+
+    float OrderSlotX(int i, int n) => (i - (n - 1) / 2f) * (CardView.Width * OrderScale + 14f);
+
+    void LayoutOrderItems(SlotItem dragging)
+    {
+        for (int i = 0; i < orderItems.Count; i++)
+            if (orderItems[i] != dragging)
+                ((RectTransform)orderItems[i].transform).anchoredPosition = new Vector2(OrderSlotX(i, orderItems.Count), 0);
+    }
+
+    /// <summary>拖曳結束：依放開的位置決定新順序。</summary>
+    void DropOrderItem(SlotItem item)
+    {
+        float x = ((RectTransform)item.transform).anchoredPosition.x;
+        int newIndex = orderItems.Count(o => o != item && ((RectTransform)o.transform).anchoredPosition.x < x);
+        abm.MoveInSlot(item.card, newIndex);
+        orderSig = null;   // 重建
+    }
+
+    class SlotItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    {
+        public CardAction card;
+        BattleHUD hud; bool interactive;
+
+        public static SlotItem Create(BattleHUD hud, CardAction card, int index, bool over, bool interactive)
+        {
+            var rt = Child("Slot" + (index + 1), hud.orderRow);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0);
+            rt.sizeDelta = new Vector2(CardView.Width * OrderScale, CardView.Height * OrderScale);
+            var hit = rt.gameObject.AddComponent<Image>();
+            hit.color = new Color(0, 0, 0, 0);
+            var item = rt.gameObject.AddComponent<SlotItem>();
+            item.card = card; item.hud = hud; item.interactive = interactive;
+            rt.gameObject.AddComponent<CanvasGroup>();
+
+            var view = CardView.CreateDisplay(card.cardData, rt);
+            var crt = (RectTransform)view.transform;
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+            crt.anchoredPosition = Vector2.zero;
+            crt.localScale = Vector3.one * OrderScale;
+            view.GetComponent<CardView>().costWarning = over;
+            foreach (var g in view.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+
+            // 順序編號（左上）＋超支紅框
+            var num = Child("Order", rt);
+            num.anchorMin = num.anchorMax = num.pivot = new Vector2(0, 1);
+            num.sizeDelta = new Vector2(34, 34);
+            num.anchoredPosition = new Vector2(-8, 8);
+            var nimg = num.gameObject.AddComponent<Image>();
+            nimg.color = over ? new Color32(220, 50, 50, 255) : new Color32(255, 213, 79, 255);
+            nimg.raycastTarget = false;
+            var t = Label(num, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(t.rectTransform);
+            t.color = Color.black; t.text = (index + 1).ToString();
+            if (over)
+            {
+                var ol = view.AddComponent<Outline>();
+                ol.effectColor = new Color(1, 0.2f, 0.2f); ol.effectDistance = new Vector2(6, 6);
+            }
+            return item;
+        }
+
+        public void OnBeginDrag(PointerEventData e)
+        {
+            if (!interactive) return;
+            GetComponent<CanvasGroup>().blocksRaycasts = false;
+            transform.SetAsLastSibling();
+            transform.localScale = Vector3.one * 1.1f;
+        }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (!interactive) return;
+            var row = hud.orderRow;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(row, e.position, e.pressEventCamera, out var local))
+            {
+                var rt = (RectTransform)transform;
+                rt.anchoredPosition = new Vector2(local.x, 0);
+            }
+        }
+
+        public void OnEndDrag(PointerEventData e)
+        {
+            if (!interactive) return;
+            transform.localScale = Vector3.one;
+            GetComponent<CanvasGroup>().blocksRaycasts = true;
+            hud.DropOrderItem(this);
+        }
+
+        /// <summary>點擊（非拖曳）＝移出行動槽。</summary>
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (!interactive || e.dragging) return;
+            hud.abm.RemoveFromSlot(card);
+            hud.orderSig = null;
+        }
+    }
+
+    // ---------- 提示訊息 ----------
+    void BuildToast()
+    {
+        var box = Child("Toast", (RectTransform)transform);
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 1);
+        box.sizeDelta = new Vector2(640, 54);
+        box.anchoredPosition = new Vector2(0, -110);
+        var bg = box.gameObject.AddComponent<Image>();
+        bg.color = new Color32(160, 30, 30, 235); bg.raycastTarget = false;
+        toastText = Label(box, 24, TextAnchor.MiddleCenter, FontStyle.Bold);
+        Stretch(toastText.rectTransform);
+        box.gameObject.SetActive(false);
+    }
+
+    /// <summary>畫面上方短暫提示（約 2 秒）。</summary>
+    public static void Toast(string message)
+    {
+        if (Instance == null) { Debug.Log(message); return; }
+        Instance.toastText.text = message;
+        Instance.toastText.transform.parent.gameObject.SetActive(true);
+        Instance.toastText.transform.parent.SetAsLastSibling();
+        Instance.toastUntil = Time.unscaledTime + 2f;
     }
 
     // ---------- 提示框 ----------

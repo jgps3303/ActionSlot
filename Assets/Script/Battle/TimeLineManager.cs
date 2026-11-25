@@ -113,6 +113,12 @@ public class TimeLineManager : MonoBehaviour
     {
         // 指定目標中不能確認出牌（那張卡還沒入槽）
         if (actionBarManager != null && actionBarManager.IsTargeting) return;
+        // 格數超支（例如換掉了帶 +臨時行動槽 前奏的第一張）：不能出牌
+        if (actionBarManager != null && actionBarManager.IsOverBudget)
+        {
+            BattleHUD.Toast(CardDatabase.Text("ui.overBudget", "行動槽不足：請取消卡牌或調整順序"));
+            return;
+        }
         check = true;
     }
 

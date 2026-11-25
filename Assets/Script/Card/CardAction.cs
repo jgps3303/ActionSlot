@@ -78,6 +78,12 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (actionBarManager.IsTargeting) return;
         // 選棄牌期間，點卡是選擇棄牌，不是入槽
         if (DeckManager.Instance != null && DeckManager.Instance.IsSelectingThrow) return;
+        // 已在行動槽：再點一次＝取消（移回手牌）
+        if (actionBarManager.ActionSlot.Contains(this))
+        {
+            actionBarManager.RemoveFromSlot(this);
+            return;
+        }
         int realCost = actionBarManager.GetCardCost(cardData);
         if (actionBarManager.CurrentSlot + realCost > actionBarManager.TotalSlot)
         {
@@ -124,7 +130,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         else
         {
             actionBarManager.AddToActionSlot(this);
-            actionBarManager.CurrentSlot += realCost;
         }
     }
 
@@ -284,8 +289,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private void UseCard(EnemyManager enemy, int realCost)
     {
         actionBarManager.AddToActionSlot(this, enemy);
-        actionBarManager.CurrentSlot += realCost;
-        canvasGroup.blocksRaycasts = false;
 
         if (cardData.cardTarget == CardTarget.ENEMY)
         {
@@ -299,8 +302,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     private void UseCard(SummonData summon)
     {
         actionBarManager.AddToActionSlot(this);
-        actionBarManager.CurrentSlot += cardData.cost;
-        canvasGroup.blocksRaycasts = false;
 
         actionBarManager.SetSummonTarget(this, summon);
     }
