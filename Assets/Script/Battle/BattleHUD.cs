@@ -482,6 +482,13 @@ public class BattleHUD : MonoBehaviour
 
     public void HideTooltip() => tooltip.gameObject.SetActive(false);
 
+    /// <summary>目前開著提示框的物件（它被隱藏/刪除時要一併收起，否則收不到滑鼠移出事件）。</summary>
+    public Object TooltipOwner { get; set; }
+    public void HideTooltipIfOwner(Object owner)
+    {
+        if (TooltipOwner == owner) { TooltipOwner = null; HideTooltip(); }
+    }
+
     // ---------- 單位狀態列 ----------
     class StatusView : MonoBehaviour
     {
@@ -587,8 +594,11 @@ public class BattleHUD : MonoBehaviour
                 : $"{name} {value}" + (dur > 0 ? $"\n（其中有效果 {dur} 回合後到期）" : "");
         }
 
-        public void OnPointerEnter(PointerEventData e) => hud.ShowTooltip(tip, e.position);
-        public void OnPointerExit(PointerEventData e) => hud.HideTooltip();
+        public void OnPointerEnter(PointerEventData e) { hud.TooltipOwner = this; hud.ShowTooltip(tip, e.position); }
+        public void OnPointerExit(PointerEventData e) => hud.HideTooltipIfOwner(this);
+        // 效果結束時方塊被隱藏、單位死亡時被刪除：滑鼠還停在上面也不會有移出事件 → 主動收起提示框
+        void OnDisable() { if (hud != null) hud.HideTooltipIfOwner(this); }
+        void OnDestroy() { if (hud != null) hud.HideTooltipIfOwner(this); }
     }
 
     // ---------- 小工具 ----------
