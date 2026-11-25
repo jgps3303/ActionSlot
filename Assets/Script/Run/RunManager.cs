@@ -1,0 +1,67 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// 冒險流程管理（跨場景存在）：持有 RunState，負責 地圖 ↔ 戰鬥 的切換與戰鬥結果回寫。
+/// 沒有進行中的冒險時（直接開戰鬥場景測試），戰鬥沿用場景內的測試設定。
+/// </summary>
+public class RunManager : MonoBehaviour
+{
+    public const string MapScene = "Map";
+    public const string BattleScene = "SampleScene";
+
+    public static RunManager Instance { get; private set; }
+    public RunState State { get; private set; }
+
+    /// <summary>有進行中的冒險（戰鬥場景據此決定用冒險資料還是測試設定）。</summary>
+    public static bool Active => Instance != null && Instance.State != null;
+
+    public static RunManager Ensure()
+    {
+        if (Instance != null) return Instance;
+        var go = new GameObject("RunManager");
+        DontDestroyOnLoad(go);
+        Instance = go.AddComponent<RunManager>();
+        return Instance;
+    }
+
+    public void NewRun(int? seed = null)
+    {
+        State = RunState.NewRun(seed ?? System.Environment.TickCount);
+        State.lastMessage = Loc.Get("run.start", "冒險開始");
+    }
+
+    /// <summary>進入戰鬥：依大關與強度抽遭遇，切到戰鬥場景。</summary>
+    public void StartBattle(string tier)
+    {
+        if (State == null || State.gameOver) return;
+        var enc = GameData.PickEncounter(State.act, tier, State.NextRng(), State.pendingEncounter);
+        if (enc == null) return;
+        State.pendingEncounter = enc.id;
+        State.pendingTier = tier;
+        SceneManager.LoadScene(BattleScene);
+    }
+
+    /// <summary>戰鬥結束（TimeLineManager 呼叫）：寫回 HP，回地圖；輸了＝冒險結束，打贏王＝下一大關。</summary>
+    public void OnBattleEnd(bool victory, int playerHp)
+    {
+        if (State == null) return;
+        State.hp = Mathf.Max(0, playerHp);
+        if (!victory)
+        {
+            State.gameOver = true;
+            State.lastMessage = Loc.Get("run.defeat", "戰敗……冒險結束");
+        }
+        else if (State.pendingTier == "boss")
+        {
+            State.act++;
+            State.lastMessage = Loc.Format("run.actClear", "擊敗頭目！進入第 {n} 大關", ("n", State.act));
+        }
+        else
+        {
+            State.lastMessage = Loc.Get("run.victory", "戰鬥勝利");
+        }
+        State.pendingTier = null;
+        SceneManager.LoadScene(MapScene);
+    }
+}

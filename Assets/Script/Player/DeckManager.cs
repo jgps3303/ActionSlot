@@ -49,7 +49,12 @@ public class DeckManager : MonoBehaviour
         Instance = this;
         // 牌堆存「卡牌資料」（同一張卡的升級、佔用格數修改會跟著它在牌堆間移動），手牌才是 GameObject
         mainDeck.drawPile = new List<CardData>();
-        if (useTestDeck)
+        if (RunManager.Active)
+        {
+            // 冒險中：牌組來自冒險存檔（每張都是新複本，本場戰鬥的升級不會寫回）
+            mainDeck.drawPile = RunManager.Instance.State.BuildBattleDeck();
+        }
+        else if (useTestDeck)
         {
             AddByNames(testDeckByName, "testDeckByName");
             Debug.Log($"[DeckManager] 使用測試牌組（{mainDeck.drawPile.Count} 張）");

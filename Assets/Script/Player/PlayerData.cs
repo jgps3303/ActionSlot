@@ -35,7 +35,14 @@ public class PlayerData : Unit
     {
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
-        health.Init(MaxHP, Hpbar);
+        if (RunManager.Active)
+        {
+            // 冒險中：HP 跨戰鬥保留
+            var run = RunManager.Instance.State;
+            health.Init(run.maxHp, Hpbar);
+            health.SetHp(run.hp);
+        }
+        else health.Init(MaxHP, Hpbar);
     }
 
     // 回合開始

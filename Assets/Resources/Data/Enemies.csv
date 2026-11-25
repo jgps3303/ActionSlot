@@ -1,0 +1,5 @@
+﻿id,hp,speed,ai,width,height,color
+Slime,30,50,SlimeAI,100,100,#7CB342
+BigSlime,50,70,SlimeAI,130,130,#558B2F
+SlimeKnight,90,60,SlimeAI,150,150,#F9A825
+SlimeKing,180,55,SlimeAI,220,220,#C62828

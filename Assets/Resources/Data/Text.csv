@@ -1,4 +1,14 @@
 ﻿key,zh-TW,en
+enemy.Slime.name,史萊姆,Slime
+enemy.BigSlime.name,大史萊姆,Big Slime
+enemy.SlimeKnight.name,史萊姆騎士,Slime Knight
+enemy.SlimeKing.name,史萊姆王,Slime King
+run.start,冒險開始,Adventure begins
+run.defeat,戰敗……冒險結束,Defeated... the adventure ends
+run.victory,戰鬥勝利,Victory
+run.actClear,擊敗頭目！進入第 {n} 大關,Boss defeated! Entering act {n}
+ui.battleWon,勝利！,Victory!
+ui.battleLost,敗北……,Defeat...
 keyword.Innate,[固有],[Innate]
 keyword.Consumable,[消耗],[Exhaust]
 keyword.Ethereal,[虛無],[Ethereal]

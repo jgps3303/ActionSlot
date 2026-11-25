@@ -47,6 +47,12 @@ public class TimeLineManager : MonoBehaviour
     void OnEnable() => Unit.AnyDied += HandleUnitDied;
     void OnDisable() => Unit.AnyDied -= HandleUnitDied;
 
+    void Awake()
+    {
+        // 冒險中：依遭遇生成敵人（要在 Start 建立時間軸頭像之前）
+        EncounterSpawner.SpawnIfRun();
+    }
+
     void Start()
     {
         TimeLineLength = TimeLineRect.rect.width;
@@ -410,7 +416,18 @@ public class TimeLineManager : MonoBehaviour
     void EndBattle(bool victory)
     {
         battleOver = true;
-        // TODO: 結算畫面 / 獎勵
+        // TODO: 結算畫面 / 獎勵（M3）
         Debug.Log(victory ? "Battle Victory" : "Battle Defeat");
+        BattleHUD.Toast(Loc.Get(victory ? "ui.battleWon" : "ui.battleLost", victory ? "勝利！" : "敗北……"));
+        if (RunManager.Active) StartCoroutine(ReturnToRun(victory));
+    }
+
+    /// <summary>冒險中：稍等讓玩家看到結果，再把 HP 回報給 RunManager（回地圖）。</summary>
+    IEnumerator ReturnToRun(bool victory)
+    {
+        yield return new WaitForSeconds(1.5f);
+        var player = FindAnyObjectByType<PlayerData>();
+        int hp = player != null && player.health != null ? player.health.HP : 0;
+        RunManager.Instance.OnBattleEnd(victory, hp);
     }
 }

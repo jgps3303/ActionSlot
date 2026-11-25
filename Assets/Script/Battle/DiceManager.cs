@@ -50,6 +50,12 @@ public class DiceManager : MonoBehaviour
     
     void Awake()
     {
+        // 冒險中：使用冒險存檔裡的骰子（地圖與戰鬥共用同一顆，骰面強化會保留）
+        if (RunManager.Active)
+        {
+            FaceInDice = RunManager.Instance.State.dice;
+            return;
+        }
         if(FaceInDice.Count>0)
         {
             DefaultDice();

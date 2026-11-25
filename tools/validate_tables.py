@@ -169,6 +169,32 @@ def main():
             hit = re.search(pat, zh)
             if hit: warn(f'術語 {t["key"]}：「{hit.group(0)}」→ {why}')
 
+    # --- 冒險資料：Decks / Enemies / Encounters ---
+    ai_classes = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(SCRIPT, 'Enemy', '**', '*.cs'), recursive=True)}
+    ai_names = set()
+    for p in glob.glob(os.path.join(SCRIPT, 'Enemy', '**', '*.cs'), recursive=True):
+        ai_names.update(re.findall(r'class\s+(\w+)\s*:\s*BaseEnemyAI', open(p, encoding='utf-8-sig').read()))
+    enemies = {r['id']: r for r in read_csv('Enemies.csv')}
+    for eid, r in enemies.items():
+        if r['ai'] not in ai_names: err(f'Enemies.csv：{eid} 的 AI「{r["ai"]}」不存在（可用：{sorted(ai_names)}）')
+        for col in ('hp', 'speed', 'width', 'height'):
+            try: float(r[col])
+            except ValueError: err(f'Enemies.csv：{eid} 的 {col}「{r[col]}」不是數字')
+        if r['color'] and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']):
+            err(f'Enemies.csv：{eid} 的顏色「{r["color"]}」格式錯誤')
+        if f'enemy.{eid}.name' not in tmap: warn(f'Text.csv：缺少敵人名稱 enemy.{eid}.name')
+    tiers = {}
+    for r in read_csv('Encounters.csv'):
+        if r['tier'].lower() not in ('normal', 'elite', 'boss'): err(f'Encounters.csv：{r["id"]} 的 tier「{r["tier"]}」應為 normal/elite/boss')
+        for e in filter(None, (x.strip() for x in r['enemies'].split('|'))):
+            if e not in enemies: err(f'Encounters.csv：{r["id"]} 的敵人「{e}」不在 Enemies.csv')
+        tiers.setdefault((r['act'], r['tier'].lower()), 0)
+        tiers[(r['act'], r['tier'].lower())] += 1
+    for t in ('normal', 'elite', 'boss'):
+        if ('1', t) not in tiers: warn(f'Encounters.csv：第 1 大關沒有 {t} 遭遇')
+    for r in read_csv('Decks.csv'):
+        if r['card'] not in by_id: err(f'Decks.csv：{r["deck"]} 的卡「{r["card"]}」不存在')
+
     # --- 其他語言：有翻譯時佔位符必須和 zh-TW 一致；統計完成度 ---
     langs = [c for c in (texts[0].keys() if texts else []) if c not in ('key', 'zh-TW')]
     coverage = {}

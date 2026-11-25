@@ -1,0 +1,6 @@
+﻿id,act,tier,enemies,weight
+SlimePair,1,normal,Slime|Slime,1
+BigSlimeSolo,1,normal,BigSlime,1
+SlimeMix,1,normal,Slime|BigSlime,1
+KnightElite,1,elite,SlimeKnight|Slime,1
+KingBoss,1,boss,SlimeKing,1
