@@ -1,4 +1,12 @@
 ﻿key,zh-TW,en
+type.ATTACK,攻擊,Attack
+type.SKILL,技能,Skill
+type.POWER,能力,Power
+type.MATERIAL,素材,Material
+element.basic,基,Basic
+element.fire,火,Fire
+element.water,水,Water
+element.wind,風,Wind
 card.Aiming.name,瞄準,
 card.Aiming.desc,給予{magic}層易傷,
 card.Aiming.upgrade,[前奏：獲得{magic2}臨時力量],

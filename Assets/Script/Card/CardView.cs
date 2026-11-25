@@ -39,7 +39,18 @@ public class CardView : MonoBehaviour
         }
     }
 
-    // ---------- 配色 ----------
+    // ---------- 外觀 ----------
+    // 決定順序：單張卡覆寫素材（Cards.csv frame/background）→ 共用樣式素材（CardStyle.csv image）
+    //          → 共用樣式顏色（CardStyle.csv color）→ 內建預設色
+    static void Paint(Image img, string cardOverride, string styleKey, Color fallback)
+    {
+        Sprite sp = CardDatabase.LoadSprite(cardOverride, "CardStyle");
+        bool hasStyle = CardDatabase.TryStyle(styleKey, out var st);
+        if (sp == null && hasStyle) sp = CardDatabase.LoadSprite(st.image, "CardStyle");
+        if (sp != null) { img.sprite = sp; img.color = Color.white; img.type = Image.Type.Sliced; return; }
+        img.color = hasStyle && st.hasColor ? st.color : fallback;
+    }
+
     static Color TypeColor(CardType t) => t switch
     {
         CardType.ATTACK => new Color32(150, 45, 45, 255),
@@ -57,13 +68,7 @@ public class CardView : MonoBehaviour
         _ => Color.white,
     };
 
-    static string TypeLabel(CardType t) => t switch
-    {
-        CardType.ATTACK => "攻擊",
-        CardType.SKILL => "技能",
-        CardType.POWER => "能力",
-        _ => "素材",
-    };
+    static string TypeLabel(CardType t) => CardDatabase.Text("type." + t, t.ToString());
 
     /// <summary>生成一張暫代卡（含 CardAction / CardDisplay / CanvasGroup，行為與 prefab 卡相同）。</summary>
     public static GameObject Create(CardData data, Transform parent)
@@ -76,7 +81,7 @@ public class CardView : MonoBehaviour
 
         // 外框（稀有度）——唯一接收滑鼠的圖層
         var frame = go.AddComponent<Image>();
-        frame.color = RarityColor(data.cardRarity);
+        Paint(frame, data.frameKey, "rarity." + data.cardRarity, RarityColor(data.cardRarity));
         frame.raycastTarget = true;
 
         go.AddComponent<CanvasGroup>();
@@ -85,20 +90,35 @@ public class CardView : MonoBehaviour
 
         // 底（類型色）
         var body = Child("Body", rt, Vector2.zero, Vector2.one, new Vector2(5, 5), new Vector2(-5, -5));
-        body.gameObject.AddComponent<Image>().color = TypeColor(data.cardType);
-        body.GetComponent<Image>().raycastTarget = false;
+        var bodyImg = body.gameObject.AddComponent<Image>();
+        Paint(bodyImg, data.backgroundKey, "type." + data.cardType, TypeColor(data.cardType));
+        bodyImg.raycastTarget = false;
+
+        // 屬性標記（右上）
+        if (!string.IsNullOrEmpty(data.element))
+        {
+            var badge = Child("Element", rt, new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero);
+            badge.sizeDelta = new Vector2(30, 30);
+            badge.anchoredPosition = new Vector2(-20, -20);
+            var badgeImg = badge.gameObject.AddComponent<Image>();
+            Paint(badgeImg, null, "element." + data.element, new Color(0.5f, 0.5f, 0.5f));
+            badgeImg.raycastTarget = false;
+            if (badgeImg.sprite == null)
+                Label("Text", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 16, FontStyle.Bold, TextAnchor.MiddleCenter)
+                    .text = CardDatabase.Text("element." + data.element, data.element);
+        }
 
         // 佔用格數（左上）
         var costBg = Child("CostBg", rt, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.zero);
         costBg.sizeDelta = new Vector2(40, 40);
         costBg.anchoredPosition = new Vector2(24, -24);
         var costImg = costBg.gameObject.AddComponent<Image>();
-        costImg.color = new Color32(20, 20, 20, 230);
+        Paint(costImg, null, "cost", new Color32(20, 20, 20, 230));
         costImg.raycastTarget = false;
 
         var view = go.AddComponent<CardView>();
         view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, FontStyle.Bold, TextAnchor.MiddleCenter);
-        view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -46), new Vector2(-8, -6), 20, FontStyle.Bold, TextAnchor.MiddleLeft);
+        view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -46), new Vector2(-38, -6), 20, FontStyle.Bold, TextAnchor.MiddleLeft);
         view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -72), new Vector2(-12, -48), 14, FontStyle.Normal, TextAnchor.MiddleLeft);
         view.typeText.color = new Color(1, 1, 1, 0.7f);
         view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -78), 16, FontStyle.Normal, TextAnchor.UpperLeft);
@@ -145,7 +165,7 @@ public class CardView : MonoBehaviour
     static Sprite LoadArt(CardData data)
     {
         string key = string.IsNullOrEmpty(data.artKey) ? data.cardName : data.artKey;
-        return string.IsNullOrEmpty(key) ? null : Resources.Load<Sprite>("CardArt/" + key);
+        return CardDatabase.LoadSprite(key, "CardArt");
     }
 
     void LateUpdate()

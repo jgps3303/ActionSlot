@@ -49,6 +49,22 @@ def read_csv(name):
     return list(csv.DictReader(open(path, encoding='utf-8-sig', newline='')))
 
 
+def normalize(path, default_folder):
+    """與 CardDatabase.NormalizeAssetPath 相同規則：轉成 Resources 底下、不含副檔名的路徑。"""
+    p = path.strip().replace('\\', '/')
+    i = p.lower().rfind('resources/')
+    if i >= 0: p = p[i + len('resources/'):]
+    slash, dot = p.rfind('/'), p.rfind('.')
+    if dot > slash: p = p[:dot]
+    if '/' not in p and default_folder: p = default_folder + '/' + p
+    return p
+
+
+def asset_exists(path, default_folder):
+    base = os.path.join(ROOT, 'Assets', 'Resources', *normalize(path, default_folder).split('/'))
+    return any(not f.endswith('.meta') for f in glob.glob(base + '.*'))
+
+
 def cs_enum(name):
     src = open(os.path.join(SCRIPT, 'Card', 'CardData.cs'), encoding='utf-8-sig').read()
     m = re.search(r'enum\s+' + name + r'\s*\{([^}]*)\}', src)
@@ -90,12 +106,26 @@ def main():
             except ValueError: err(f'{cid}：{col}「{v}」不是數字')
         if r['cost'] == '': err(f'{cid}：cost 不能空白')
 
-    # --- 卡圖（art 有填才檢查；空白＝用 id，沒圖就是純色卡面，不算錯）---
-    art_dir = os.path.join(ROOT, 'Assets', 'Resources', 'CardArt')
+    # --- 外觀素材（有填才檢查；空白＝預設樣式，不算錯）---
     for r in cards:
-        a = r.get('art', '').strip()
-        if a and not glob.glob(os.path.join(art_dir, a + '.*')):
-            warn(f'{r["id"]}：art「{a}」在 Assets/Resources/CardArt/ 找不到圖檔')
+        for col, folder in (('art', 'CardArt'), ('frame', 'CardStyle'), ('background', 'CardStyle')):
+            a = r.get(col, '').strip()
+            if a and not asset_exists(a, folder):
+                warn(f'{r["id"]}：{col}「{a}」找不到素材（應在 Assets/Resources/{normalize(a, folder)}.png 等）')
+
+    # --- CardStyle.csv：每個稀有度/類型/屬性都要有樣式，顏色格式、素材要存在 ---
+    styles = {s['key']: s for s in read_csv('CardStyle.csv')}
+    need = ([f'rarity.{x}' for x in enums['rarity']] + [f'type.{x}' for x in enums['type']] +
+            [f'element.{x}' for x in ELEMENTS] + ['cost'])
+    for k in need:
+        if k not in styles: warn(f'CardStyle.csv：缺少「{k}」（會用內建預設色）')
+    for k, s in styles.items():
+        c = s.get('color', '').strip()
+        if c and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', c):
+            err(f'CardStyle.csv：{k} 的顏色「{c}」格式錯誤（例：#FF8800 或 #FF8800CC）')
+        img = s.get('image', '').strip()
+        if img and not asset_exists(img, 'CardStyle'):
+            warn(f'CardStyle.csv：{k} 的 image「{img}」找不到素材')
 
     # --- 程式用到的欄位，表格不能空白（空白＝0，效果會直接失效）---
     FIELD_COL = {'baseDamage': 'damage', 'baseGuard': 'guard', 'baseDraw': 'draw', 'baseMagicNumber2': 'magic2',
@@ -112,6 +142,8 @@ def main():
     keys = [t['key'] for t in texts]
     for d in sorted({k for k in keys if keys.count(k) > 1}): err(f'Text.csv：key 重複「{d}」')
     tmap = {t['key']: t for t in texts}
+    for k in [f'type.{x}' for x in enums['type']] + [f'element.{x}' for x in ELEMENTS]:
+        if k not in tmap or not tmap[k]['zh-TW'].strip(): warn(f'Text.csv：缺少卡面標籤 {k}')
     for cid in ids:
         for part in ('name', 'desc'):
             k = f'card.{cid}.{part}'

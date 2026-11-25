@@ -5,7 +5,8 @@
 | 檔案 | 內容 |
 |---|---|
 | `Cards.csv` | 數值表，一張卡一列 |
-| `Text.csv` | 文本表：`key, zh-TW, en`（key：`card.<id>.name / .desc / .upgrade`） |
+| `Text.csv` | 文本表：`key, zh-TW, en`（key：`card.<id>.name / .desc / .upgrade`、卡面標籤 `type.*` `element.*`） |
+| `CardStyle.csv` | 共用外觀：`key, color, image, note` |
 
 > 遊戲以表格為準（CardFactory 建卡後套用）。C# 卡牌類別只寫特殊行為邏輯。
 
@@ -15,7 +16,8 @@
 |---|---|
 | `id` | 卡牌 ID（＝類別名＝CardFactory key），英文 |
 | `element` | 屬性：`basic` / `fire` / `water` / `wind` |
-| `art` | 卡圖檔名（放 `Assets/Resources/CardArt/`，不含副檔名）。**空白＝用 id 找圖**；找不到圖就顯示純色卡面。多張卡可填同一個名字共用圖 |
+| `art` | 卡面圖素材路徑。**空白＝用 id 找圖**（`CardArt/<id>`）；找不到就是純色卡面。多張卡可填同一張共用 |
+| `frame` `background` | 這張卡**特別**的外框／底素材。空白＝套 `CardStyle.csv`（依稀有度／類型） |
 | `type` | `ATTACK` / `SKILL` / `POWER` / `MATERIAL` |
 | `target` | `SELF` / `ENEMY` / `ALL_ENEMY` / `ALLY` / `ALL_ALLY` / `NONE` |
 | `rarity` | `BASIC` / `NORMAL` / `RARE` / `EPIC` |
@@ -31,6 +33,23 @@
 | `up_cost_to` | 升級後的佔用格數（**設定成**這個值，不是加減） |
 | `up_damage` … `up_duration` | 升級時**加減**多少（空白＝不變） |
 | `up_tags` | 升級時加上的標記 |
+
+## 外觀與素材路徑
+
+卡面每一層的決定順序：**單張卡素材（Cards.csv）→ 共用樣式素材（CardStyle.csv image）→ 共用樣式顏色（CardStyle.csv color）→ 內建預設色**。
+所以沒有素材時就是現在的純色卡面，有一張補一張即可。
+
+| CardStyle.csv key | 管什麼 |
+|---|---|
+| `rarity.BASIC/NORMAL/RARE/EPIC` | 外框 |
+| `type.ATTACK/SKILL/POWER/MATERIAL` | 底 |
+| `element.basic/fire/water/wind` | 右上屬性標記（無素材時顯示 Text.csv 的 `element.*` 文字） |
+| `cost` | 左上佔用格數的底 |
+
+- `color`：`#RRGGBB` 或 `#RRGGBBAA`
+- 素材路徑可填：只寫名字（卡圖在 `CardArt/`、外框/底/標記在 `CardStyle/`）、`CardArt/Fire/xxx`、
+  或從 Unity 直接複製的 `Assets/Resources/CardArt/xxx.png`（會自動去掉前綴與副檔名）
+- 素材必須放在 `Assets/Resources/` 底下，匯入類型設為 **Sprite**；外框建議在 Sprite Editor 設九宮格邊界
 
 ## Text.csv 佔位符
 

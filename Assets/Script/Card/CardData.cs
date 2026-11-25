@@ -25,6 +25,7 @@ public class CardData
     public int baseDuration;                  // 效果持續回合數
     public string element;                    // basic / fire / water / wind
     public string artKey;                     // 卡圖：Resources/CardArt/<artKey>（表格 art 欄，空白＝卡牌 id）
+    public string frameKey, backgroundKey;    // 單張卡覆寫外框/底的素材路徑（空白＝套 CardStyle）
 
     /// <summary>來源表格列（CardDatabase.Apply 設定；升級值從這裡讀）。</summary>
     public CardDatabase.Row row;

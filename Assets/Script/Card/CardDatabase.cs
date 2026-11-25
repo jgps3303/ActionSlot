@@ -17,7 +17,7 @@ public static class CardDatabase
 
     public class Row
     {
-        public string id, element, art;   // art 空白＝用 id 找圖
+        public string id, element, art, frame, background;   // 外觀：art 空白＝用 id 找圖；frame/background 空白＝套 CardStyle
         public CardType type;
         public CardTarget target;
         public CardRarity rarity;
@@ -53,6 +53,8 @@ public static class CardDatabase
         d.row = r;
         d.element = r.element;
         d.artKey = string.IsNullOrEmpty(r.art) ? r.id : r.art;
+        d.frameKey = r.frame;
+        d.backgroundKey = r.background;
         d.cardType = r.type; d.cardTarget = r.target; d.cardRarity = r.rarity;
         d.actionType = r.action; d.specialType = r.special; d.tags = r.tags;
         d.cost = r.cost; d.baseDamage = r.damage; d.baseAttackTime = r.hits; d.baseGuard = r.guard;
@@ -84,6 +86,7 @@ public static class CardDatabase
         texts = new Dictionary<string, Dictionary<string, string>>();
         LoadCards();
         LoadTexts();
+        LoadStyles();
     }
 
     static void LoadCards()
@@ -98,7 +101,8 @@ public static class CardDatabase
             var cells = table[i];
             if (cells.Count == 0 || string.IsNullOrWhiteSpace(cells[0])) continue;
             var get = MakeGetter(header, cells);
-            var r = new Row { id = get("id").Trim(), element = get("element").Trim(), art = get("art").Trim() };
+            var r = new Row { id = get("id").Trim(), element = get("element").Trim(), art = get("art").Trim(),
+                              frame = get("frame").Trim(), background = get("background").Trim() };
             string where = $"Cards.csv 第 {i + 1} 列（{r.id}）";
             r.type = ParseEnum(get("type"), CardType.SKILL, where, "type");
             r.target = ParseEnum(get("target"), CardTarget.NONE, where, "target");
@@ -148,6 +152,70 @@ public static class CardDatabase
             for (int c = 1; c < header.Count && c < cells.Count; c++) byLang[header[c].Trim()] = cells[c];
             texts[cells[0].Trim()] = byLang;
         }
+    }
+
+    // ---------- 外觀（CardStyle.csv）----------
+    public struct Style { public bool hasColor; public Color color; public string image; }
+    static Dictionary<string, Style> styles;
+
+    /// <summary>共用外觀：key 例 rarity.RARE / type.ATTACK / element.fire / cost。</summary>
+    public static bool TryStyle(string key, out Style style)
+    {
+        EnsureLoaded();
+        return styles.TryGetValue(key, out style);
+    }
+
+    static void LoadStyles()
+    {
+        styles = new Dictionary<string, Style>();
+        var asset = Resources.Load<TextAsset>("Data/CardStyle");
+        if (asset == null) { Debug.LogWarning("[CardDatabase] 找不到 Resources/Data/CardStyle.csv，卡面用內建預設色"); return; }
+        var table = ParseCsv(asset.text);
+        if (table.Count == 0) return;
+        var header = table[0];
+        for (int i = 1; i < table.Count; i++)
+        {
+            var cells = table[i];
+            if (cells.Count == 0 || string.IsNullOrWhiteSpace(cells[0])) continue;
+            var get = MakeGetter(header, cells);
+            var st = new Style { image = get("image").Trim() };
+            string hex = get("color").Trim();
+            if (hex != "")
+            {
+                st.hasColor = ColorUtility.TryParseHtmlString(hex, out st.color);
+                if (!st.hasColor) Debug.LogError($"[CardDatabase] CardStyle.csv 第 {i + 1} 列（{cells[0]}）顏色「{hex}」格式錯誤（例：#FF8800 或 #FF8800CC）");
+            }
+            styles[cells[0].Trim()] = st;
+        }
+    }
+
+    static readonly Dictionary<string, Sprite> spriteCache = new Dictionary<string, Sprite>();
+
+    /// <summary>
+    /// 依素材路徑載入 Sprite。可填：
+    ///   「名字」（放在 defaultFolder 底下）、「CardArt/Fire/名字」、或 Unity 複製的「Assets/Resources/CardArt/名字.png」。
+    /// 素材必須在 Assets/Resources/ 底下、匯入類型為 Sprite。找不到回傳 null（呼叫端改用預設樣式）。
+    /// </summary>
+    public static Sprite LoadSprite(string path, string defaultFolder)
+    {
+        string key = NormalizeAssetPath(path, defaultFolder);
+        if (key == null) return null;
+        if (spriteCache.TryGetValue(key, out var cached)) return cached;
+        var sp = Resources.Load<Sprite>(key);
+        spriteCache[key] = sp;   // 找不到也快取 null，避免每次重找
+        return sp;
+    }
+
+    public static string NormalizeAssetPath(string path, string defaultFolder)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        string p = path.Trim().Replace('\\', '/');
+        int r = p.LastIndexOf("Resources/", StringComparison.OrdinalIgnoreCase);
+        if (r >= 0) p = p.Substring(r + "Resources/".Length);
+        int slash = p.LastIndexOf('/'), dot = p.LastIndexOf('.');
+        if (dot > slash) p = p.Substring(0, dot);              // 去副檔名
+        if (p.IndexOf('/') < 0 && !string.IsNullOrEmpty(defaultFolder)) p = defaultFolder + "/" + p;
+        return p;
     }
 
     // ---------- 解析小工具 ----------

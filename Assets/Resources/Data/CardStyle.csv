@@ -1,0 +1,14 @@
+﻿key,color,image,note
+rarity.BASIC,#969696,,基礎 外框
+rarity.NORMAL,#EBEBEB,,普通 外框
+rarity.RARE,#50AAFF,,稀有 外框
+rarity.EPIC,#FFC83C,,史詩 外框
+type.ATTACK,#962D2D,,攻擊 底
+type.SKILL,#285096,,技能 底
+type.POWER,#69378C,,能力 底
+type.MATERIAL,#555555,,素材 底
+element.basic,#9A9A9A,,基礎 屬性標記
+element.fire,#E8592C,,火 屬性標記
+element.water,#2F8FE0,,水 屬性標記
+element.wind,#3FB572,,風 屬性標記
+cost,#141414E6,,佔用格數底
