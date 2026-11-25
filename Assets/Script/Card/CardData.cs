@@ -100,23 +100,77 @@ public class CardData
         tags |= row.upTags;
     }
 
-    /// <summary>顯示用說明：模板代入目前數值；升級後附上升級說明（如新增的前奏）。</summary>
+    // ---------- 說明文字 ----------
+    // 排版規則：關鍵字（[固有][消耗]…）→ 前奏 → 本文 → 終曲，各自換行。
+    // 關鍵字依卡牌資料產生（tags / actionType），說明文字開頭寫的關鍵字會被收進第一行，不重複顯示。
+    static readonly System.Text.RegularExpressions.Regex PreludeRe = new(@"\[前奏：[^\]]*\]");
+    static readonly System.Text.RegularExpressions.Regex FinaleRe = new(@"\[終曲：[^\]]*\]");
+    static readonly System.Text.RegularExpressions.Regex LeadingKeywordRe = new(@"^\s*\[(固有|消耗|虛無|保留|演奏)\]");
+    static readonly System.Text.RegularExpressions.Regex KeywordRe = new(@"\[(固有|消耗|虛無|保留)\]");
+
+    public class DescParts
+    {
+        public readonly System.Collections.Generic.List<string> keywords = new();
+        public readonly System.Collections.Generic.List<string> preludes = new();
+        public readonly System.Collections.Generic.List<string> finales = new();
+        public string body = "";
+    }
+
+    /// <summary>模板代入目前數值。</summary>
+    string Fill(string t) => (t ?? "")
+        .Replace("{damage}", baseDamage.ToString())
+        .Replace("{hits}", baseAttackTime.ToString())
+        .Replace("{guard}", baseGuard.ToString())
+        .Replace("{draw}", baseDraw.ToString())
+        .Replace("{magic}", baseMagicNumber.ToString())
+        .Replace("{magic2}", baseMagicNumber2.ToString())
+        .Replace("{advance}", baseAdvance.ToString("0.##"))
+        .Replace("{advance2}", baseAdvance2.ToString("0.##"))
+        .Replace("{duration}", baseDuration.ToString())
+        .Replace("{cost}", cost.ToString());
+
+    /// <summary>把說明拆成 關鍵字 / 前奏 / 本文 / 終曲（升級後的說明也會併入）。</summary>
+    public DescParts GetDescParts()
+    {
+        var d = new DescParts();
+        void Kw(string k) { if (!d.keywords.Contains(k)) d.keywords.Add(k); }
+        if (HasTag(CardTag.Innate)) Kw("[固有]");
+        if (actionType == ActionType.CONSUMABLE) Kw("[消耗]");
+        if (HasTag(CardTag.Ethereal)) Kw("[虛無]");
+        if (HasTag(CardTag.Retain)) Kw("[保留]");
+
+        string body = Fill(descTemplate ?? cardDiscription);
+        string upg = (upgraded || tempUpgraded) ? Fill(UpgradeDiscription) : "";
+        System.Text.RegularExpressions.Match m;
+        while ((m = LeadingKeywordRe.Match(body)).Success) { Kw(m.Value.Trim()); body = body.Substring(m.Length); }
+        upg = KeywordRe.Replace(upg, "");   // 升級加的關鍵字（如 [固有]）已由資料標記產生
+
+        foreach (var src in new[] { body, upg })
+        {
+            foreach (System.Text.RegularExpressions.Match x in PreludeRe.Matches(src)) d.preludes.Add(x.Value);
+            foreach (System.Text.RegularExpressions.Match x in FinaleRe.Matches(src)) d.finales.Add(x.Value);
+        }
+        body = FinaleRe.Replace(PreludeRe.Replace(body, ""), "");
+        upg = FinaleRe.Replace(PreludeRe.Replace(upg, ""), "").Trim();
+        d.body = (body.Trim() + (upg != "" ? (body.Trim() != "" ? "，" : "") + upg : "")).Trim('，', ' ');
+        return d;
+    }
+
+    public bool HasPrelude => GetDescParts().preludes.Count > 0;
+    public bool HasFinale => GetDescParts().finales.Count > 0;
+
+    /// <summary>顯示用說明（純文字，已依規則換行）。</summary>
     public string Description
     {
         get
         {
-            string t = descTemplate ?? cardDiscription ?? "";
-            if ((upgraded || tempUpgraded) && !string.IsNullOrEmpty(UpgradeDiscription)) t += UpgradeDiscription;
-            return t.Replace("{damage}", baseDamage.ToString())
-                    .Replace("{hits}", baseAttackTime.ToString())
-                    .Replace("{guard}", baseGuard.ToString())
-                    .Replace("{draw}", baseDraw.ToString())
-                    .Replace("{magic}", baseMagicNumber.ToString())
-                    .Replace("{magic2}", baseMagicNumber2.ToString())
-                    .Replace("{advance}", baseAdvance.ToString("0.##"))
-                    .Replace("{advance2}", baseAdvance2.ToString("0.##"))
-                    .Replace("{duration}", baseDuration.ToString())
-                    .Replace("{cost}", cost.ToString());
+            var d = GetDescParts();
+            var lines = new System.Collections.Generic.List<string>();
+            if (d.keywords.Count > 0) lines.Add(string.Join(" ", d.keywords));
+            lines.AddRange(d.preludes);
+            if (d.body != "") lines.Add(d.body);
+            lines.AddRange(d.finales);
+            return string.Join("\n", lines);
         }
     }
 

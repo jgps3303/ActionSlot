@@ -11,10 +11,12 @@ using UnityEngine.UI;
 /// </summary>
 public class CardView : MonoBehaviour
 {
-    public const float Width = 190f;
-    public const float Height = 260f;
+    public const float Width = 210f;
+    public const float Height = 300f;
 
-    private CardAction action;
+    private CardAction action;               // 手牌才有；牌堆預覽等純顯示用的卡為 null
+    private CardData displayData;            // 純顯示用的卡牌資料
+    CardData Data => action != null ? action.cardData : displayData;
     private ActionBarManager abm;
     private Text costText, nameText, typeText, descText;
     // 已入槽：壓暗 + 順序 + 目標
@@ -70,8 +72,8 @@ public class CardView : MonoBehaviour
 
     static string TypeLabel(CardType t) => CardDatabase.Text("type." + t, t.ToString());
 
-    /// <summary>生成一張暫代卡（含 CardAction / CardDisplay / CanvasGroup，行為與 prefab 卡相同）。</summary>
-    public static GameObject Create(CardData data, Transform parent)
+    /// <summary>卡面外觀（外框、底、屬性、佔用格數、卡名、類型、卡圖、說明）。不含任何互動元件。</summary>
+    static CardView BuildVisual(CardData data, Transform parent)
     {
         var go = new GameObject(data.cardName, typeof(RectTransform));
         go.layer = parent != null ? parent.gameObject.layer : 5;
@@ -84,11 +86,7 @@ public class CardView : MonoBehaviour
         Paint(frame, data.frameKey, "rarity." + data.cardRarity, RarityColor(data.cardRarity));
         frame.raycastTarget = true;
 
-        go.AddComponent<CanvasGroup>();
-        var display = go.AddComponent<CardDisplay>();
-        display.cardName = data.cardName;
-
-        // 底（類型色）
+        // 底（類型）
         var body = Child("Body", rt, Vector2.zero, Vector2.one, new Vector2(5, 5), new Vector2(-5, -5));
         var bodyImg = body.gameObject.AddComponent<Image>();
         Paint(bodyImg, data.backgroundKey, "type." + data.cardType, TypeColor(data.cardType));
@@ -98,48 +96,63 @@ public class CardView : MonoBehaviour
         if (!string.IsNullOrEmpty(data.element))
         {
             var badge = Child("Element", rt, new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero);
-            badge.sizeDelta = new Vector2(30, 30);
-            badge.anchoredPosition = new Vector2(-20, -20);
+            badge.sizeDelta = new Vector2(34, 34);
+            badge.anchoredPosition = new Vector2(-22, -22);
             var badgeImg = badge.gameObject.AddComponent<Image>();
             Paint(badgeImg, null, "element." + data.element, new Color(0.5f, 0.5f, 0.5f));
             badgeImg.raycastTarget = false;
             if (badgeImg.sprite == null)
-                Label("Text", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 16, FontStyle.Bold, TextAnchor.MiddleCenter)
+                Label("Text", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 20, FontStyle.Bold, TextAnchor.MiddleCenter)
                     .text = CardDatabase.Text("element." + data.element, data.element);
         }
 
         // 佔用格數（左上）
         var costBg = Child("CostBg", rt, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.zero);
-        costBg.sizeDelta = new Vector2(40, 40);
-        costBg.anchoredPosition = new Vector2(24, -24);
+        costBg.sizeDelta = new Vector2(48, 48);
+        costBg.anchoredPosition = new Vector2(28, -28);
         var costImg = costBg.gameObject.AddComponent<Image>();
         Paint(costImg, null, "cost", new Color32(20, 20, 20, 230));
         costImg.raycastTarget = false;
 
         var view = go.AddComponent<CardView>();
-        view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, FontStyle.Bold, TextAnchor.MiddleCenter);
-        view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -46), new Vector2(-38, -6), 20, FontStyle.Bold, TextAnchor.MiddleLeft);
-        view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -72), new Vector2(-12, -48), 14, FontStyle.Normal, TextAnchor.MiddleLeft);
+        view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 32, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(58, -52), new Vector2(-42, -6), 24, FontStyle.Bold, TextAnchor.MiddleLeft);
+        view.nameText.resizeTextForBestFit = true; view.nameText.resizeTextMinSize = 14; view.nameText.resizeTextMaxSize = 24;
+        view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -82), new Vector2(-12, -54), 18, FontStyle.Normal, TextAnchor.MiddleLeft);
         view.typeText.color = new Color(1, 1, 1, 0.7f);
-        view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -78), 16, FontStyle.Normal, TextAnchor.UpperLeft);
+        view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -88), 24, FontStyle.Normal, TextAnchor.UpperLeft);
+        view.descText.supportRichText = true;
+        view.descText.lineSpacing = 1.05f;
         // 卡圖（Resources/CardArt/<artKey>）：有圖才顯示，說明區縮到下半部；沒圖維持純色卡面
         var sprite = LoadArt(data);
         if (sprite != null)
         {
-            var art = Child("Art", rt, new Vector2(0, 0.38f), new Vector2(1, 1), new Vector2(10, 0), new Vector2(-10, -78));
+            var art = Child("Art", rt, new Vector2(0, 0.42f), new Vector2(1, 1), new Vector2(10, 0), new Vector2(-10, -88));
             var artImg = art.gameObject.AddComponent<Image>();
             artImg.sprite = sprite;
             artImg.preserveAspect = true;
             artImg.raycastTarget = false;
             var descRt = view.descText.rectTransform;
-            descRt.anchorMax = new Vector2(1, 0.38f);
+            descRt.anchorMax = new Vector2(1, 0.42f);
             descRt.offsetMax = new Vector2(-12, -4);
             art.SetSiblingIndex(view.descText.transform.GetSiblingIndex());
         }
         view.descText.resizeTextForBestFit = true;
-        view.descText.resizeTextMinSize = 10;
-        view.descText.resizeTextMaxSize = 16;
+        view.descText.resizeTextMinSize = 12;
+        view.descText.resizeTextMaxSize = 24;
         view.typeText.text = TypeLabel(data.cardType);
+        return view;
+    }
+
+    /// <summary>生成手牌（含 CardAction / CardDisplay / CanvasGroup，可點擊入槽）。</summary>
+    public static GameObject Create(CardData data, Transform parent)
+    {
+        var view = BuildVisual(data, parent);
+        var go = view.gameObject;
+        var rt = (RectTransform)go.transform;
+        go.AddComponent<CanvasGroup>();
+        var display = go.AddComponent<CardDisplay>();
+        display.cardName = data.cardName;
 
         // CardAction 最後加（它的 Start 需要 CanvasGroup）
         var cardAction = go.AddComponent<CardAction>();
@@ -150,15 +163,24 @@ public class CardView : MonoBehaviour
         var ovImg = overlay.gameObject.AddComponent<Image>();
         ovImg.color = new Color(0, 0, 0, 0.6f);
         ovImg.raycastTarget = false;
-        view.slotOrderText = Label("Order", overlay, new Vector2(0, 0.35f), new Vector2(1, 0.85f), Vector2.zero, Vector2.zero, 44, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.slotOrderText = Label("Order", overlay, new Vector2(0, 0.35f), new Vector2(1, 0.85f), Vector2.zero, Vector2.zero, 48, FontStyle.Bold, TextAnchor.MiddleCenter);
         view.slotOrderText.supportRichText = true;
-        view.slotTargetText = Label("Target", overlay, new Vector2(0, 0.1f), new Vector2(1, 0.35f), new Vector2(8, 0), new Vector2(-8, 0), 18, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.slotTargetText = Label("Target", overlay, new Vector2(0, 0.1f), new Vector2(1, 0.35f), new Vector2(8, 0), new Vector2(-8, 0), 22, FontStyle.Bold, TextAnchor.MiddleCenter);
         view.slotTargetText.color = new Color32(255, 220, 90, 255);
         view.slotOverlay = overlay.gameObject;
         view.slotOverlay.SetActive(false);
 
         view.Refresh(force: true);
         return go;
+    }
+
+    /// <summary>純顯示用的卡面（牌堆預覽等）：外觀與手牌相同，但不能點擊入槽。</summary>
+    public static GameObject CreateDisplay(CardData data, Transform parent)
+    {
+        var view = BuildVisual(data, parent);
+        view.displayData = data;
+        view.Refresh(force: true);
+        return view.gameObject;
     }
 
     /// <summary>讀卡圖：Resources/CardArt/&lt;artKey&gt;（png/jpg，匯入類型需為 Sprite）。找不到回傳 null。</summary>
@@ -178,14 +200,20 @@ public class CardView : MonoBehaviour
     void RefreshSlotState()
     {
         if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
-        int idx = abm != null && action != null ? abm.ActionSlot.IndexOf(action) : -1;
+        if (action == null) return;   // 純顯示用的卡沒有入槽狀態
+        int idx = abm != null ? abm.ActionSlot.IndexOf(action) : -1;
         string order = "", target = "";
         if (idx >= 0)
         {
             int count = abm.ActionSlot.Count;
-            // 只有一張時同時是第一格與最後一格：前奏與終曲都會觸發
-            string tag = count == 1 ? "前奏・終曲" : idx == 0 ? "前奏" : (idx == count - 1 ? "終曲" : "");
-            order = (idx + 1).ToString() + (tag != "" ? "\n<size=20>" + tag + "</size>" : "");
+            // 只標示這張卡「真的會觸發」的位置效果（卡上有前奏/終曲、且位置對）
+            // 只有一張時同時是第一格與最後一格
+            var parts = action.cardData.GetDescParts();
+            var tags = new List<string>();
+            if (idx == 0 && parts.preludes.Count > 0) tags.Add("前奏");
+            if (idx == count - 1 && parts.finales.Count > 0) tags.Add("終曲");
+            string tag = string.Join("・", tags);
+            order = (idx + 1).ToString() + (tag != "" ? "\n<size=24><color=#81D4FA>" + tag + "</color></size>" : "");
             target = TargetLabel(abm, action);
         }
         string state = idx + order + target;
@@ -274,12 +302,12 @@ public class CardView : MonoBehaviour
     /// <summary>卡牌資料有變（升級、佔用格數修改、減費效果）才更新文字。</summary>
     public void Refresh(bool force)
     {
-        var data = action != null ? action.cardData : null;
+        var data = Data;
         if (data == null) return;
         if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
         int cost = abm != null ? abm.GetCardCost(data) : data.cost;
 
-        string desc = data.Description;
+        string desc = RichDescription(data);
         if (!force && cost == shownCost && data.cardDisplayName == shownName && desc == shownDesc) return;
         shownCost = cost; shownName = data.cardDisplayName; shownDesc = desc;
 
@@ -287,6 +315,18 @@ public class CardView : MonoBehaviour
         costText.color = cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;   // 被減費顯示綠色
         nameText.text = data.cardDisplayName;
         descText.text = desc;
+    }
+
+    /// <summary>說明上色：關鍵字（黃）→ 前奏（藍）→ 本文 → 終曲（紫），各自換行。</summary>
+    static string RichDescription(CardData data)
+    {
+        var d = data.GetDescParts();
+        var lines = new List<string>();
+        if (d.keywords.Count > 0) lines.Add("<color=#FFD54F><b>" + string.Join(" ", d.keywords) + "</b></color>");
+        foreach (var x in d.preludes) lines.Add("<color=#81D4FA>" + x + "</color>");
+        if (d.body != "") lines.Add(d.body);
+        foreach (var x in d.finales) lines.Add("<color=#CE93D8>" + x + "</color>");
+        return string.Join("\n", lines);
     }
 
     // ---------- 小工具 ----------

@@ -21,7 +21,9 @@ public class BattleHUD : MonoBehaviour
     ActionBarManager abm;
     DiceManager dice;
     GameObject pilePanel;
-    Text pileTitle, pileBody;
+    Text pileTitle, pileEmpty;
+    RectTransform pileContent, previewSlot;
+    ScrollRect pileScroll;
     RectTransform tooltip;
     Text tooltipText;
 
@@ -119,17 +121,73 @@ public class BattleHUD : MonoBehaviour
                 title = T("ui.exhaustPile"); break;
         }
         pileTitle.text = $"{title}（{cards.Count}）";
-        if (cards.Count == 0) pileBody.text = T("ui.empty");
-        else
-        {
-            // 抽牌順序本來就是隨機，依卡名歸類顯示（不洩漏順序）
-            var groups = cards.GroupBy(c => (c.cardDisplayName, c.cardType))
-                              .OrderBy(g => g.Key.cardType).ThenByDescending(g => g.Count()).ThenBy(g => g.Key.cardDisplayName);
-            pileBody.text = string.Join("\n", groups.Select(g =>
-                $"<color=#{ColorUtility.ToHtmlStringRGB(TypeColor(g.Key.cardType))}>■</color> {g.Key.cardDisplayName}  ×{g.Count()}"));
-        }
+        pileEmpty.gameObject.SetActive(cards.Count == 0);
+
+        // 清掉上次的內容
+        for (int i = pileContent.childCount - 1; i >= 0; i--) Destroy(pileContent.GetChild(i).gameObject);
+        ClearPreview();
+
+        // 抽牌順序本來就是隨機：同名（含是否升級）歸成一張，右上標數量，不洩漏順序
+        var groups = cards.GroupBy(c => (c.cardName, c.upgraded))
+                          .OrderBy(g => g.First().cardType).ThenBy(g => g.First().cost).ThenBy(g => g.First().cardDisplayName);
+        foreach (var g in groups) AddPileCell(g.First(), g.Count());
+        pileScroll.verticalNormalizedPosition = 1f;
+
         pilePanel.SetActive(true);
         pilePanel.transform.SetAsLastSibling();
+    }
+
+    const float CellScale = 0.75f;
+
+    void AddPileCell(CardData data, int count)
+    {
+        var cell = Child("Cell", pileContent);
+        var cellImg = cell.gameObject.AddComponent<Image>();
+        cellImg.color = new Color(0, 0, 0, 0);          // 透明但可接收滑鼠
+        var c = cell.gameObject.AddComponent<PileCell>();
+        c.hud = this; c.data = data;
+        var card = CardView.CreateDisplay(data, cell);
+        var crt = (RectTransform)card.transform;
+        crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+        crt.anchoredPosition = Vector2.zero;
+        crt.localScale = Vector3.one * CellScale;
+        foreach (var g in card.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;   // 交給 cell 接收
+        if (count > 1)
+        {
+            var badge = Child("Count", cell);
+            badge.anchorMin = badge.anchorMax = badge.pivot = new Vector2(1, 1);
+            badge.sizeDelta = new Vector2(48, 30);
+            badge.anchoredPosition = new Vector2(4, 4);
+            var bimg = badge.gameObject.AddComponent<Image>();
+            bimg.color = new Color32(255, 213, 79, 255); bimg.raycastTarget = false;
+            var t = Label(badge, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(t.rectTransform);
+            t.color = Color.black; t.text = "×" + count;
+        }
+    }
+
+    /// <summary>右側放大預覽（滑鼠移上或點擊格子）。</summary>
+    void ShowPreview(CardData data)
+    {
+        ClearPreview();
+        var card = CardView.CreateDisplay(data, previewSlot);
+        var crt = (RectTransform)card.transform;
+        crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
+        crt.anchoredPosition = Vector2.zero;
+        crt.localScale = Vector3.one * 1.45f;
+        foreach (var g in card.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+    }
+
+    void ClearPreview()
+    {
+        for (int i = previewSlot.childCount - 1; i >= 0; i--) Destroy(previewSlot.GetChild(i).gameObject);
+    }
+
+    class PileCell : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
+    {
+        public BattleHUD hud; public CardData data;
+        public void OnPointerEnter(PointerEventData e) => hud.ShowPreview(data);
+        public void OnPointerClick(PointerEventData e) => hud.ShowPreview(data);
     }
 
     static Color TypeColor(CardType t) =>
@@ -142,18 +200,52 @@ public class BattleHUD : MonoBehaviour
         var dimImg = dim.gameObject.AddComponent<Image>();
         dimImg.color = new Color(0, 0, 0, 0.6f);
         dim.gameObject.AddComponent<Button>().onClick.AddListener(() => pilePanel.SetActive(false));
+
         var box = Child("Box", dim);
-        box.sizeDelta = new Vector2(520, 620);
+        box.sizeDelta = new Vector2(1560, 900);
         box.gameObject.AddComponent<Image>().color = new Color32(30, 30, 36, 245);
-        pileTitle = Label(box, 28, TextAnchor.UpperCenter, FontStyle.Bold);
-        Stretch(pileTitle.rectTransform, new Vector2(16, 16), new Vector2(-16, -16));
-        pileBody = Label(box, 20, TextAnchor.UpperLeft);
-        Stretch(pileBody.rectTransform, new Vector2(32, 48), new Vector2(-32, -64));
-        pileBody.supportRichText = true;
-        var hint = Label(box, 14, TextAnchor.LowerCenter);
-        Stretch(hint.rectTransform, new Vector2(16, 12), new Vector2(-16, -16));
+        box.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // 點盒子內不關閉
+
+        pileTitle = Label(box, 32, TextAnchor.UpperLeft, FontStyle.Bold);
+        Stretch(pileTitle.rectTransform, new Vector2(28, 0), new Vector2(-28, -18));
+        var hint = Label(box, 16, TextAnchor.UpperRight);
+        Stretch(hint.rectTransform, new Vector2(28, 0), new Vector2(-28, -26));
         hint.color = new Color(1, 1, 1, 0.5f);
         hint.text = T("ui.closeHint");
+
+        // 左：可捲動的卡牌格
+        var view = Child("Viewport", box);
+        view.anchorMin = new Vector2(0, 0); view.anchorMax = new Vector2(0, 1); view.pivot = new Vector2(0, 0.5f);
+        view.offsetMin = new Vector2(24, 24); view.offsetMax = new Vector2(24 + 1100, -72);
+        view.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.03f);
+        view.gameObject.AddComponent<RectMask2D>();
+        pileContent = Child("Content", view);
+        pileContent.anchorMin = new Vector2(0, 1); pileContent.anchorMax = new Vector2(1, 1); pileContent.pivot = new Vector2(0.5f, 1);
+        pileContent.sizeDelta = Vector2.zero;
+        var grid = pileContent.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(CardView.Width * CellScale + 8, CardView.Height * CellScale + 8);
+        grid.spacing = new Vector2(12, 14);
+        grid.padding = new RectOffset(12, 12, 12, 12);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 6;
+        pileContent.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        pileScroll = view.gameObject.AddComponent<ScrollRect>();
+        pileScroll.content = pileContent; pileScroll.viewport = view;
+        pileScroll.horizontal = false; pileScroll.scrollSensitivity = 40f;
+        pileScroll.movementType = ScrollRect.MovementType.Clamped;
+
+        pileEmpty = Label(view, 26, TextAnchor.MiddleCenter);
+        Stretch(pileEmpty.rectTransform);
+        pileEmpty.color = new Color(1, 1, 1, 0.5f);
+        pileEmpty.text = T("ui.empty");
+
+        // 右：放大預覽
+        previewSlot = Child("Preview", box);
+        previewSlot.anchorMin = new Vector2(1, 0); previewSlot.anchorMax = new Vector2(1, 1); previewSlot.pivot = new Vector2(1, 0.5f);
+        previewSlot.offsetMin = new Vector2(-24 - 400, 24); previewSlot.offsetMax = new Vector2(-24, -72);
+        var pvBg = previewSlot.gameObject.AddComponent<Image>();
+        pvBg.color = new Color(1, 1, 1, 0.03f); pvBg.raycastTarget = false;
+
         pilePanel = dim.gameObject;
         pilePanel.SetActive(false);
     }
