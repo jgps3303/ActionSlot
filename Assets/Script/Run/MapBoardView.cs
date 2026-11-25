@@ -20,6 +20,8 @@ public class MapBoardView : MonoBehaviour
     Transform token;
     SpriteRenderer highlight;
     int size;
+    /// <summary>白模：所有格子同一個淺灰色，只靠文字區分種類（編輯預覽用）。</summary>
+    public bool greybox;
 
     public int Size => size;
     public Vector3 TilePosition(int i) => tilePos[i];
@@ -84,11 +86,12 @@ public class MapBoardView : MonoBehaviour
         {
             var t = board[i];
             var row = GameData.TileType(t.type);
-            Color c = row != null && ColorUtility.TryParseHtmlString(row.color, out var cc) ? cc : Color.gray;
+            Color c = greybox ? new Color32(214, 214, 218, 255)
+                    : row != null && ColorUtility.TryParseHtmlString(row.color, out var cc) ? cc : Color.gray;
             tiles[i].GetComponent<SpriteRenderer>().sprite = TileSprite(c);
             var tm = tiles[i].GetComponentInChildren<TextMesh>();
             tm.text = Loc.Get($"tile.{t.type}.name", t.type) + (t.anchored ? "\n" + Loc.Get("map.anchored", "錨定") : "");
-            tm.color = t.type == BoardGenerator.Start ? new Color(0.15f, 0.15f, 0.15f) : Color.white;
+            tm.color = greybox || t.type == BoardGenerator.Start ? new Color(0.15f, 0.15f, 0.15f) : Color.white;
             if (pulse && t.type != BoardGenerator.Start && !t.anchored)
             {
                 tiles[i].transform.DOKill();
