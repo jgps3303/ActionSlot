@@ -1,59 +1,78 @@
 ﻿key,zh-TW,en
-ui.overBudget,行動槽不足：請取消卡牌或調整順序,
-ui.overBudgetShort,超支,
-ui.actionOrder,行動順序,
-ui.cards,張,
-ui.slots,行動槽,
-ui.dice,骰子,
-effect.Speed.short,速,
-effect.Speed.name,速度,
-effect.Strength.short,力,
-effect.Strength.name,力量,
-effect.Weak.short,弱,
-effect.Weak.name,虛弱,
-effect.Fragile.short,易,
-effect.Fragile.name,易傷,
-effect.ArmorBreak.short,破,
-effect.ArmorBreak.name,破甲,
-effect.WeakPoint.short,點,
-effect.WeakPoint.name,弱點,
-effect.Burn.short,灼,
-effect.Burn.name,灼傷,
-effect.Ignite.short,燃,
-effect.Ignite.name,點燃,
-effect.ActionSlot.short,槽,
-effect.ActionSlot.name,行動槽,
-effect.PrimaryColor.short,原,
-effect.PrimaryColor.name,三原色,
-effect.MasterOfBow.short,弓,
-effect.MasterOfBow.name,弓術大師,
-effect.FireArmor.short,鎧,
-effect.FireArmor.name,火鎧,
-effect.Forge.short,鍛,
-effect.Forge.name,鍛造,
-effect.CostDown.short,減,
-effect.CostDown.name,佔用格數減少,
-effect.PlayingWater.short,戲,
-effect.PlayingWater.name,戲水,
-effect.SandCastle.short,堡,
-effect.SandCastle.name,沙堡,
-effect.Reborn.short,生,
-effect.Reborn.name,歸來,
-effect.RiskingLife.short,遺,
-effect.RiskingLife.name,奮不顧身,
-effect.SongPreparing.short,歌,
-effect.SongPreparing.name,演奏準備,
-effect.NextTurnSlot.short,槽,
-effect.NextTurnSlot.name,下回合行動槽,
-effect.NextTurnStrength.short,力,
-effect.NextTurnStrength.name,下回合臨時力量,
-ui.drawPile,抽牌堆,
-ui.discardPile,棄牌堆,
-ui.exhaustPile,消耗,
-ui.empty,（空）,
-ui.closeHint,點任意處關閉,
-ui.hp,HP,
-ui.guard,格擋,
+keyword.Innate,[固有],[Innate]
+keyword.Consumable,[消耗],[Exhaust]
+keyword.Ethereal,[虛無],[Ethereal]
+keyword.Retain,[保留],[Retain]
+keyword.Perform,[演奏],[Perform]
+keyword.prelude,前奏,Prelude
+keyword.finale,終曲,Finale
+ui.selectTarget,選擇目標　（右鍵／Esc 取消）,Choose a target (Right-click / Esc to cancel)
+ui.allEnemies,所有敵人,All enemies
+ui.enemyN,敵人{n},Enemy {n}
+ui.extraSlots,（含額外 {n}）, (+{n} extra)
+ui.permanent,永久,Permanent
+ui.turnsLeft,剩餘 {n} 回合,{n} turn(s) left
+ui.someExpire,（其中有效果 {n} 回合後到期）,(some expire in {n} turn(s))
+ui.sentenceSep,，,", "
+summon.MoonLightWolf.name,月光狼,Moonlight Wolf
+summon.SeaDragon.name,海龍,Sea Dragon
+summon.WaterFighter.name,碧水鬥士,Aqua Fighter
+summon.WaterGuardian.name,碧水守衛,Aqua Guardian
+ui.overBudget,行動槽不足：請取消卡牌或調整順序,Not enough action slots: remove a card or reorder
+ui.overBudgetShort,超支,Over
+ui.actionOrder,行動順序,Action order
+ui.cards,張, cards
+ui.slots,行動槽,Slots
+ui.dice,骰子,Dice
+effect.Speed.short,速,Spd
+effect.Speed.name,速度,Speed
+effect.Strength.short,力,Str
+effect.Strength.name,力量,Strength
+effect.Weak.short,弱,Wk
+effect.Weak.name,虛弱,Weak
+effect.Fragile.short,易,Vul
+effect.Fragile.name,易傷,Vulnerable
+effect.ArmorBreak.short,破,Frl
+effect.ArmorBreak.name,破甲,Frail
+effect.WeakPoint.short,點,WP
+effect.WeakPoint.name,弱點,Weak Point
+effect.Burn.short,灼,Brn
+effect.Burn.name,灼傷,Burn
+effect.Ignite.short,燃,Ign
+effect.Ignite.name,點燃,Ignite
+effect.ActionSlot.short,槽,Slt
+effect.ActionSlot.name,行動槽,Action Slot
+effect.PrimaryColor.short,原,PC
+effect.PrimaryColor.name,三原色,Primary Colors
+effect.MasterOfBow.short,弓,Bow
+effect.MasterOfBow.name,弓術大師,Master of Bow
+effect.FireArmor.short,鎧,FA
+effect.FireArmor.name,火鎧,Fire Armor
+effect.Forge.short,鍛,Frg
+effect.Forge.name,鍛造,Forge
+effect.CostDown.short,減,CD
+effect.CostDown.name,佔用格數減少,Cost Down
+effect.PlayingWater.short,戲,PW
+effect.PlayingWater.name,戲水,Playing Water
+effect.SandCastle.short,堡,SC
+effect.SandCastle.name,沙堡,Sand Castle
+effect.Reborn.short,生,Rb
+effect.Reborn.name,歸來,Reborn
+effect.RiskingLife.short,遺,RL
+effect.RiskingLife.name,奮不顧身,Risking Life
+effect.SongPreparing.short,歌,Sng
+effect.SongPreparing.name,演奏準備,Song Preparing
+effect.NextTurnSlot.short,槽,+S
+effect.NextTurnSlot.name,下回合行動槽,Next-turn Slot
+effect.NextTurnStrength.short,力,+St
+effect.NextTurnStrength.name,下回合臨時力量,Next-turn Strength
+ui.drawPile,抽牌堆,Draw
+ui.discardPile,棄牌堆,Discard
+ui.exhaustPile,消耗,Exhaust
+ui.empty,（空）,(empty)
+ui.closeHint,點任意處關閉,Click anywhere to close
+ui.hp,HP,HP
+ui.guard,格擋,Block
 type.ATTACK,攻擊,Attack
 type.SKILL,技能,Skill
 type.POWER,能力,Power

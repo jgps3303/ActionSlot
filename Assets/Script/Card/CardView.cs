@@ -27,6 +27,8 @@ public class CardView : MonoBehaviour
     // 上次顯示的內容（有變才重畫）
     private string shownName, shownDesc;
     private bool shownOver;
+    private int shownLang = -1;
+    private Text elementText;
     /// <summary>純顯示卡（行動順序面板）由外部指定是否超支。</summary>
     public bool costWarning;
     private int shownCost = int.MinValue;
@@ -76,6 +78,8 @@ public class CardView : MonoBehaviour
     static string TypeLabel(CardType t) => CardDatabase.Text("type." + t, t.ToString());
 
     /// <summary>卡面外觀（外框、底、屬性、佔用格數、卡名、類型、卡圖、說明）。不含任何互動元件。</summary>
+    static Text elementTextPending;
+
     static CardView BuildVisual(CardData data, Transform parent)
     {
         var go = new GameObject(data.cardName, typeof(RectTransform));
@@ -105,8 +109,7 @@ public class CardView : MonoBehaviour
             Paint(badgeImg, null, "element." + data.element, new Color(0.5f, 0.5f, 0.5f));
             badgeImg.raycastTarget = false;
             if (badgeImg.sprite == null)
-                Label("Text", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 20, FontStyle.Bold, TextAnchor.MiddleCenter)
-                    .text = CardDatabase.Text("element." + data.element, data.element);
+                elementTextPending = Label("Text", badge, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 20, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
 
         // 佔用格數（左上）
@@ -118,6 +121,7 @@ public class CardView : MonoBehaviour
         costImg.raycastTarget = false;
 
         var view = go.AddComponent<CardView>();
+        view.elementText = elementTextPending; elementTextPending = null;
         view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 32, FontStyle.Bold, TextAnchor.MiddleCenter);
         view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(58, -52), new Vector2(-42, -6), 24, FontStyle.Bold, TextAnchor.MiddleLeft);
         view.nameText.resizeTextForBestFit = true; view.nameText.resizeTextMinSize = 14; view.nameText.resizeTextMaxSize = 24;
@@ -213,13 +217,13 @@ public class CardView : MonoBehaviour
             // 只有一張時同時是第一格與最後一格
             var parts = action.cardData.GetDescParts();
             var tags = new List<string>();
-            if (idx == 0 && parts.preludes.Count > 0) tags.Add("前奏");
-            if (idx == count - 1 && parts.finales.Count > 0) tags.Add("終曲");
+            if (idx == 0 && parts.preludes.Count > 0) tags.Add(Loc.Get("keyword.prelude", "前奏"));
+            if (idx == count - 1 && parts.finales.Count > 0) tags.Add(Loc.Get("keyword.finale", "終曲"));
             string tag = string.Join("・", tags);
             order = (idx + 1).ToString() + (tag != "" ? "\n<size=24><color=#81D4FA>" + tag + "</color></size>" : "");
             target = TargetLabel(abm, action);
         }
-        string state = idx + order + target;
+        string state = idx + order + target + Loc.Version;
         if (state == shownSlot) return;
         shownSlot = state;
         slotOverlay.SetActive(idx >= 0);
@@ -233,14 +237,14 @@ public class CardView : MonoBehaviour
         var data = a.cardData;
         switch (data.cardTarget)
         {
-            case CardTarget.ALL_ENEMY: return "→ 所有敵人";
+            case CardTarget.ALL_ENEMY: return "→ " + Loc.Get("ui.allEnemies", "所有敵人");
             case CardTarget.ENEMY:
                 var e = abm.GetEnemyTarget(a);
                 return e == null ? "" : "→ " + EnemyLabel(e);
             case CardTarget.ALLY:
                 var s = abm.GetSummonTarget(a);
                 if (s == null) return "";
-                return "→ " + (string.IsNullOrEmpty(s.summonName) ? s.gameObject.name.Replace("(Clone)", "").Trim() : s.summonName);
+                return "→ " + SummonLabel(s);
             default: return "";
         }
     }
@@ -251,7 +255,14 @@ public class CardView : MonoBehaviour
         all.RemoveAll(x => x == null || x.IsDead);
         all.Sort((x, y) => x.transform.position.x.CompareTo(y.transform.position.x));
         int i = all.IndexOf(e);
-        return i >= 0 ? "敵人" + (i + 1) : e.gameObject.name;
+        return i >= 0 ? Loc.Format("ui.enemyN", "敵人{n}", ("n", i + 1)) : e.gameObject.name;
+    }
+
+    /// <summary>召喚物名稱：Text.csv 的 summon.&lt;類別&gt;.name。</summary>
+    public static string SummonLabel(SummonData s)
+    {
+        string fallback = string.IsNullOrEmpty(s.summonName) ? s.gameObject.name.Replace("(Clone)", "").Trim() : s.summonName;
+        return Loc.Get($"summon.{s.GetType().Name}.name", fallback);
     }
 
     // ---------- 指定目標的提示 ----------
@@ -273,7 +284,7 @@ public class CardView : MonoBehaviour
             bg.color = new Color(0, 0, 0, 0.7f);
             bg.raycastTarget = false;
             var t = Label("Text", hint, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, FontStyle.Bold, TextAnchor.MiddleCenter);
-            t.text = "選擇目標　（右鍵／Esc 取消）";
+            t.text = Loc.Get("ui.selectTarget", "選擇目標　（右鍵／Esc 取消）");
             hintObj = hint.gameObject;
         }
         foreach (var target in targets)
@@ -312,13 +323,16 @@ public class CardView : MonoBehaviour
 
         string desc = RichDescription(data);
         bool over = costWarning || (action != null && abm != null && abm.ActionSlot.Contains(action) && abm.IsOverBudgetCard(action));
-        if (!force && cost == shownCost && data.cardDisplayName == shownName && desc == shownDesc && over == shownOver) return;
-        shownCost = cost; shownName = data.cardDisplayName; shownDesc = desc; shownOver = over;
+        string dname = data.DisplayName;
+        if (!force && cost == shownCost && dname == shownName && desc == shownDesc && over == shownOver && shownLang == Loc.Version) return;
+        shownCost = cost; shownName = dname; shownDesc = desc; shownOver = over; shownLang = Loc.Version;
+        typeText.text = TypeLabel(data.cardType);
+        if (elementText != null) elementText.text = CardDatabase.Text("element." + data.element, data.element);
 
         costText.text = cost.ToString();
         // 超支＝紅、被減費＝綠
         costText.color = over ? new Color32(255, 80, 80, 255) : cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;
-        nameText.text = data.cardDisplayName;
+        nameText.text = dname;
         descText.text = desc;
     }
 

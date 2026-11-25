@@ -169,10 +169,25 @@ def main():
             hit = re.search(pat, zh)
             if hit: warn(f'術語 {t["key"]}：「{hit.group(0)}」→ {why}')
 
+    # --- 其他語言：有翻譯時佔位符必須和 zh-TW 一致；統計完成度 ---
+    langs = [c for c in (texts[0].keys() if texts else []) if c not in ('key', 'zh-TW')]
+    coverage = {}
+    for lang in langs:
+        done = 0
+        for t in texts:
+            tr = (t.get(lang) or '').strip()
+            if not tr: continue
+            done += 1
+            if sorted(re.findall(r'\{\w+\}', tr)) != sorted(re.findall(r'\{\w+\}', t['zh-TW'])):
+                err(f'{t["key"]}：{lang} 的佔位符和 zh-TW 不一致（{tr}）')
+        coverage[lang] = done
+
     # --- 輸出 ---
     for m in errors: print('ERROR', m)
     for m in warns: print('WARN ', m)
     print(f'\n{len(cards)} 張卡、{len(texts)} 條文本：{len(errors)} 個錯誤、{len(warns)} 個警告')
+    for lang, done in coverage.items():
+        print(f'翻譯 {lang}：{done}/{len(texts)} 條（未翻譯的顯示 zh-TW）')
     sys.exit(1 if errors else 0)
 
 

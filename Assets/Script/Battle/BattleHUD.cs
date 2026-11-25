@@ -93,7 +93,7 @@ public class BattleHUD : MonoBehaviour
         {
             int total = abm.TotalSlot, used = abm.CurrentSlot;
             string boxes = new string('■', Mathf.Clamp(used, 0, 20)) + new string('□', Mathf.Clamp(total - used, 0, 20));
-            string extra = abm.ExtraSlot + abm.turnExtraSlot > 0 ? $"（含額外 {abm.ExtraSlot + abm.turnExtraSlot}）" : "";
+            string extra = abm.ExtraSlot + abm.turnExtraSlot > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", abm.ExtraSlot + abm.turnExtraSlot)) : "";
             string roll = dice != null && dice.lastRollFaces.Count > 0
                 ? $"\n<size=16>{T("ui.dice")} " + string.Join("+", dice.lastRollFaces.Select(f => f.point)) + $" = {dice.totalPoint}</size>" : "";
             slotText.text = $"{T("ui.slots")} <color=#FFD54F>{boxes}</color> {used}/{total}{extra}{roll}";
@@ -108,6 +108,7 @@ public class BattleHUD : MonoBehaviour
             exhaustBtnText.text = $"{T("ui.exhaustPile")}  {dm.exhaustPile.Count + dm.consumable.Count}";
         }
         if (pilePanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
+        if (Input.GetKeyDown(KeyCode.F9)) Loc.Cycle();   // 開發用：切換語言
         RefreshOrderPanel();
         if (toastText.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastText.transform.parent.gameObject.SetActive(false);
     }
@@ -142,7 +143,7 @@ public class BattleHUD : MonoBehaviour
 
         // 抽牌順序本來就是隨機：同名（含是否升級）歸成一張，右上標數量，不洩漏順序
         var groups = cards.GroupBy(c => (c.cardName, c.upgraded))
-                          .OrderBy(g => g.First().cardType).ThenBy(g => g.First().cost).ThenBy(g => g.First().cardDisplayName);
+                          .OrderBy(g => g.First().cardType).ThenBy(g => g.First().cost).ThenBy(g => g.First().DisplayName);
         foreach (var g in groups) AddPileCell(g.First(), g.Count());
         pileScroll.verticalNormalizedPosition = 1f;
 
@@ -311,7 +312,7 @@ public class BattleHUD : MonoBehaviour
         var slot = abm.ActionSlot;
         bool interactive = !abm.IsExecuting && !abm.IsTargeting;
         var sb = new System.Text.StringBuilder();
-        sb.Append(orderExpanded).Append(interactive).Append(abm.TotalSlot).Append('|');
+        sb.Append(orderExpanded).Append(interactive).Append(abm.TotalSlot).Append(Loc.Version).Append('|');
         foreach (var a in slot) sb.Append(a != null ? a.GetInstanceID() : 0).Append(a != null && abm.IsOverBudgetCard(a) ? "!" : "").Append(',');
         string sig = sb.ToString();
         if (sig == orderSig) return;
@@ -590,8 +591,9 @@ public class BattleHUD : MonoBehaviour
             }
             valueText.text = value;
             string name = T($"effect.{id}.name", id.ToString());
-            tip = def.kind == EffectKind.Duration ? $"{name}\n剩餘 {(dur < 0 ? "永久" : dur + " 回合")}"
-                : $"{name} {value}" + (dur > 0 ? $"\n（其中有效果 {dur} 回合後到期）" : "");
+            string left = dur < 0 ? Loc.Get("ui.permanent", "永久") : Loc.Format("ui.turnsLeft", "剩餘 {n} 回合", ("n", dur));
+            tip = def.kind == EffectKind.Duration ? $"{name}\n{left}"
+                : $"{name} {value}" + (dur > 0 ? "\n" + Loc.Format("ui.someExpire", "（其中有效果 {n} 回合後到期）", ("n", dur)) : "");
         }
 
         public void OnPointerEnter(PointerEventData e) { hud.TooltipOwner = this; hud.ShowTooltip(tip, e.position); }

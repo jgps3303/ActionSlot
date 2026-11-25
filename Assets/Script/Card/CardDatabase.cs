@@ -36,6 +36,9 @@ public static class CardDatabase
 
     static Dictionary<string, Row> rows;
     static Dictionary<string, Dictionary<string, string>> texts;   // key → (語言 → 文字)
+    static readonly List<string> languages = new List<string>();
+    /// <summary>Text.csv 表頭列出的語言。</summary>
+    public static IReadOnlyList<string> Languages { get { EnsureLoaded(); return languages; } }
 
     public static int Count { get { EnsureLoaded(); return rows.Count; } }
     public static bool TryGet(string id, out Row row) { EnsureLoaded(); return rows.TryGetValue(id, out row); }
@@ -144,6 +147,8 @@ public static class CardDatabase
         var table = ParseCsv(asset.text);
         if (table.Count == 0) return;
         var header = table[0];
+        languages.Clear();
+        for (int c = 1; c < header.Count; c++) if (!string.IsNullOrWhiteSpace(header[c])) languages.Add(header[c].Trim());
         for (int i = 1; i < table.Count; i++)
         {
             var cells = table[i];
