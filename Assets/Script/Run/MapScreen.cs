@@ -56,6 +56,13 @@ public class MapScreen : MonoBehaviour
         cam.transform.position = new Vector3(0, 0, -10);
         if (FindAnyObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+        // 專案用 URP 2D Renderer：Sprite 預設材質需要 2D 光源，沒有光棋盤會是黑的
+        if (FindAnyObjectByType<UnityEngine.Rendering.Universal.Light2D>() == null)
+        {
+            var light = new GameObject("Global Light 2D").AddComponent<UnityEngine.Rendering.Universal.Light2D>();
+            light.lightType = UnityEngine.Rendering.Universal.Light2D.LightType.Global;
+            light.intensity = 1f;
+        }
     }
 
     void BuildBoard()
