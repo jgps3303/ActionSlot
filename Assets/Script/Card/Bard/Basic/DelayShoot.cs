@@ -6,7 +6,7 @@ public class DelayShoot : CardData
     {
         cardName = "DelayShoot";
         cardDisplayName = "推遲射擊";
-        cardDiscription = "造成11點傷害，推遲行動10%";
+        cardDiscription = "造成11點傷害，推遲目標行動10%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

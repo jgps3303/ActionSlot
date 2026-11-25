@@ -6,7 +6,7 @@ public class PlayingWater : CardData
     {
         cardName = "PlayingWater";
         cardDisplayName = "戲水";
-        cardDiscription = "召喚物行動後使我方全部單位獲得1點臨時力量";
+        cardDiscription = "召喚物行動後使我方全體獲得1點臨時力量";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.POWER;

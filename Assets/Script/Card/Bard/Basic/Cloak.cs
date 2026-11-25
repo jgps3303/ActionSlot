@@ -6,7 +6,7 @@ public class Cloak : CardData
     {
         cardName = "Cloak";
         cardDisplayName = "披風";
-        cardDiscription = "獲得8點護盾";
+        cardDiscription = "獲得8點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

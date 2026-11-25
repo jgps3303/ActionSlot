@@ -6,7 +6,7 @@ public class FrozenShoot : CardData
     {
         cardName = "FrozenShoot";
         cardDisplayName = "寒冰射擊";
-        cardDiscription = "造成8點傷害，目標減少0.5速度1回合";
+        cardDiscription = "造成8點傷害，目標減少50速度1回合";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;
@@ -21,7 +21,7 @@ public class FrozenShoot : CardData
         base.Use(p, e);
         if (e == null) return;
 
-        AddEffect(e, EffectController.EffectId.Speed, -0.5f, 1, BuffStackType.ExtendDuration);
+        AddEffect(e, EffectController.EffectId.Speed, -50, 1, BuffStackType.ExtendDuration);
     }
 
     public override void Upgrade()

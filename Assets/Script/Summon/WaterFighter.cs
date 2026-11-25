@@ -5,7 +5,7 @@ public class WaterFighter : SummonData
     public WaterFighter()
     {
         MaxHp = 20;
-        baseSpeed = 0.5f;
+        baseSpeed = 50f;
     }
 
     public override void TurnStart()
@@ -18,11 +18,7 @@ public class WaterFighter : SummonData
         // {
             // Debug.Log("in perform");
         // }
-        int strength = 0;
-        var ec = GetComponent<EffectController>();
-        if (ec != null) strength = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
-
-        int dmg = 5 + strength;
+        int dmg = Combat.Outgoing(this, 5);
 
         GameObject[] enemyObjs = GameObject.FindGameObjectsWithTag("Enemy");
         foreach (var obj in enemyObjs)

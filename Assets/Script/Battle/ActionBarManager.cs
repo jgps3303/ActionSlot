@@ -13,6 +13,11 @@ public class ActionBarManager : MonoBehaviour
     public int ExtraSlot;
     public int turnExtraSlot;
     public int TotalSlot => MaxSlot + ExtraSlot + turnExtraSlot;
+    /// <summary>出牌結算中（期間手牌不可再入槽）。</summary>
+    public bool IsExecuting { get; private set; }
+    /// <summary>正在指定目標的卡（非 null 時，其他卡與確認鈕都不可操作）。</summary>
+    public CardAction TargetingCard { get; set; }
+    public bool IsTargeting => TargetingCard != null;
 
     void Start()
     {
@@ -63,13 +68,16 @@ public class ActionBarManager : MonoBehaviour
 
     public IEnumerator ExecuteActionsSequentially()
     {
+        IsExecuting = true;
         var pec = p != null ? p.GetComponent<EffectController>() : null;
 
         for (int i = 0; i < ActionSlot.Count; i++)
         {
             CardAction action = ActionSlot[i];
             int position = i;
+            // 前奏＝行動槽第一格、終曲＝最後一格（依實際位置，不看點擊順序）
             action.cardData.ApplyPositionEffect(p, position == 0, position);
+            action.cardData.isFinale = position == ActionSlot.Count - 1;
             if (pec != null && pec.Has(EffectController.EffectId.Forge))
             {
                 if (!action.cardData.upgraded && !action.cardData.tempUpgraded)
@@ -90,12 +98,20 @@ public class ActionBarManager : MonoBehaviour
         finaleCard = null;
         enemyTargetMap.Clear();
         summonTargetMap.Clear();
+        IsExecuting = false;
     }
 
-    public void AddToActionSlot(CardAction action)
+    /// <summary>
+    /// 入槽。放在第一格的卡立即觸發「入槽型前奏」（InitialEffect，如 +1臨時行動槽，
+    /// 必須入槽當下生效才能多放牌）；其餘前奏在出牌時依 isPrelude 結算。
+    /// </summary>
+    public void AddToActionSlot(CardAction action, EnemyManager target = null)
     {
+        bool isFirst = ActionSlot.Count == 0;
         ActionSlot.Add(action);
         finaleCard = action;
+        if (isFirst)
+            action.cardData.InitialEffect(p, target);
     }
 
     public bool IsFinale(CardAction action)

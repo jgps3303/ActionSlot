@@ -19,7 +19,7 @@ public class WindSong : CardData
         base.Use(p, e);
         GameObject cardObject = p.DM.currentDeck.hand.Find(card => card.GetComponent<CardDisplay>().cardName == cardName);
         p.Performing(4, "WindSong", cardObject, SongType.WindSong);
-        AddEffect(p,EffectController.EffectId.Speed, 1f, 4,BuffStackType.StackValue);
+        AddEffect(p,EffectController.EffectId.Speed, 100, 4,BuffStackType.StackValue);
         AddEffect(p,EffectController.EffectId.ActionSlot, 1, 4,BuffStackType.StackValue);
     }
 }

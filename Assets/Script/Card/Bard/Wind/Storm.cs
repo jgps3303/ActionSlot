@@ -6,7 +6,7 @@ public class Storm : CardData
     {
         cardName = "Storm";
         cardDisplayName = "風暴降臨";
-        cardDiscription = "對所有敵人造成5點傷害5次，重製所有單位的行動條";
+        cardDiscription = "對所有敵人造成5點傷害5次，重置所有單位的行動條";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ALL_ENEMY;
         cardType = CardType.ATTACK;

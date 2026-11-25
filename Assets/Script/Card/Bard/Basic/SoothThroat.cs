@@ -6,7 +6,7 @@ public class SoothThroat : CardData
     {
         cardName = "SoothThroat";
         cardDisplayName = "潤喉";
-        cardDiscription = "獲得6格擋，下回合獲得額外1行動槽";
+        cardDiscription = "獲得6點格擋值，下回合獲得額外1行動槽";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

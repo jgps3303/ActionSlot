@@ -6,7 +6,7 @@ public class FireShoot : CardData
     {
         cardName = "FireShoot";
         cardDisplayName = "火焰射擊";
-        cardDiscription = "造成7點傷害，給予目標3點灼傷";
+        cardDiscription = "造成7點傷害，給予目標3層灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

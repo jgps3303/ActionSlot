@@ -20,10 +20,6 @@ public class Through : CardData
     {
         int damage = CountActionCardsInDrawPile(p);
 
-        int strengthBonus = 0;
-        var ec = p != null ? p.GetComponent<EffectController>() : null;
-        if (ec != null)
-            strengthBonus = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
 
         var enemies = CardAction.EnemySelector.GetAllEnemies();
         for (int i = 0; i < enemies.Count; i++)
@@ -31,7 +27,7 @@ public class Through : CardData
             var enemy = enemies[i];
             if (enemy == null) continue;
 
-            enemy.TakeDamage(damage + strengthBonus);
+            enemy.TakeDamage(Combat.Outgoing(p, damage));
 
             if (p != null && p.FireEnchant)
                 AddEffect(enemy, EffectController.EffectId.Burn, 1, -1, BuffStackType.StackValue);
@@ -45,17 +41,9 @@ public class Through : CardData
         if (pile == null) return 0;
 
         int count = 0;
-        for (int i = 0; i < pile.Count; i++)
-        {
-            var prefab = pile[i];
-            if (prefab == null) continue;
-
-            var display = prefab.GetComponent<CardDisplay>();
-            if (display == null) continue;
-
-            if (display.CtypeDisplay != CardDisplay.cardtypeDisplay.MATERIAL)
+        foreach (var data in pile)
+            if (data != null && data.cardType != CardType.MATERIAL)
                 count++;
-        }
         return count;
     }
 

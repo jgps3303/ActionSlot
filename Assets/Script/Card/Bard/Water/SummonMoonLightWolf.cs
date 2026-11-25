@@ -7,7 +7,7 @@ public class SummonMoonLightWolf : CardData
     {
         cardName = "SummonMoonLightWolf";
         cardDisplayName = "月光狼";
-        cardDiscription = "召喚月光狼，若月光狼已存在使全部敵人獲得2回合易傷並使所有敵人延遲10%";
+        cardDiscription = "召喚月光狼，若月光狼已存在使所有敵人獲得2回合易傷並推遲所有敵人行動10%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

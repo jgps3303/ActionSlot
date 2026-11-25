@@ -6,7 +6,7 @@ public class Waves : CardData
     {
         cardName = "Waves";
         cardDisplayName = "波浪";
-        cardDiscription = "造成13點傷害，獲得6點格擋";
+        cardDiscription = "造成13點傷害，獲得6點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

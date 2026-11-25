@@ -8,16 +8,22 @@ public class DeckManager : MonoBehaviour
     public static DeckManager Instance;
 
     [SerializeField] public List<GameObject> MainDeck = new List<GameObject>();
-    [SerializeField] public List<GameObject> InbattleMainDrawPile = new List<GameObject>();
+    [Tooltip("用卡名配牌組（CardFactory 的 key，如 BasicShoot）。與 MainDeck 合併。")]
+    public List<string> deckByName = new List<string>();
     private DeckState mainDeck = new DeckState();
     public DeckState currentDeck;
+    /// <summary>打出後消耗的手牌物件（已 SetActive(false)）。</summary>
     public List<GameObject> consumable = new List<GameObject>();
+    /// <summary>本場戰鬥被消耗（移出牌組）的卡牌資料。</summary>
+    public List<CardData> exhaustPile = new List<CardData>();
     private readonly List<CardData> _nextTurnCreateHand = new();
     [Header("Throw UI")]
     public GameObject throwUI;
     public GameObject confirmThrowButton;
     private List<GameObject> selectedToThrow = new List<GameObject>();
     private int requiredThrowCount = 0;
+    /// <summary>正在選棄牌（期間手牌點擊＝選擇，不入槽）。</summary>
+    public bool IsSelectingThrow { get; private set; }
 
     public RectTransform spawnPoint;
     public RectTransform startPoint;
@@ -37,8 +43,22 @@ public class DeckManager : MonoBehaviour
         if (cardPrefabDB == null) cardPrefabDB = gameObject.AddComponent<CardPrefabDB>();
         cardPrefabDB.Build();
         Instance = this;
-        InbattleMainDrawPile = new List<GameObject>(MainDeck);
-        mainDeck.drawPile = new List<GameObject>(InbattleMainDrawPile);
+        // 牌堆存「卡牌資料」（同一張卡的升級、佔用格數修改會跟著它在牌堆間移動），手牌才是 GameObject
+        mainDeck.drawPile = new List<CardData>();
+        foreach (var prefab in MainDeck)
+        {
+            var display = prefab != null ? prefab.GetComponent<CardDisplay>() : null;
+            var data = display != null ? CardFactory.CreateCard(display.cardName) : null;
+            if (data != null) mainDeck.drawPile.Add(data);
+            else Debug.LogError($"MainDeck 內的 {prefab?.name} 無法建立卡牌資料（CardDisplay.cardName 未在 CardFactory 註冊？）");
+        }
+        foreach (var id in deckByName)
+        {
+            if (string.IsNullOrWhiteSpace(id)) continue;
+            var data = CardFactory.CreateCard(id.Trim());
+            if (data != null) mainDeck.drawPile.Add(data);
+            else Debug.LogError($"deckByName：找不到卡牌「{id}」（請用 CardFactory 註冊的英文 key）");
+        }
         currentDeck = mainDeck;
     }
 
@@ -56,33 +76,20 @@ public class DeckManager : MonoBehaviour
                 if (currentDeck.forcedTop.Count == 0 && currentDeck.drawPile.Count == 0) break;
             }
 
-            GameObject cardPrefab = null;
-
+            CardData data;
             if (currentDeck.forcedTop.Count > 0)
             {
                 int topIndex = currentDeck.forcedTop.Count - 1;
-                cardPrefab = currentDeck.forcedTop[topIndex];
+                data = currentDeck.forcedTop[topIndex];
                 currentDeck.forcedTop.RemoveAt(topIndex);
             }
             else
             {
                 int randomIndex = Random.Range(0, currentDeck.drawPile.Count);
-                cardPrefab = currentDeck.drawPile[randomIndex];
+                data = currentDeck.drawPile[randomIndex];
                 currentDeck.drawPile.RemoveAt(randomIndex);
             }
-            if (cardPrefab == null) continue;
-            GameObject card = Instantiate(cardPrefab, startPoint.position, Quaternion.identity, transform);
-            CardDisplay identity = card.GetComponent<CardDisplay>();
-            CardAction action = card.GetComponent<CardAction>();
-            if (identity != null && action != null)
-            {
-                CardData data = CardFactory.CreateCard(identity.cardName);
-                action.SetCardData(data);
-            }
-            RectTransform cardRectTransform = card.GetComponent<RectTransform>();
-            cardRectTransform.anchoredPosition = startPoint.anchoredPosition;
-            ResetCardState(card);
-            currentDeck.hand.Add(card);
+            SpawnToHand(data);
         }
 
         RefreshHand();
@@ -167,50 +174,68 @@ public class DeckManager : MonoBehaviour
         foreach (GameObject card in cardsToMove)
         {
             currentDeck.hand.Remove(card);
-            CardDisplay display = card.GetComponent<CardDisplay>();
-            if (display != null)
-            {
-                GameObject prefab = cardPrefabDB.Get(display.cardName);
-                if (prefab != null)
-                {
-                    currentDeck.throwPile.Add(prefab);
-                }
-            }
-
+            var data = DataOf(card);
+            // [虛無]：回合結束仍在手牌 → 消失；其餘進棄牌堆
+            if (data != null && !data.HasTag(CardTag.Ethereal))
+                Discard(data);
             Destroy(card);
         }
     }
-    public void CreateCardInstance(CardData data)
-    {
-        GameObject prefab = cardPrefabDB.Get(data.cardName);
-        if (prefab == null)
-        {
-            Debug.LogError($"Prefab for {data.cardName} not found in CardPrefabDB (name mismatch?)");
-            return;
-        }
-        GameObject cardInstance = GameObject.Instantiate(prefab, startPoint.position, Quaternion.identity, transform);
-        CardAction action = cardInstance.GetComponent<CardAction>();
-        if (action != null) action.SetCardData(data);
 
-        currentDeck.hand.Add(cardInstance);
-        RefreshHand();
+    /// <summary>手牌物件上的卡牌資料。</summary>
+    public static CardData DataOf(GameObject card)
+    {
+        var action = card != null ? card.GetComponent<CardAction>() : null;
+        return action != null ? action.cardData : null;
     }
+
+    /// <summary>卡牌資料進棄牌堆（清掉只屬於本回合的狀態，如鍛造的臨時升級）。</summary>
+    public void Discard(CardData data)
+    {
+        if (data == null) return;
+        data.ResetTempUpgrade();
+        currentDeck.throwPile.Add(data);
+    }
+
+    /// <summary>依卡牌資料生成手牌物件（prefab 只決定外觀，資料用傳入的這份）。</summary>
+    private GameObject SpawnToHand(CardData data, bool refresh = false)
+    {
+        if (data == null) return null;
+        // 目前所有卡都用暫代卡面（純色+文字）。有正式美術後改成「通用 prefab + 依卡名載入卡圖」。
+        GameObject card = CardView.Create(data, transform);
+        card.transform.position = startPoint.position;
+        CardAction action = card.GetComponent<CardAction>();
+        if (action != null) action.SetCardData(data);
+        RectTransform rt = card.GetComponent<RectTransform>();
+        if (rt != null) rt.anchoredPosition = startPoint.anchoredPosition;
+        ResetCardState(card);
+        currentDeck.hand.Add(card);
+        if (refresh) RefreshHand();
+        return card;
+    }
+
+    public void CreateCardInstance(CardData data) => SpawnToHand(data, refresh: true);
+
+    /// <summary>可產生的卡牌 ID（沒有 prefab 的卡會用暫代卡面，所以全部都可以）。</summary>
+    private List<string> PlayableCardIds() => new List<string>(CardFactory.GetAllCardIds());
 
     public void AddRandomCardToHand()
     {
-        var keys = new List<string>(CardFactory.GetAllCardIds());
+        var keys = PlayableCardIds();
+        if (keys.Count == 0) return;
         string randomKey = keys[Random.Range(0, keys.Count)];
         CardData newCard = CardFactory.CreateCard(randomKey);
+        // PrimaryColor：佔用格數為1並擁有[消耗]
         newCard.cost = 1;
-        newCard.actionType = ActionType.NORMAL;
+        newCard.actionType = ActionType.CONSUMABLE;
         Debug.Log("add" + newCard);
         CreateCardInstance(newCard);
     }
 
-    public void AddCardByNameContains(string keyword, int? forcedCost = null)
+    /// <summary>從卡名以 suffix 結尾的卡中隨機加 1 張到手牌（"Song" → 三首歌；"Shoot" → 射擊卡）。</summary>
+    public void AddCardByNameSuffix(string suffix, int? forcedCost = null)
     {
-        var keys = new List<string>(CardFactory.GetAllCardIds());
-        var matched = keys.FindAll(k => k.Contains(keyword));
+        var matched = PlayableCardIds().FindAll(k => k.EndsWith(suffix));
         if (matched.Count == 0) return;
         string chosen = matched[Random.Range(0, matched.Count)];
         CardData newCard = CardFactory.CreateCard(chosen);
@@ -228,8 +253,15 @@ public class DeckManager : MonoBehaviour
             throwUI.SetActive(true);
         if (confirmThrowButton != null)
             confirmThrowButton.SetActive(false);
-        requiredThrowCount = count;
+        // 手牌不足時只要求棄掉全部手牌，避免確認鈕永遠不出現
+        requiredThrowCount = Mathf.Min(count, currentDeck.hand.Count);
         selectedToThrow.Clear();
+        if (requiredThrowCount <= 0)
+        {
+            CloseThrowSelect();
+            return;
+        }
+        IsSelectingThrow = true;
         foreach (GameObject card in currentDeck.hand)
         {
             var button = card.GetComponent<UnityEngine.UI.Button>();
@@ -277,15 +309,24 @@ public class DeckManager : MonoBehaviour
         foreach (GameObject card in selectedToThrow)
         {
             currentDeck.hand.Remove(card);
-            CardDisplay display = card.GetComponent<CardDisplay>();
-            if (display != null)
-            {
-                GameObject prefab = cardPrefabDB.Get(display.cardName);
-                if (prefab != null)
-                    currentDeck.throwPile.Add(prefab);
-            }
+            Discard(DataOf(card));
             Destroy(card);
         }
+        CloseThrowSelect();
+        StartCoroutine(RefreshHandNextFrame());
+    }
+
+    /// <summary>結束選棄牌：清狀態、關 UI、拔掉手牌上的選擇監聽（否則之後點卡仍會觸發選擇）。</summary>
+    private void CloseThrowSelect()
+    {
+        foreach (GameObject card in currentDeck.hand)
+        {
+            if (card == null) continue;
+            var button = card.GetComponent<UnityEngine.UI.Button>();
+            if (button != null) button.onClick.RemoveAllListeners();
+            card.transform.localScale = Vector3.one;
+        }
+        IsSelectingThrow = false;
         extraTurnThrow = 0;
         requiredThrowCount = 0;
         selectedToThrow.Clear();
@@ -293,7 +334,6 @@ public class DeckManager : MonoBehaviour
             throwUI.SetActive(false);
         if (confirmThrowButton != null)
             confirmThrowButton.SetActive(false);
-        StartCoroutine(RefreshHandNextFrame());
     }
     private System.Collections.IEnumerator RefreshHandNextFrame()
     {
@@ -307,16 +347,11 @@ public class DeckManager : MonoBehaviour
     {
         if (usedCard == null) return;
         currentDeck.hand.Remove(usedCard);
-        var display = usedCard.GetComponent<CardDisplay>();
-        if (display == null)
+        var data = DataOf(usedCard);
+        if (data != null)
         {
-            Destroy(usedCard);
-            return;
-        }
-        GameObject prefab = cardPrefabDB.Get(display.cardName);
-        if (prefab != null)
-        {
-            currentDeck.forcedTop.Add(prefab);
+            data.ResetTempUpgrade();
+            currentDeck.forcedTop.Add(data);
         }
         Destroy(usedCard);
     }
@@ -324,34 +359,12 @@ public class DeckManager : MonoBehaviour
     {
         if (_innateDealt) return;
         _innateDealt = true;
-        var innatePrefabs = new List<GameObject>();
-        for (int i = 0; i < currentDeck.drawPile.Count; i++)
+        var innate = currentDeck.drawPile.FindAll(d => d != null && d.HasTag(CardTag.Innate));
+        foreach (var data in innate)
         {
-            var prefab = currentDeck.drawPile[i];
-            var display = prefab.GetComponent<CardDisplay>();
-            var data = CardFactory.CreateCard(display.cardName);
-            if (data != null && data.HasTag(CardTag.Innate))
-                innatePrefabs.Add(prefab);
+            currentDeck.drawPile.Remove(data);
+            SpawnToHand(data);
         }
-
-        for (int i = 0; i < innatePrefabs.Count; i++)
-        {
-            var prefab = innatePrefabs[i];
-            currentDeck.drawPile.Remove(prefab);
-            GameObject card = Instantiate(prefab, startPoint.position, Quaternion.identity, transform);
-            CardDisplay identity = card.GetComponent<CardDisplay>();
-            CardAction action = card.GetComponent<CardAction>();
-            if (identity != null && action != null)
-            {
-                CardData data = CardFactory.CreateCard(identity.cardName);
-                action.SetCardData(data);
-            }
-            RectTransform rt = card.GetComponent<RectTransform>();
-            if (rt != null) rt.anchoredPosition = startPoint.anchoredPosition;
-            ResetCardState(card);
-            currentDeck.hand.Add(card);
-        }
-
         RefreshHand();
     }
     public void QueueCreateCardToHandNextTurn(CardData data)
@@ -374,9 +387,9 @@ public class DeckManager : MonoBehaviour
 [System.Serializable]
 public class DeckState
 {
-    public List<GameObject> drawPile = new List<GameObject>();
-    public List<GameObject> throwPile = new List<GameObject>();
-    public List<GameObject> hand = new List<GameObject>();
-    public List<GameObject> forcedTop = new List<GameObject>();
+    public List<CardData> drawPile = new List<CardData>();    // 卡牌資料
+    public List<CardData> throwPile = new List<CardData>();   // 卡牌資料
+    public List<GameObject> hand = new List<GameObject>();    // 手牌物件
+    public List<CardData> forcedTop = new List<CardData>();   // 強制置頂（最後加入者先抽）
 }
 

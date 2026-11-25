@@ -2,10 +2,17 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
+/// <summary>
+/// 效果（buff/debuff）容器。每種效果的「疊加方式、衰減時機」由 EffectDefs 統一定義，
+/// 呼叫端只需要說「給幾層、幾回合」。
+///
+/// 回合規則（2026-11-14 定案）：
+/// - 「N回合」以擁有者自己的回合計，在衰減時機扣 1；沒有「當回合施加不扣」的保護。
+///   → 自己回合給自己 1 回合 = 本回合結束消失；給別人 1 回合 = 影響對方下一次行動。
+/// - 速度類在擁有者「回合開始」扣（作用期間是等待下一回合的那段路）。
+/// </summary>
 public class EffectController : MonoBehaviour
 {
-    // ✅ 你目前工程用到/可能用到的效果都先收在這裡
-    //    之後新增效果就只要加 enum + 在對應腳本判斷 Has/Total 即可
     public enum EffectId
     {
         // --- 基礎屬性/增益減益 ---
@@ -22,56 +29,57 @@ public class EffectController : MonoBehaviour
         MasterOfBow,       // 回合加射擊
         FireArmor,         // 受傷給攻擊者灼傷
         Forge,             // 打出的下X張卡upgrade
-        CostDown,          // 費用-
-        PlayingWater,      // 行動後臨時力量
-        SandCastle,        // 沙堡
+        CostDown,          // 佔用格數-
+        PlayingWater,      // 召喚物行動後我方全體臨時力量
+        SandCastle,        // 召喚物行動後我方全體格擋值
         Reborn,            // 歸來
         RiskingLife,       // 遺言觸發+次數
-        SongPreparing,     // 抽特定
-        NextTurnSlot,    // 下回合行動槽
+        SongPreparing,     // 下回合：抽演奏
+        NextTurnSlot,      // 下回合：行動槽
+        NextTurnStrength,  // 下回合：臨時力量
     }
 
     [System.Serializable]
     public class EffectInstance
     {
         public float value;
-        public int duration;
-        public BuffStackType stackType;
-        public bool fresh;
+        public int duration;   // <0 = 永久
     }
 
     private readonly Dictionary<EffectId, List<EffectInstance>> _effects = new();
 
     /// <summary>
-    /// 套用效果
+    /// 套用效果。stack 參數保留相容，實際疊加方式以 EffectDefs 為準。
+    /// 持續型（虛弱/易傷/破甲）：有就生效，再給只延長回合；其餘：各筆數值相加、各自倒數。
     /// </summary>
     public void Apply(EffectId id, float value, int duration = -1, BuffStackType stack = BuffStackType.StackValue)
     {
+        var def = EffectDefs.Get(id);
+        if (def.decay == EffectDecay.Never) duration = -1;
+
         if (!_effects.TryGetValue(id, out var list))
         {
             list = new List<EffectInstance>();
             _effects[id] = list;
         }
 
-        // ExtendDuration延長
-        if (stack == BuffStackType.ExtendDuration && list.Count > 0)
+        if (def.kind == EffectKind.Duration)
         {
-            if (list[0].duration >= 0)
+            if (list.Count > 0)
             {
-                list[0].duration += duration;
-                // list[0].fresh = true;
+                var inst = list[0];
+                if (inst.duration >= 0)
+                    inst.duration = duration < 0 ? -1 : inst.duration + duration;
+            }
+            else
+            {
+                list.Add(new EffectInstance { value = 1, duration = duration });
             }
             return;
         }
 
-        // StackValue疊層
-        list.Add(new EffectInstance
-        {
-            value = value,
-            duration = duration,
-            stackType = stack,
-            fresh = duration > 0
-        });
+        if (Mathf.Approximately(value, 0f)) return;
+        list.Add(new EffectInstance { value = value, duration = duration });
     }
 
     public bool Has(EffectId id)
@@ -79,73 +87,74 @@ public class EffectController : MonoBehaviour
 
     public float Total(EffectId id)
     {
-        if (!_effects.TryGetValue(id, out var list) || list == null || list.Count == 0) return 0f;
+        if (!_effects.TryGetValue(id, out var list) || list == null) return 0f;
         float sum = 0f;
         for (int i = 0; i < list.Count; i++)
             sum += list[i].value;
         return sum;
     }
 
-    /// <summary>
-    /// 取得某效果所有層
-    /// </summary>
-    public List<EffectInstance> GetStacks(EffectId id)
+    /// <summary>持續型效果的剩餘回合（永久 -1，沒有 0）。</summary>
+    public int Duration(EffectId id)
     {
-        if (_effects.TryGetValue(id, out var list)) return list;
-        return null;
-    }
-    public void Remove(EffectId id)
-    {
-        if (_effects.ContainsKey(id))
-            _effects.Remove(id);
-    }
-    /// <summary>
-    /// 回合倒數 duration>0 的-1。
-    /// </summary>
-    public void TickTurn()
-    {
-        var keys = _effects.Keys.ToList();
-
-        foreach (var key in keys)
+        if (!Has(id)) return 0;
+        int best = 0;
+        foreach (var e in _effects[id])
         {
-            var list = _effects[key];
-            if (list == null || list.Count == 0)
-            {
-                _effects.Remove(key);
-                continue;
-            }
-
-            for (int i = list.Count - 1; i >= 0; i--)
-            {
-                var inst = list[i];
-                if (inst.duration < 0) continue;
-                if (inst.fresh)
-                {
-                    inst.fresh = false;
-                    continue;
-                }
-                inst.duration--;
-                if (inst.duration <= 0)
-                    list.RemoveAt(i);
-            }
-            if (list.Count == 0)
-                _effects.Remove(key);
+            if (e.duration < 0) return -1;
+            best = Mathf.Max(best, e.duration);
         }
+        return best;
     }
+
+    public List<EffectInstance> GetStacks(EffectId id)
+        => _effects.TryGetValue(id, out var list) ? list : null;
+
+    public void Remove(EffectId id) => _effects.Remove(id);
+
     /// <summary>
-    /// 調整第一層
+    /// 扣掉總量 delta（負數）。依序從各筆扣，扣到 0 的那筆移除。
+    /// （舊名保留相容：以前只扣第一筆，與 Total() 加總不一致。）
     /// </summary>
     public void AdjustFirstValue(EffectId id, float delta)
     {
         if (!_effects.TryGetValue(id, out var list) || list == null || list.Count == 0) return;
-        list[0].value += delta;
-        if (list[0].value <= 0f)
-            list.RemoveAt(0);
-        if (list.Count == 0)
-            _effects.Remove(id);
+        if (delta >= 0f)
+        {
+            list[0].value += delta;
+            return;
+        }
+        float remaining = -delta;
+        for (int i = 0; i < list.Count && remaining > 0f;)
+        {
+            float take = Mathf.Min(list[i].value, remaining);
+            list[i].value -= take;
+            remaining -= take;
+            if (list[i].value <= 0f) list.RemoveAt(i);
+            else i++;
+        }
+        if (list.Count == 0) _effects.Remove(id);
     }
-    public void ClearAll()
+
+    /// <summary>在指定時機倒數：只處理衰減時機相符、且有期限的效果。</summary>
+    public void Tick(EffectDecay timing)
     {
-        _effects.Clear();
+        foreach (var key in _effects.Keys.ToList())
+        {
+            if (EffectDefs.Get(key).decay != timing) continue;
+            var list = _effects[key];
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (list[i].duration < 0) continue;
+                list[i].duration--;
+                if (list[i].duration <= 0) list.RemoveAt(i);
+            }
+            if (list.Count == 0) _effects.Remove(key);
+        }
     }
+
+    /// <summary>相容舊呼叫：回合結束倒數。</summary>
+    public void TickTurn() => Tick(EffectDecay.TurnEnd);
+
+    public void ClearAll() => _effects.Clear();
 }

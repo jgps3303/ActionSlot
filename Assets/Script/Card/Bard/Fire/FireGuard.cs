@@ -6,7 +6,7 @@ public class FireGuard : CardData
     {
         cardName = "FireGuard";
         cardDisplayName = "火焰防禦";
-        cardDiscription = "獲得5點格擋，獲得1臨時力量";
+        cardDiscription = "獲得5點格擋值，獲得1臨時力量";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

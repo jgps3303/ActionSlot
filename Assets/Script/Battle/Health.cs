@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,13 +8,13 @@ public class Health : MonoBehaviour
     public int HP { get; private set; }
     public int Guard { get; private set; }
 
-    private Slider hpBar;
-    private EffectController effects;
+    /// <summary>HP 由 &gt;0 變成 0 的瞬間觸發一次。</summary>
+    public event Action Died;
 
-    void Awake()
-    {
-        effects = GetComponent<EffectController>();
-    }
+    private Slider hpBar;
+    private EffectController _effects;
+    // 延遲取得：EffectController 可能比 Health 晚被 AddComponent
+    private EffectController effects => _effects != null ? _effects : (_effects = GetComponent<EffectController>());
 
     public void Init(int maxHp, Slider bar = null)
     {
@@ -23,11 +24,11 @@ public class Health : MonoBehaviour
 
         hpBar = bar;
         if (hpBar != null)
-        {
             hpBar.maxValue = MaxHP;
-            hpBar.value = HP;
-        }
+        RefreshBar();
     }
+
+    /// <summary>受擊（受擊方修正：易傷、弱點、護甲，火焰護甲反灼傷攻擊者）。</summary>
     public void TakeDamage(int amount, GameObject attacker = null)
     {
         int finalDamage = amount;
@@ -39,27 +40,31 @@ public class Health : MonoBehaviour
             int stacks = Mathf.RoundToInt(effects.Total(EffectController.EffectId.WeakPoint));
             finalDamage += stacks * 2;
         }
+
         if (Guard >= finalDamage) Guard -= finalDamage;
         else
         {
             int over = finalDamage - Guard;
             Guard = 0;
-            HP = Mathf.Max(0, HP - over);
+            SetHpInternal(HP - over);
         }
-        if (hpBar != null)
-            hpBar.value = HP;
-        if (effects.Has(EffectController.EffectId.FireArmor))
+
+        if (attacker != null && effects != null && effects.Has(EffectController.EffectId.FireArmor))
         {
             var aec = attacker.GetComponent<EffectController>();
-            int stack = Mathf.RoundToInt(effects.Total(EffectController.EffectId.FireArmor));
-            aec.Apply(EffectController.EffectId.Burn, stack*5, -1, BuffStackType.StackValue);
+            if (aec != null)
+            {
+                int stack = Mathf.RoundToInt(effects.Total(EffectController.EffectId.FireArmor));
+                aec.Apply(EffectController.EffectId.Burn, stack * 5, -1, BuffStackType.StackValue);
+            }
         }
     }
+
+    /// <summary>真實傷害（無視護甲與修正），如灼傷。</summary>
     public void TakeDotDamage(int amount)
     {
         if (amount <= 0) return;
-        HP = Mathf.Max(0, HP - amount);
-        if (hpBar != null) hpBar.value = HP;
+        SetHpInternal(HP - amount);
     }
 
     public void GainGuard(int amount)
@@ -73,15 +78,23 @@ public class Health : MonoBehaviour
     public void Heal(int amount)
     {
         if (amount <= 0) return;
-
-        HP = Mathf.Min(MaxHP, HP + amount);
-
-        if (hpBar != null)
-            hpBar.value = HP;
+        SetHpInternal(HP + amount);
     }
-    public void SetHp(int amount)
+
+    /// <summary>直接設定 HP（如復活）。</summary>
+    public void SetHp(int amount) => SetHpInternal(amount);
+
+    private void SetHpInternal(int value)
     {
-        if (hpBar != null)
-            hpBar.value = amount;
+        int before = HP;
+        HP = Mathf.Clamp(value, 0, MaxHP);
+        RefreshBar();
+        if (before > 0 && HP == 0)
+            Died?.Invoke();
+    }
+
+    private void RefreshBar()
+    {
+        if (hpBar != null) hpBar.value = HP;
     }
 }

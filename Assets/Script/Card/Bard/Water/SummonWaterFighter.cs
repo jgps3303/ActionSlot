@@ -7,7 +7,7 @@ public class SummonWaterFighter : CardData
     {
         cardName = "SummonWaterFighter";
         cardDisplayName = "碧水鬥士";
-        cardDiscription = "召喚碧水鬥士，若場上已存在碧水鬥士則使我方全體單位獲得1力量";
+        cardDiscription = "召喚碧水鬥士，若場上已存在碧水鬥士則使我方全體獲得1力量";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

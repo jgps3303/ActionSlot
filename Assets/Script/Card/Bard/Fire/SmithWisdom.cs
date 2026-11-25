@@ -7,7 +7,7 @@ public class SmithWisdom : CardData
         cardName = "SmithWisdom";
         cardDisplayName = "工匠的智慧";
         cardDiscription = "下回合獲得1臨時行動槽並額外抽取1張行動卡";
-        UpgradeDiscription = "升級後獲得[前奏：本回合下1張行動卡容量減少1]";
+        UpgradeDiscription = "升級後獲得[前奏：本回合下1張行動卡佔用格數-1]";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   MaxHp: 50
   CurrentHP: 50
-  baseSpeed: 0.7
+  baseSpeed: 70
   Guard: 0
   Hpbar: {fileID: 0}
   timeLineManager: {fileID: 0}

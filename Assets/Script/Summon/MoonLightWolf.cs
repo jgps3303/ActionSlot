@@ -5,7 +5,7 @@ public class MoonLightWolf : SummonData
     public MoonLightWolf()
     {
         MaxHp = 20;
-        baseSpeed = 0.8f;
+        baseSpeed = 120f;
     }
 
     public override void TurnStart()
@@ -15,12 +15,7 @@ public class MoonLightWolf : SummonData
 
         var target = enemies[Random.Range(0, enemies.Count)];
         if (target == null) return;
-
-        int strength = 0;
-        var ec = GetComponent<EffectController>();
-        if (ec != null) strength = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
-
-        int dmg = 1 + strength;
+        int dmg = Combat.Outgoing(this, 1);
         target.TakeDamage(dmg);
         target.AdjustTimeLine(-15f, false);
     }

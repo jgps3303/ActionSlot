@@ -1,12 +1,12 @@
 using UnityEngine;
 
-public class Gurad : CardData
+public class Guard : CardData
 {
-    public Gurad()
+    public Guard()
     {
-        cardName = "Gurad";
+        cardName = "Guard";
         cardDisplayName = "防禦";
-        cardDiscription = "獲得4點格擋";
+        cardDiscription = "獲得4點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

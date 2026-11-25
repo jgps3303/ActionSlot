@@ -6,7 +6,7 @@ public class FirePunch : CardData
     {
         cardName = "FirePunch";
         cardDisplayName = "火拳";
-        cardDiscription = "造成4點傷害，給予目標2點灼傷";
+        cardDiscription = "造成4點傷害，給予目標2層灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

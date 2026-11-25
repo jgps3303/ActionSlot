@@ -8,7 +8,7 @@ public class TidalSlash : CardData
     {
         cardName = "TidalSlash";
         cardDisplayName = "潮湧打擊";
-        cardDiscription = "造成10點傷害，使碧水鬥士行動提前20%，若場上沒有碧水鬥士則此行動卡減少1消耗";
+        cardDiscription = "造成10點傷害，使碧水鬥士行動提前20%，若場上沒有碧水鬥士則此行動卡佔用格數-1";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

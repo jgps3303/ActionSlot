@@ -13,7 +13,6 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     public ActionBarManager actionBarManager;
 
     private bool isDragging;
-    private bool isFirstSelectedCard = false;
     private bool hasPlay = false;
     public bool playTwice = false;
     private int cachedRealCost;
@@ -33,43 +32,67 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         canvasGroup.blocksRaycasts = true;
     }
 
+    // ---------- 滑鼠懸停放大 ----------
+    private bool isHovered;
+    private int siblingBeforeHover;
+    private Tween scaleTween;   // 只控制縮放；不能用 transform.DOKill()，會連手牌排列的移動動畫一起停掉
+
+    private void ScaleTo(float scale, float duration)
+    {
+        scaleTween?.Kill();
+        if (duration <= 0f) { transform.localScale = Vector3.one * scale; scaleTween = null; }
+        else scaleTween = transform.DOScale(scale, duration);
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (!isDragging)
-        {
-            transform.DOScale(1.5f, 0.05f);
-            transform.SetAsLastSibling();
-        }
+        if (isDragging || isHovered) return;
+        if (actionBarManager != null && actionBarManager.TargetingCard == this) return;
+        isHovered = true;
+        siblingBeforeHover = transform.GetSiblingIndex();
+        ScaleTo(1.5f, 0.05f);                     // 會先停掉還在播的縮放，避免舊動畫蓋掉新狀態
+        transform.SetAsLastSibling();             // 放大時蓋在其他卡上面
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (!isDragging)
-        {
-            transform.DOScale(1.0f, 0f);
-            transform.SetSiblingIndex(0);
-        }
+        if (isDragging) return;
+        EndHover();
+    }
+
+    /// <summary>結束懸停：縮回原尺寸、還原原本的前後順序。
+    /// 點擊後卡會關掉 raycast 而收不到 Exit，所以點擊時也要主動呼叫。</summary>
+    private void EndHover()
+    {
+        if (!isHovered) return;
+        isHovered = false;
+        ScaleTo(1f, 0f);
+        if (transform.parent != null)
+            transform.SetSiblingIndex(Mathf.Clamp(siblingBeforeHover, 0, transform.parent.childCount - 1));
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (actionBarManager.IsExecuting) return;
+        // 另一張卡正在指定目標 → 先選完或取消
+        if (actionBarManager.IsTargeting) return;
+        // 選棄牌期間，點卡是選擇棄牌，不是入槽
+        if (DeckManager.Instance != null && DeckManager.Instance.IsSelectingThrow) return;
         int realCost = actionBarManager.GetCardCost(cardData);
         if (actionBarManager.CurrentSlot + realCost > actionBarManager.TotalSlot)
         {
             Debug.Log("Action Bar Full");
             return;
         }
-        cachedRealCost = realCost;
-        canvasGroup.blocksRaycasts = false;
-        if (actionBarManager.ActionSlot.Count == 0)
+        if (cardData.cardTarget == CardTarget.ENEMY && EnemySelector.GetAllEnemies().Count == 0) return;
+        if (cardData.cardTarget == CardTarget.ALLY && SummonSelector.GetAllSummons().Count == 0)
         {
-            isFirstSelectedCard = true;
-
-            if (cardData.cardTarget != CardTarget.ENEMY && cardData.cardTarget != CardTarget.ALL_ENEMY)
-            {
-                cardData.InitialEffect(actionBarManager.p, null);
-            }
+            Debug.Log("沒有可指定的召喚物");
+            return;
         }
+        cachedRealCost = realCost;
+        EndHover();
+        canvasGroup.blocksRaycasts = false;
         if (cardData.cardTarget == CardTarget.ENEMY)
         {
             var enemies = EnemySelector.GetAllEnemies();
@@ -146,9 +169,11 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     {
         bool selected = false;
         EnemyManager selectedEnemy = null;
+        BeginTargeting();
 
         while (!selected)
         {
+            if (CancelPressed()) { CancelTargeting(); yield break; }
             if (Input.GetMouseButtonDown(0))
             {
                 PointerEventData pointerData = new PointerEventData(EventSystem.current)
@@ -177,20 +202,56 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             yield return null;
         }
 
-        if (isFirstSelectedCard)
-        {
-            cardData.InitialEffect(actionBarManager.p, selectedEnemy);
-        }
-
+        EndTargeting();
         UseCard(selectedEnemy, cachedRealCost);
+    }
+
+    // ---------- 指定目標狀態 ----------
+    // 選目標期間：其他卡、確認鈕不可操作；右鍵或 Esc 取消（卡回到手牌、不扣行動槽）。
+    private void BeginTargeting()
+    {
+        actionBarManager.TargetingCard = this;
+        ScaleTo(1.2f, 0.1f);
+        // 提示：上方文字 + 可選目標閃爍黃框
+        var targets = new List<Component>();
+        if (cardData.cardTarget == CardTarget.ALLY) targets.AddRange(SummonSelector.GetAllSummons());
+        else targets.AddRange(EnemySelector.GetAllEnemies());
+        CardView.ShowTargeting(transform, targets);
+    }
+
+    private void EndTargeting()
+    {
+        if (actionBarManager.TargetingCard == this) actionBarManager.TargetingCard = null;
+        ScaleTo(1f, 0.1f);
+        CardView.HideTargeting();
+    }
+
+    private void CancelTargeting()
+    {
+        EndTargeting();
+        canvasGroup.blocksRaycasts = true;
+    }
+
+    private static bool CancelPressed() => Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape);
+
+    void OnDestroy()
+    {
+        // 選目標中被銷毀（例如回合被強制結束）時，別讓其他卡永遠被鎖住
+        if (actionBarManager != null && actionBarManager.TargetingCard == this)
+        {
+            actionBarManager.TargetingCard = null;
+            CardView.HideTargeting();
+        }
     }
     private IEnumerator WaitForSummonSelection()
     {
         bool selected = false;
         SummonData selectedSummon = null;
+        BeginTargeting();
 
         while (!selected)
         {
+            if (CancelPressed()) { CancelTargeting(); yield break; }
             if (Input.GetMouseButtonDown(0))
             {
                 PointerEventData pointerData = new PointerEventData(EventSystem.current)
@@ -216,17 +277,13 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             }
             yield return null;
         }
-        if (isFirstSelectedCard)
-        {
-            cardData.InitialEffect(actionBarManager.p, null);
-        }
-
+        EndTargeting();
         UseCard(selectedSummon);
     }
 
     private void UseCard(EnemyManager enemy, int realCost)
     {
-        actionBarManager.AddToActionSlot(this);
+        actionBarManager.AddToActionSlot(this, enemy);
         actionBarManager.CurrentSlot += realCost;
         canvasGroup.blocksRaycasts = false;
 
@@ -241,7 +298,7 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     }
     private void UseCard(SummonData summon)
     {
-        actionBarManager.ActionSlot.Add(this);
+        actionBarManager.AddToActionSlot(this);
         actionBarManager.CurrentSlot += cardData.cost;
         canvasGroup.blocksRaycasts = false;
 
@@ -260,9 +317,11 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
             }
             else
             {
+                // 單體多段：火附魔每張卡上一次（與 Use() 一致），之後逐段單次命中
+                cardData.ApplyFireEnchant(p, e);
                 for (int i = 0; i < cardData.baseAttackTime; i++)
                 {
-                    cardData.ApplyEffects(p, e);
+                    cardData.ApplyHit(p, e);
                     yield return new WaitForSeconds(0.2f);
                 }
             }
@@ -284,6 +343,11 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
                 dm.consumable.Add(gameObject);
             }
             gameObject.SetActive(false);
+        }
+        else if (cardData.specialType == SpecialType.BOUNCE)
+        {
+            // 回到抽牌堆頂（下次抽牌必抽到）
+            p?.DM?.Bounce(gameObject);
         }
         Debug.Log("animation End");
     }

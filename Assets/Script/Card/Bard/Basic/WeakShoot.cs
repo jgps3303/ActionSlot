@@ -6,7 +6,7 @@ public class WeakShoot : CardData
     {
         cardName = "WeakShoot";
         cardDisplayName = "弱點射擊";
-        cardDiscription = "造成8點傷害，給予1層[弱點]效果";
+        cardDiscription = "造成8點傷害，給予1層弱點";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

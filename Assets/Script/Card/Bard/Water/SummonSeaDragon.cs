@@ -9,7 +9,7 @@ public class SummonSeaDragon : CardData
     {
         cardName = "SummonSeaDragon";
         cardDisplayName = "海龍";
-        cardDiscription = "召喚海龍，若海龍已存在使我方召喚物行動提前25%";
+        cardDiscription = "召喚海龍，若海龍已存在使所有召喚物行動提前25%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

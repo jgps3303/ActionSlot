@@ -18,7 +18,7 @@ public class TwineShoot : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        AddEffect(e,EffectController.EffectId.Speed, -0.05f, 1);
+        AddEffect(e,EffectController.EffectId.Speed, -5, 1);
         e.AdjustTimeLine(-15f, false);
         Debug.Log("TwineShot");
     }
@@ -29,7 +29,7 @@ public class TwineShoot : CardData
     }
     public override void TempUpgrade()
     {
-        base.Upgrade();
+        base.TempUpgrade();
         UpgradeBaseCost(1);
     }
 }

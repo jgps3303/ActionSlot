@@ -5,17 +5,13 @@ public class SeaDragon : SummonData
     public SeaDragon()
     {
         MaxHp = 50;
-        baseSpeed = 0.2f;
+        baseSpeed = 20f;
         
     }
 
     public override void TurnStart()
     {
-         int strength = 0;
-        var ec = GetComponent<EffectController>();
-        if (ec != null) strength = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
-
-        int dmg = 15 + strength;
+        int dmg = Combat.Outgoing(this, 15);
 
         GameObject[] enemyObjs = GameObject.FindGameObjectsWithTag("Enemy");
         foreach (var obj in enemyObjs)

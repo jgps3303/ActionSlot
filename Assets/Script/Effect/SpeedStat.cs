@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class SpeedStat : MonoBehaviour, ISpeedProvider
 {
-    public float baseSpeed = 0.1f;
+    public float baseSpeed = 50f;
     public EffectController effects;
 
     void Awake()

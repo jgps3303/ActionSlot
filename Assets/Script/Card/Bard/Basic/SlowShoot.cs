@@ -19,7 +19,7 @@ public class SlowShoot : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        AddEffect(e,EffectController.EffectId.Speed, -0.05f, 1);
+        AddEffect(e,EffectController.EffectId.Speed, -5, 1);
     }
 
     public override void Upgrade()

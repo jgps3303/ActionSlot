@@ -5,8 +5,8 @@ public class MakingArrow : CardData
     public MakingArrow()
     {
         cardName = "MakingArrow";
-        cardDisplayName = "箭矢做成";
-        cardDiscription = "[前奏：獲得一臨時行動槽]下回合額外抽取2張行動卡";
+        cardDisplayName = "箭矢製作";
+        cardDiscription = "[前奏：獲得1臨時行動槽]下回合額外抽取2張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

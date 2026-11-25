@@ -21,6 +21,8 @@ public class CardDisplay : MonoBehaviour
 
     private void Awake()
     {
-        cardData = CardFactory.CreateCard(cardName);
+        // 暫代卡是 AddComponent 後才設 cardName，Awake 當下還是空的
+        if (!string.IsNullOrEmpty(cardName))
+            cardData = CardFactory.CreateCard(cardName);
     }
 }

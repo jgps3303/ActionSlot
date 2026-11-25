@@ -1,7 +1,6 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 
 public class TimeLineManager : MonoBehaviour
 {
@@ -15,16 +14,38 @@ public class TimeLineManager : MonoBehaviour
     public ActionBarManager actionBarManager;
     public bool check = false;
 
-    public List<RectTransform> icons = new List<RectTransform>();
-    public List<GameObject> iconOwners = new List<GameObject>();
-    public List<float> accumulatedProgress = new List<float>();
-    public List<float> nextProgressOffset = new List<float>();
+    /// <summary>時間軸上的一個單位。progress 0→1 跑完一圈，≥1 即輪到它（可被推條推到 &gt;1 排隊、拉條拉到 &lt;0）。</summary>
+    [System.Serializable]
+    public class TimelineEntry
+    {
+        public GameObject owner;
+        public RectTransform icon;
+        public float progress;
+        public float nextOffset;   // 「下次行動提前/推遲」：回合結束時才加到 progress
+    }
+
+    public List<TimelineEntry> entries = new List<TimelineEntry>();
+
+    /// <summary>一圈總里程。速度 100 跑一圈需要 10000/100 = 100 行動值。</summary>
+    public const float LapDistance = 10000f;
+    /// <summary>倍速 1 時，每秒流逝的行動值（100 → 速度 100 一秒一圈）。</summary>
+    public const float ActionValuePerSecond = 100f;
+
+    [Tooltip("時間軸倍速（1 = 原速）。只影響等待時間，不影響誰先行動。")]
+    public float timeScale = 1f;
+    [Tooltip("icon 追上實際位置的平滑度（越大越快；推/拉條時是滑過去而不是瞬移）")]
+    public float iconFollowSharpness = 15f;
 
     private float TimeLineLength;
     private bool isPaused = false;
     private GameObject currentTurnActor = null;
     private RectTransform currentTurnIcon = null;
     private bool hasReachedEnd = false;
+    private bool playerActing = false;
+    private bool battleOver = false;
+
+    void OnEnable() => Unit.AnyDied += HandleUnitDied;
+    void OnDisable() => Unit.AnyDied -= HandleUnitDied;
 
     void Start()
     {
@@ -48,11 +69,8 @@ public class TimeLineManager : MonoBehaviour
         foreach (GameObject enemy in enemies)
         {
             EnemyManager EM = enemy.GetComponent<EnemyManager>();
-            if (EM != null && EM.enemyData != null)
-            {
+            if (EM != null && EM.enemyData != null && !EM.IsDead)
                 CreateIcon(enemyIconPrefab, enemy);
-                EM.enemyData.Initialize(enemy);
-            }
         }
     }
 
@@ -62,32 +80,26 @@ public class TimeLineManager : MonoBehaviour
         RectTransform iconRect = iconObj.GetComponent<RectTransform>();
         iconRect.anchoredPosition = new Vector2(0, iconRect.anchoredPosition.y);
 
-        icons.Add(iconRect);
-        iconOwners.Add(owner);
-        accumulatedProgress.Add(0f);
-        nextProgressOffset.Add(0f);
+        entries.Add(new TimelineEntry { owner = owner, icon = iconRect });
     }
+
+    TimelineEntry Find(GameObject owner) => entries.Find(e => e.owner == owner);
 
     public void RemoveIcon(GameObject owner)
     {
-        int index = iconOwners.IndexOf(owner);
-        if (index != -1)
-        {
-            if (currentTurnActor == owner)
-                EndTurn();
-
-            Destroy(icons[index].gameObject);
-            icons.RemoveAt(index);
-            iconOwners.RemoveAt(index);
-            accumulatedProgress.RemoveAt(index);
-            nextProgressOffset.RemoveAt(index);
-
-            Debug.Log("Removed ICON for: " + owner.name);
-        }
+        var entry = Find(owner);
+        if (entry == null) return;
+        if (currentTurnActor == owner)
+            EndTurn();
+        if (entry.icon != null) Destroy(entry.icon.gameObject);
+        entries.Remove(entry);
+        Debug.Log("Removed ICON for: " + owner.name);
     }
 
     void Update()
     {
+        if (battleOver) return;
+        UpdateIconVisuals();
         if (isPaused)
         {
             ActionStart();
@@ -96,53 +108,151 @@ public class TimeLineManager : MonoBehaviour
         UpdateIconsProgress();
     }
 
-    public void Accept() => check = true;
+    public void Accept()
+    {
+        // 指定目標中不能確認出牌（那張卡還沒入槽）
+        if (actionBarManager != null && actionBarManager.IsTargeting) return;
+        check = true;
+    }
 
     public void ActionStart()
     {
         if (currentTurnActor != null && currentTurnActor.CompareTag("Player"))
         {
-            if (check)
+            // 只啟動一次出牌流程：消耗掉 check，並以 playerActing 擋住執行中再按確認
+            if (check && !playerActing)
+            {
+                check = false;
+                playerActing = true;
                 StartCoroutine(PlayerActionCoroutine());
+            }
         }
     }
 
     float GetOwnerSpeed(GameObject owner)
     {
+        if (owner == null) return 0f;
+        var unit = owner.GetComponent<Unit>();
+        if (unit != null) return unit.GetSpeed();
         var sp = owner.GetComponent<ISpeedProvider>();
-        if (sp != null) return sp.GetSpeed();
-        var pd = owner.GetComponent<PlayerData>();
-        if (pd != null) return pd.baseSpeed;
-
-        var em = owner.GetComponent<EnemyManager>();
-        if (em != null && em.enemyData != null) return em.enemyData.baseSpeed;
-
-        var summon = owner.GetComponent<SummonData>();
-        if (summon != null) return summon.baseSpeed;
-        return 0f;
+        return sp != null ? sp.GetSpeed() : 0f;
     }
 
+    bool IsRunning(TimelineEntry e) => e.owner != null && e.owner != currentTurnActor;
+
+    /// <summary>每秒前進的進度（progress 0→1 為一圈）＝ 速度 × 每秒行動值 ÷ 總里程。</summary>
+    float ProgressPerSecond(GameObject owner) => GetOwnerSpeed(owner) * ActionValuePerSecond / LapDistance;
+
+    /// <summary>
+    /// 推進時間。每幀推進「這幀的時間」與「最近一位到終點還要多久」取小者——
+    /// 有人到終點時剛好停在那一刻（進度正好 1），不會衝過頭，也不受影格率影響。
+    /// </summary>
     void UpdateIconsProgress()
     {
-        for (int i = 0; i < icons.Count; i++)
+        if (hasReachedEnd) return;
+
+        // 已有單位在終點排隊（同時到達、或被推條推到 ≥100%）→ 時間不前進，直接輪下一位
+        var next = PickArrived();
+        if (next == null)
         {
-            if (hasReachedEnd) return;
-            if (iconOwners[i] == currentTurnActor) continue;
-            float speed = GetOwnerSpeed(iconOwners[i]);// progress/s
-            float progress = speed * Time.deltaTime;
-            accumulatedProgress[i] += progress;
+            float tArrive = TimeToNextArrival();
+            float step = Mathf.Min(Time.deltaTime * timeScale, tArrive);
+            foreach (var e in entries)
+                if (IsRunning(e)) e.progress += ProgressPerSecond(e.owner) * step;
 
-            icons[i].anchoredPosition = new Vector2(
-                TimeLineLength * Mathf.Clamp01(accumulatedProgress[i]),
-                icons[i].anchoredPosition.y);
-
-            if (accumulatedProgress[i] >= 1f && !hasReachedEnd)
+            if (step >= tArrive)
             {
-                hasReachedEnd = true;
-                StartTurn(iconOwners[i], icons[i]);
-                break;
+                // 消除浮點誤差：這一刻到達的人進度設為正好 1
+                foreach (var e in entries)
+                {
+                    if (!IsRunning(e)) continue;
+                    float sp = ProgressPerSecond(e.owner);
+                    if (sp > 0f && (1f - e.progress) / sp <= 1e-5f) e.progress = Mathf.Max(e.progress, 1f);
+                }
             }
+            next = PickArrived();
         }
+
+        if (next != null)
+        {
+            hasReachedEnd = true;
+            StartTurn(next.owner, next.icon);
+        }
+    }
+
+    /// <summary>最近一位到達終點還需要的時間（未乘倍速）。沒有人在跑則為無限大。</summary>
+    float TimeToNextArrival()
+    {
+        float best = float.PositiveInfinity;
+        foreach (var e in entries)
+        {
+            if (!IsRunning(e)) continue;
+            float sp = ProgressPerSecond(e.owner);
+            if (sp <= 0f) continue;
+            best = Mathf.Min(best, Mathf.Max(0f, (1f - e.progress) / sp));
+        }
+        return best;
+    }
+
+    /// <summary>在已到達終點（進度 ≥ 1）的單位中，選出最先行動者；沒有則回傳 null。</summary>
+    TimelineEntry PickArrived()
+    {
+        TimelineEntry best = null;
+        foreach (var e in entries)
+        {
+            if (!IsRunning(e) || e.progress < 1f) continue;
+            if (best == null || CompareArrival(e, best) < 0) best = e;
+        }
+        return best;
+    }
+
+    /// <summary>icon 追上實際進度（平滑；只是演出，不影響判定）。</summary>
+    void UpdateIconVisuals()
+    {
+        float k = 1f - Mathf.Exp(-iconFollowSharpness * Time.deltaTime);
+        foreach (var e in entries)
+        {
+            if (e.icon == null) continue;
+            float target = TimeLineLength * Mathf.Clamp01(e.progress);
+            var pos = e.icon.anchoredPosition;
+            e.icon.anchoredPosition = new Vector2(Mathf.Lerp(pos.x, target, k), pos.y);
+        }
+    }
+
+    /// <summary>icon 直接跳到實際位置（回合結束回到起點、重置時用，避免倒著滑過整條跑道）。</summary>
+    static void SnapIcon(TimelineEntry e, float length)
+    {
+        if (e.icon == null) return;
+        e.icon.anchoredPosition = new Vector2(length * Mathf.Clamp01(e.progress), e.icon.anchoredPosition.y);
+    }
+
+    /// <summary>
+    /// 同時到達的先後（負數＝a 先）：
+    /// 1. 實際到達時間較早者（超出終點的距離 ÷ 速度 越大＝越早到）
+    /// 2. 速度較快者
+    /// 3. 陣營：玩家 &gt; 召喚物 &gt; 敵人
+    /// 4. 仍相同則維持清單順序
+    /// </summary>
+    int CompareArrival(TimelineEntry a, TimelineEntry b)
+    {
+        const float eps = 1e-5f;
+        float sa = Mathf.Max(GetOwnerSpeed(a.owner), 1e-4f);
+        float sb = Mathf.Max(GetOwnerSpeed(b.owner), 1e-4f);
+
+        float earlyA = (a.progress - 1f) / sa;
+        float earlyB = (b.progress - 1f) / sb;
+        if (Mathf.Abs(earlyA - earlyB) > eps) return earlyB.CompareTo(earlyA);
+
+        if (Mathf.Abs(sa - sb) > eps) return sb.CompareTo(sa);
+
+        return SidePriority(a.owner).CompareTo(SidePriority(b.owner));
+    }
+
+    static int SidePriority(GameObject owner)
+    {
+        if (owner.CompareTag("Player")) return 0;
+        if (owner.CompareTag("Summon")) return 1;
+        return 2;
     }
 
     void StartTurn(GameObject actor, RectTransform icon)
@@ -153,6 +263,8 @@ public class TimeLineManager : MonoBehaviour
 
         
         actor.GetComponent<ITurnHooks>()?.OnTurnStart();
+        // 回合開始結算（如灼傷）可能讓行動者死亡 → 回合已被 RemoveIcon 結束，或戰鬥已結束
+        if (battleOver || currentTurnActor != actor) return;
 
         if (actor.CompareTag("Player"))
         {
@@ -166,26 +278,25 @@ public class TimeLineManager : MonoBehaviour
         else if (actor.CompareTag("Summon"))
         {
             var summon = actor.GetComponent<SummonData>();
-            summon?.TurnStart(); 
-            EndTurn();
+            summon?.TurnStart();
+            if (summon != null && summon.owner != null) summon.owner.OnSummonActed(summon);
+            EndTurnOf(actor);
         }
     }
 
     IEnumerator EnemyActionCoroutine()
     {
-        if (currentTurnActor == null)
-        {
-            EndTurn();
-            yield break;
-        }
+        GameObject actor = currentTurnActor;
+        if (actor == null) yield break;
 
-        yield return StartCoroutine(ExecuteEnemyAction());
-        EndTurn();
+        yield return StartCoroutine(ExecuteEnemyAction(actor));
+        EndTurnOf(actor);
     }
 
-    IEnumerator ExecuteEnemyAction()
+    IEnumerator ExecuteEnemyAction(GameObject actor)
     {
-        EnemyManager em = currentTurnActor.GetComponent<EnemyManager>();
+        if (actor == null) yield break;
+        EnemyManager em = actor.GetComponent<EnemyManager>();
         if (em != null && em.enemyAI != null)
         {
             yield return em.enemyAI.Act(this, currentTurnIcon);
@@ -196,20 +307,24 @@ public class TimeLineManager : MonoBehaviour
         }
     }
 
+    /// <summary>只在 actor 仍是當前行動者時結束回合（避免延遲的 coroutine 結束掉別人的回合）。</summary>
+    void EndTurnOf(GameObject actor)
+    {
+        if (actor != null && currentTurnActor == actor) EndTurn();
+    }
+
     void EndTurn()
     {
         if (currentTurnActor == null) return;
 
-        int index = iconOwners.IndexOf(currentTurnActor);
-        if (index != -1)
+        var entry = Find(currentTurnActor);
+        if (entry != null)
         {
-            accumulatedProgress[index] -= 1f;
-            accumulatedProgress[index] += nextProgressOffset[index];
-            nextProgressOffset[index] = 0f;
-
-            icons[index].anchoredPosition = new Vector2(
-                TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
-                icons[index].anchoredPosition.y);
+            // 跑完一圈：扣掉 1（保留超出的部分），再套用「下次行動提前/推遲」
+            entry.progress -= 1f;
+            entry.progress += entry.nextOffset;
+            entry.nextOffset = 0f;
+            SnapIcon(entry, TimeLineLength);
         }
         currentTurnActor.GetComponent<ITurnHooks>()?.OnTurnEnd();
         currentTurnActor = null;
@@ -219,56 +334,35 @@ public class TimeLineManager : MonoBehaviour
         check = false;
     }
 
+    /// <summary>
+    /// 推條/拉條（percentage：+提前、-推遲，單位 %）。
+    /// isNextTurn = true：「下次行動提前/推遲」，回合結束時才生效。
+    /// 立即效果不設上限（推過 100% 就在終點排隊），下限 -100%。
+    /// </summary>
+    public void AdvanceOwner(GameObject owner, float percentage, bool isNextTurn = false)
+    {
+        var e = Find(owner);
+        if (e == null) return;
+        if (isNextTurn)
+            e.nextOffset = Mathf.Clamp(e.nextOffset + percentage / 100f, -1f, 1f);
+        else
+            e.progress = Mathf.Max(-1f, e.progress + percentage / 100f);
+    }
+
     public void AdvanceIcon(RectTransform icon, float percentage, bool isNextTurn = false)
     {
-        int index = icons.IndexOf(icon);
-        if (index != -1)
-        {
-            if (isNextTurn)
-            {
-                nextProgressOffset[index] += percentage / 100f;
-                nextProgressOffset[index] = Mathf.Clamp(nextProgressOffset[index], -1f, 1f);
-            }
-            else
-            {
-                accumulatedProgress[index] += percentage / 100f;
-                accumulatedProgress[index] = Mathf.Clamp(accumulatedProgress[index], -1f, 1f);
-            }
-
-            icons[index].anchoredPosition = new Vector2(
-                TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
-                icons[index].anchoredPosition.y);
-        }
+        var e = entries.Find(x => x.icon == icon);
+        if (e != null) AdvanceOwner(e.owner, percentage, isNextTurn);
     }
+
+    /// <summary>重置所有人的行動條（Storm）。offsetCurrentTurnActor：當前行動者設為 1，回合結束後從 0 起跑。</summary>
     public void ResetAllProgress(bool offsetCurrentTurnActor = false)
     {
-        int count = Mathf.Min(icons.Count, accumulatedProgress.Count);
-        for (int i = 0; i < count; i++)
+        foreach (var e in entries)
         {
-            accumulatedProgress[i] = 0f;
-            if (i < nextProgressOffset.Count)
-                nextProgressOffset[i] = 0f;
-
-            var icon = icons[i];
-            if (icon != null)
-            {
-                icon.anchoredPosition = new Vector2(0f, icon.anchoredPosition.y);
-            }
-        }
-
-        if (offsetCurrentTurnActor && currentTurnActor != null)
-        {
-            int index = iconOwners.IndexOf(currentTurnActor);
-            if (index != -1)
-            {
-                accumulatedProgress[index] = 1f;
-                if (index < icons.Count && icons[index] != null)
-                {
-                    icons[index].anchoredPosition = new Vector2(
-                        TimeLineLength * Mathf.Clamp01(accumulatedProgress[index]),
-                        icons[index].anchoredPosition.y);
-                }
-            }
+            e.progress = (offsetCurrentTurnActor && e.owner == currentTurnActor) ? 1f : 0f;
+            e.nextOffset = 0f;
+            SnapIcon(e, TimeLineLength);
         }
     }
 
@@ -280,8 +374,36 @@ public class TimeLineManager : MonoBehaviour
 
     private IEnumerator PlayerActionCoroutine()
     {
+        GameObject actor = currentTurnActor;
         yield return StartCoroutine(actionBarManager.ExecuteActionsSequentially());
         DM?.EndTurn();
-        EndTurn();
+        EndTurnOf(actor);
+        playerActing = false;
+    }
+
+    // ---------- 死亡 / 勝負 ----------
+    void HandleUnitDied(Unit unit)
+    {
+        RemoveIcon(unit.gameObject);
+        if (battleOver) return;
+
+        if (unit is PlayerData)
+        {
+            EndBattle(false);
+            return;
+        }
+        if (unit is EnemyManager)
+        {
+            foreach (var em in FindObjectsByType<EnemyManager>(FindObjectsSortMode.None))
+                if (!em.IsDead) return;
+            EndBattle(true);
+        }
+    }
+
+    void EndBattle(bool victory)
+    {
+        battleOver = true;
+        // TODO: 結算畫面 / 獎勵
+        Debug.Log(victory ? "Battle Victory" : "Battle Defeat");
     }
 }

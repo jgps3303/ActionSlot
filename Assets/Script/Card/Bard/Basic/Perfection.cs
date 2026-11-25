@@ -6,7 +6,7 @@ public class Perfection : CardData
     {
         cardName = "Perfection";
         cardDisplayName = "登峰造極";
-        cardDiscription = "這場戰鬥中所有行動卡費用-1";
+        cardDiscription = "這場戰鬥中所有行動卡佔用格數-1";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

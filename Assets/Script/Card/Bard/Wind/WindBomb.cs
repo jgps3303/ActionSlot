@@ -20,10 +20,6 @@ public class WindBomb : CardData
     {
         int bonus = isFinale ? 5 : 0;
 
-        int strengthBonus = 0;
-        var pec = p != null ? p.GetComponent<EffectController>() : null;
-        if (pec != null)
-            strengthBonus = Mathf.RoundToInt(pec.Total(EffectController.EffectId.Strength));
 
         var enemies = CardAction.EnemySelector.GetAllEnemies();
         for (int i = 0; i < enemies.Count; i++)
@@ -35,7 +31,7 @@ public class WindBomb : CardData
                 AddEffect(em, EffectController.EffectId.Burn, 1, -1, BuffStackType.StackValue);
 
             for (int t = 0; t < baseAttackTime; t++)
-                em.TakeDamage(baseDamage + bonus + strengthBonus);
+                em.TakeDamage(Combat.Outgoing(p, baseDamage + bonus));
         }
     }
 

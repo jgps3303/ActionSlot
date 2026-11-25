@@ -16,48 +16,20 @@ public class Magma : CardData
         actionType = ActionType.CONSUMABLE;
     }
 
-    public override void InitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (hasAppliedInitialEffect) return;
-        if (e == null) return;
-
-        AddEffect(e, EffectController.EffectId.Burn, 3, -1, BuffStackType.StackValue);
-        hasAppliedInitialEffect = true;
-    }
-
-    public override void ResetInitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (!hasAppliedInitialEffect) return;
-        if (e == null) return;
-
-        var ec = e.GetComponent<EffectController>();
-        if (ec != null)
-            AdjustBurnTotal(ec, -3);
-
-        hasAppliedInitialEffect = false;
-    }
-
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         if (e == null) return;
         var ec = e.GetComponent<EffectController>();
         if (ec == null) return;
+        // 前奏：先給予3層灼傷（再一起翻倍）
+        if (isPrelude)
+            ec.Apply(EffectController.EffectId.Burn, 3);
         float burn = ec.Total(EffectController.EffectId.Burn);
         if (burn <= 0) return;
         mult = (upgraded || tempUpgraded) ? 3 : 2;
         ec.Remove(EffectController.EffectId.Burn);
         ec.Apply(EffectController.EffectId.Burn, burn * mult, -1, BuffStackType.StackValue);
-    }
-
-    private void AdjustBurnTotal(EffectController ec, float delta)
-    {
-        float burn = ec.Total(EffectController.EffectId.Burn);
-        burn += delta;
-
-        ec.Remove(EffectController.EffectId.Burn);
-        if (burn > 0)
-            ec.Apply(EffectController.EffectId.Burn, burn, -1, BuffStackType.StackValue);
     }
 
     public override void Upgrade()

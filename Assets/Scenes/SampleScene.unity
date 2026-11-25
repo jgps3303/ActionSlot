@@ -392,9 +392,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 530ed3fb0e09d9e4abb56dd44fbbd19e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  Hpbar: {fileID: 0}
+  timeLineManager: {fileID: 1461354142}
   enemyData: {fileID: 11400000, guid: 586cb8cce0a12a44eabf2404da33437c, type: 2}
   enemyAI: {fileID: 304195552}
-  timeLineManager: {fileID: 1461354142}
 --- !u!114 &304195554
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -590,7 +591,6 @@ MonoBehaviour:
   m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
   m_RequiresDepthTexture: 0
   m_RequiresColorTexture: 0
-  m_Version: 2
   m_TaaSettings:
     m_Quality: 3
     m_FrameInfluence: 0.1
@@ -598,6 +598,7 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
 --- !u!20 &519420031
 Camera:
   m_ObjectHideFlags: 0
@@ -1135,9 +1136,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 530ed3fb0e09d9e4abb56dd44fbbd19e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  Hpbar: {fileID: 0}
+  timeLineManager: {fileID: 1461354142}
   enemyData: {fileID: 11400000, guid: 039459e78ea2d034aae05984dd932e6a, type: 2}
   enemyAI: {fileID: 895781784}
-  timeLineManager: {fileID: 1461354142}
 --- !u!114 &895781786
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1369,12 +1371,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cardPrefabDB: {fileID: 0}
   MainDeck: []
-  InbattleMainDrawPile: []
+  deckByName:
+  - BasicShoot
+  - BasicShoot
+  - BasicShoot
+  - BasicShoot
+  - BasicShoot
+  - Guard
+  - Guard
+  - Guard
+  - Guard
+  - OverDrawShoot
   currentDeck:
-    drawPile: []
-    throwPile: []
     hand: []
-    forcedTop: []
   consumable: []
   throwUI: {fileID: 38751974}
   confirmThrowButton: {fileID: 192281213}
@@ -1667,10 +1676,9 @@ MonoBehaviour:
   diceManager: {fileID: 1077267933}
   actionBarManager: {fileID: 1077267931}
   check: 0
-  icons: []
-  iconOwners: []
-  accumulatedProgress: []
-  nextProgressOffset: []
+  entries: []
+  timeScale: 1
+  iconFollowSharpness: 15
 --- !u!114 &1461354143
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1731,6 +1739,7 @@ GameObject:
   m_IsActive: 1
 --- !u!212 &1468160749
 SpriteRenderer:
+  serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -1749,6 +1758,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -1770,9 +1781,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -1782,7 +1795,6 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
 --- !u!4 &1468160750
 Transform:
@@ -1811,17 +1823,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d225ab1b5a5a0748bbb5d5881481874, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  baseSpeed: 1
+  Hpbar: {fileID: 1089526131}
+  timeLineManager: {fileID: 1461354142}
+  baseSpeed: 100
   MaxHP: 50
   performing: 0
   SongDuration: 0
   FireEnchant: 0
-  Hpbar: {fileID: 1089526131}
-  DM: {fileID: 0}
+  maxSummons: 3
+  DM: {fileID: 1077267930}
   actionBarManager: {fileID: 0}
-  timeLineManager: {fileID: 1461354142}
   summons: []
-  health: {fileID: 0}
   rectTransform: {fileID: 914151727}
 --- !u!114 &1468160752
 MonoBehaviour:

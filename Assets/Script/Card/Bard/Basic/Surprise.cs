@@ -6,7 +6,7 @@ public class Surprise : CardData
     public Surprise()
     {
         cardName = "Surprise";
-        cardDisplayName = "出其不易";
+        cardDisplayName = "出其不意";
         cardDiscription = "打出抽牌堆中的隨機1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
@@ -17,23 +17,13 @@ public class Surprise : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        List<GameObject> attackCards = new List<GameObject>();
-        foreach (var cardObj in p.DM.currentDeck.drawPile)
-        {
-            CardDisplay cd = cardObj.GetComponent<CardDisplay>();
-            if (cd.CtypeDisplay == CardDisplay.cardtypeDisplay.ATTACK)
-            {
-                attackCards.Add(cardObj);
-            }
-        }
-        if (attackCards.Count == 0) return;
-        int num = Random.Range(0, attackCards.Count);
-        GameObject chosenCardObj = attackCards[num];
-        CardDisplay chosenCd = chosenCardObj.GetComponent<CardDisplay>();
-        CardData temp = CardFactory.CreateCard(chosenCd.cardName);
-        temp.Use(p, e);
-        p.DM.currentDeck.drawPile.Remove(chosenCardObj);
-        p.DM.currentDeck.throwPile.Add(chosenCardObj);
+        // 打出抽牌堆中隨機 1 張攻擊行動卡，之後進棄牌堆
+        var attacks = p.DM.currentDeck.drawPile.FindAll(d => d != null && d.cardType == CardType.ATTACK);
+        if (attacks.Count == 0) return;
+        CardData chosen = attacks[Random.Range(0, attacks.Count)];
+        chosen.Use(p, e);
+        p.DM.currentDeck.drawPile.Remove(chosen);
+        p.DM.Discard(chosen);
     }
         public override void Upgrade()
     {

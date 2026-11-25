@@ -6,7 +6,7 @@ public class WindElf : CardData
     {
         cardName = "WindElf";
         cardDisplayName = "風妖精";
-        cardDiscription = "獲得5點格擋，增加5速度1回合，下次行動提前10%";
+        cardDiscription = "獲得5點格擋值，增加500速度1回合，下次行動提前10%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;
@@ -21,7 +21,7 @@ public class WindElf : CardData
 
         if (p == null) return;
 
-        AddEffect(p, EffectController.EffectId.Speed, 5f, 1, BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Speed, 500, 1, BuffStackType.StackValue);
         p.AdjustTimeLine(10f, true);
     }
 

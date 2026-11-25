@@ -8,7 +8,7 @@ public class WindGuard : CardData
     {
         cardName = "WindGuard";
         cardDisplayName = "微風防禦";
-        cardDiscription = "獲得3點格擋，下次行動提前5%";
+        cardDiscription = "獲得3點格擋值，下次行動提前5%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

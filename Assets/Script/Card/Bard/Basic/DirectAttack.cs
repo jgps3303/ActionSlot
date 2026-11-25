@@ -8,7 +8,7 @@ public class DirectAttack : CardData
     {
         cardName = "DirectAttack";
         cardDisplayName = "直擊";
-        cardDiscription = "造成7點傷害，本場戰鬥中每使用1次直擊所有直擊額外造成3傷害";
+        cardDiscription = "造成7點傷害，本場戰鬥中每使用1次直擊所有直擊額外造成3點傷害";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;
@@ -22,9 +22,7 @@ public class DirectAttack : CardData
     {
         int bonusDamage = Count * 3;
         int totalDamage = baseDamage + bonusDamage;
-        var ec = p.GetComponent<EffectController>();
-        int Strength = Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
-        e.TakeDamage(totalDamage + Strength);
+        e.TakeDamage(Combat.Outgoing(p, totalDamage), p.gameObject);
     }
 
     public override void Upgrade()

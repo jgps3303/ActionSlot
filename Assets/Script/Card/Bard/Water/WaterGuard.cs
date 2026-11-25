@@ -8,7 +8,7 @@ public class WaterGuard : CardData
     {
         cardName = "WaterGuard";
         cardDisplayName = "水花防禦";
-        cardDiscription = "獲得4點格擋，使隨機召喚物行動提前15%";
+        cardDiscription = "獲得4點格擋值，使隨機召喚物行動提前15%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

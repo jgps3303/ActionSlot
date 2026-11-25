@@ -6,7 +6,7 @@ public class DisguiseAndWaiting : CardData
     {
         cardName = "DisguiseAndWaiting";
         cardDisplayName = "偽裝等待";
-        cardDiscription = "獲得6點護甲，抽1張牌";
+        cardDiscription = "獲得6點格擋值，抽取1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

@@ -8,7 +8,7 @@ public class Hiding : CardData
     {
         cardName = "Hiding";
         cardDisplayName = "藏匿";
-        cardDiscription = "獲得3點格擋，下次行動提前5%";
+        cardDiscription = "獲得3點格擋值，下次行動提前5%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;
@@ -28,13 +28,13 @@ public class Hiding : CardData
     {
         base.Upgrade();
         advance = 15f;
-        cardDiscription = "獲得3點格擋，下次行動提前10%";
+        cardDiscription = "獲得3點格擋值，下次行動提前10%";
     }
 
     public override void TempUpgrade()
     {
         base.TempUpgrade();
         advance = 15f;
-        cardDiscription = "獲得3點格擋，下次行動提前10%";
+        cardDiscription = "獲得3點格擋值，下次行動提前10%";
     }
 }

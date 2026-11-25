@@ -6,7 +6,7 @@ public class Breeze : CardData
     {
         cardName = "Breeze";
         cardDisplayName = "吹拂";
-        cardDiscription = "造成8點傷害，獲得8點格擋";
+        cardDiscription = "造成8點傷害，獲得8點格擋值";
 
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;

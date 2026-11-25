@@ -21,10 +21,6 @@ public class BouncingArrow : CardData
         List<EnemyManager> enemies = CardAction.EnemySelector.GetAllEnemies();
         if (enemies == null || enemies.Count == 0) return;
         int enemyCount = enemies.Count;
-        int strengthBonus = 0;
-        var pEc = p.GetComponent<EffectController>();
-        if (pEc != null)
-            strengthBonus = Mathf.RoundToInt(pEc.Total(EffectController.EffectId.Strength));
 
         for (int i = 0; i < enemyCount; i++)
         {
@@ -32,7 +28,7 @@ public class BouncingArrow : CardData
             {
                 if (enemy == null) continue;
 
-                int totalDamage = baseDamage + strengthBonus;
+                int totalDamage = Combat.Outgoing(p, baseDamage);
                 enemy.TakeDamage(totalDamage);
                 if (p.FireEnchant)
                 {

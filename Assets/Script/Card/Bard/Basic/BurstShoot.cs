@@ -6,7 +6,7 @@ public class BurstShoot : CardData
     {
         cardName = "BurstShoot";
         cardDisplayName = "爆裂射擊";
-        cardDiscription = "造成13點傷害，給予目標6點灼傷";
+        cardDiscription = "造成13點傷害，給予目標6層灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

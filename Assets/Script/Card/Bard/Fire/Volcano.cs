@@ -6,7 +6,7 @@ public class Volcano : CardData
     {
         cardName = "Volcano";
         cardDisplayName = "火山噴發";
-        cardDiscription = "[前奏：獲得1臨時行動槽]對所有敵人造成10傷害，觸發全部的灼傷";
+        cardDiscription = "[前奏：獲得1臨時行動槽]對所有敵人造成10點傷害，觸發全部的灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ALL_ENEMY;
         cardType = CardType.ATTACK;
@@ -46,8 +46,8 @@ public class Volcano : CardData
         for (int i = 0; i < enemies.Count; i++)
         {
             var em = enemies[i];
-            if (em == null || em.enemyData == null) continue;
-            em.enemyData.ApplyBurn(em.gameObject);
+            if (em == null || em.IsDead) continue;
+            em.TickBurn();
         }
     }
 

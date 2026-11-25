@@ -6,7 +6,7 @@ public class DoubleShoot : CardData
     {
         cardName = "DoubleShoot";
         cardDisplayName = "雙重射擊";
-        cardDiscription = "造成造成6點傷害2次";
+        cardDiscription = "造成6點傷害2次";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

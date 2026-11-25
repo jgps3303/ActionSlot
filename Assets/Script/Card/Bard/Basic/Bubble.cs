@@ -6,7 +6,7 @@ public class Bubble : CardData
     {
         cardName = "Bubble";
         cardDisplayName = "泡泡";
-        cardDiscription = "造成3點傷害，將這張牌放回抽牌堆頂部";
+        cardDiscription = "造成3點傷害，將這張行動卡放回抽牌堆頂部";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

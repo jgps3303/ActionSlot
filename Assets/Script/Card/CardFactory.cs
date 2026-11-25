@@ -44,7 +44,7 @@ public static class CardFactory
         { "Forging", ()=> new Forging() },
         { "FrozenShoot", ()=> new FrozenShoot() },
         { "GreenMelody", ()=> new GreenMelody() },
-        { "Gurad", ()=> new Gurad() },
+        { "Guard", ()=> new Guard() },
         { "Hiding", ()=> new Hiding() },
         { "Hook", ()=> new Hook() },
         { "Hurricane", ()=> new Hurricane() },

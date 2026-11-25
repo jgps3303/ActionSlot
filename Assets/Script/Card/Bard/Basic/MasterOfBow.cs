@@ -6,8 +6,8 @@ public class MasterOfBow : CardData
     {
         cardName = "MasterOfBow";
         cardDisplayName = "弓術大師";
-        cardDiscription = "回合開始時將1張帶有射擊的行動卡加入手中，其容量為0";
-        UpgradeDiscription = "升級後+[固有]";
+        cardDiscription = "回合開始時將1張帶有射擊的行動卡加入手中，其佔用格數為0";
+        UpgradeDiscription = "[固有]";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.POWER;

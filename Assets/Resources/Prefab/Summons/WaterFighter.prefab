@@ -91,7 +91,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   summonName: 
-  baseSpeed: 0.5
+  baseSpeed: 50
   MaxHp: 20
   owner: {fileID: 0}
   timeLineManager: {fileID: 0}

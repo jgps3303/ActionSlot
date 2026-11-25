@@ -16,71 +16,54 @@ public enum SongType
     WaterSong
 }
 
-public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
+public class PlayerData : Unit
 {
-    public float baseSpeed = 0.2f; 
+    public float baseSpeed = 100f; 
     public int MaxHP = 20;
     public bool performing;
     public int SongDuration;
     public bool FireEnchant;
     public int maxSummons = 3;
-    public Slider Hpbar;
     public DeckManager DM;
     public ActionBarManager actionBarManager;
-    public TimeLineManager timeLineManager;
     public List<SummonData> summons = new List<SummonData>();
-    private EffectController effects;
-    public Health health;
     public RectTransform rectTransform;
+
+    protected override float BaseSpeed => baseSpeed;
 
     void Start()
     {
-        effects = GetComponent<EffectController>();
-        health = GetComponent<Health>();
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
-        if (health != null)
-        {
-            health.Init(MaxHP, Hpbar);
-        }
-        else
-        {
-            if (Hpbar != null)
-            {
-                Hpbar.maxValue = MaxHP;
-                Hpbar.value = MaxHP;
-            }
-        }
-    }
-
-    public float GetSpeed()
-    {
-        float bonus = (effects != null) ? effects.Total(EffectController.EffectId.Speed) : 0f;
-        return baseSpeed + bonus;
+        health.Init(MaxHP, Hpbar);
     }
 
     // 回合開始
-    public void OnTurnStart()
+    public override void OnTurnStart()
     {
         int sp = (effects != null) ? Mathf.RoundToInt(effects.Total(EffectController.EffectId.SongPreparing)) : 0;
         for (int i = 0; i < sp; i++)
-            DM?.AddCardByNameContains("Song");
+            DM?.AddCardByNameSuffix("Song");
         if (sp > 0) effects.AdjustFirstValue(EffectController.EffectId.SongPreparing, -sp);
         int primary = (effects != null) ? Mathf.RoundToInt(effects.Total(EffectController.EffectId.PrimaryColor)) : 0;
         for (int i = 0; i < primary; i++)
             DM?.AddRandomCardToHand();
         int bow = (effects != null) ? Mathf.RoundToInt(effects.Total(EffectController.EffectId.MasterOfBow)) : 0;
         for (int i = 0; i < bow; i++)
-        DM?.AddCardByNameContains("Shot", forcedCost: 0);
+        DM?.AddCardByNameSuffix("Shoot", forcedCost: 0);
         int NextTurnEnergy = Mathf.RoundToInt(effects.Total(EffectController.EffectId.NextTurnSlot));
         actionBarManager.turnExtraSlot += NextTurnEnergy;
         effects.Remove(EffectController.EffectId.NextTurnSlot);
-        ApplyBurnIfAny();
+        int nextStrength = Mathf.RoundToInt(effects.Total(EffectController.EffectId.NextTurnStrength));
+        if (nextStrength != 0)
+            effects.Apply(EffectController.EffectId.Strength, nextStrength, 1); // 臨時力量：本回合結束消失
+        effects.Remove(EffectController.EffectId.NextTurnStrength);
+        base.OnTurnStart(); // 灼傷結算 + 速度倒數
     }
 
-    public void OnTurnEnd()
+    public override void OnTurnEnd()
     {
-        effects?.TickTurn();
+        base.OnTurnEnd(); // 效果回合倒數
         if (performing)
         {
             SongDuration--;
@@ -88,25 +71,6 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
             {
                 performing = false;
             }
-        }
-    }
-
-    private void ApplyBurnIfAny()
-    {
-        if (effects == null || health == null) return;
-        if (!effects.Has(EffectController.EffectId.Burn)) return;
-
-        int burnDamage = Mathf.RoundToInt(effects.Total(EffectController.EffectId.Burn));
-        if (burnDamage > 0)
-            health.TakeDotDamage(burnDamage);
-
-        if (effects.Has(EffectController.EffectId.Ignite))
-        {
-            effects.AdjustFirstValue(EffectController.EffectId.Burn, -1);
-        }
-        else
-        {
-            effects.Remove(EffectController.EffectId.Burn);
         }
     }
 
@@ -118,7 +82,7 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
     {
         DM.extraDraw += amount; 
     }
-    public void TakeDamage(int amount, GameObject attacker = null)
+    public override void TakeDamage(int amount, GameObject attacker = null)
     {
         WaterGuardian guardian = null;
         foreach (var summon in summons)
@@ -128,16 +92,17 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
         }
         if (guardian != null)
         {
-            guardian.TakeDamage(amount);
+            guardian.TakeDamage(amount, attacker);
             return;
         }
 
-        if (health != null) health.TakeDamage(amount, attacker);
+        base.TakeDamage(amount, attacker);
     }
 
-    public void GainGuard(int amount)
+    protected override void OnDeath()
     {
-        if (health != null) health.GainGuard(amount);
+        // 玩家死亡不刪物件，勝負由 TimeLineManager 處理
+        Debug.Log("Player died");
     }
 
     public void Performing(int duration, string deckType, GameObject usedCard, SongType songType)
@@ -167,14 +132,22 @@ public class PlayerData : MonoBehaviour, ISpeedProvider, ITurnHooks
         summons.Remove(summonData);
     }
 
-    public void AdjustTimeLine(float percentage, bool isNextTurn = false)
+    /// <summary>召喚物行動後觸發（SandCastle、PlayingWater）。對象：我方全體＝玩家＋所有召喚物。</summary>
+    public void OnSummonActed(SummonData actor)
     {
-        if (timeLineManager == null) return;
+        int castle = Mathf.RoundToInt(effects.Total(EffectController.EffectId.SandCastle));
+        int water = Mathf.RoundToInt(effects.Total(EffectController.EffectId.PlayingWater));
+        if (castle <= 0 && water <= 0) return;
 
-        int index = timeLineManager.iconOwners.IndexOf(gameObject);
-        if (index != -1)
+        var allies = new List<Unit> { this };
+        foreach (var s in summons)
+            if (s != null && !s.IsDead) allies.Add(s);
+
+        foreach (var u in allies)
         {
-            timeLineManager.AdvanceIcon(timeLineManager.icons[index], percentage, isNextTurn);
+            if (castle > 0) u.GainGuard(3 * castle);
+            if (water > 0) u.effects.Apply(EffectController.EffectId.Strength, water, 1); // 臨時力量
         }
     }
+
 }

@@ -34,12 +34,12 @@ public class WaterSong : CardData
         summon.timeLineManager.CreateSummonIcon(summon);
         
         GameObject prefab1 = Resources.Load<GameObject>("Prefab/Summons/WaterGuardian");
-        if (prefab == null)
+        if (prefab1 == null)
         {
             return;
         }
-        GameObject summonObj1 = GameObject.Instantiate(prefab, p.rectTransform);
-        SummonData summon1 = summonObj.GetComponent<SummonData>();
+        GameObject summonObj1 = GameObject.Instantiate(prefab1, p.rectTransform);
+        SummonData summon1 = summonObj1.GetComponent<SummonData>();
         summon1.owner = p;
         summon1.Initialize(summonObj1);
         p.AddSummon(summon1);

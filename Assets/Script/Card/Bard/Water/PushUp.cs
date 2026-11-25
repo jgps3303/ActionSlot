@@ -6,7 +6,7 @@ public class PushUp : CardData
     {
         cardName = "PushUp";
         cardDisplayName = "推進";
-        cardDiscription = "使全部召喚物行動提前25%";
+        cardDiscription = "使所有召喚物行動提前25%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

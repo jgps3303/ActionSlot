@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 暫代卡面：沒有美術素材時，用「純色底 + 文字」在執行時直接生成卡牌，不需要 prefab。
+/// - 底色＝卡牌類型（攻擊/技能/能力/素材），外框＝稀有度。
+/// - 顯示：佔用格數、卡名、類型、說明；卡牌資料（升級、佔用格數修改）變動時自動更新。
+/// 有美術後可整支拿掉，或改成通用 prefab 的版型。
+/// </summary>
+public class CardView : MonoBehaviour
+{
+    public const float Width = 190f;
+    public const float Height = 260f;
+
+    private CardAction action;
+    private ActionBarManager abm;
+    private Text costText, nameText, typeText, descText;
+    // 已入槽：壓暗 + 順序 + 目標
+    private GameObject slotOverlay;
+    private Text slotOrderText, slotTargetText;
+    private string shownSlot;
+
+    // 上次顯示的內容（有變才重畫）
+    private string shownName, shownDesc;
+    private int shownCost = int.MinValue;
+
+    private static Font _font;
+    /// <summary>系統中文字型（微軟正黑體 → 微軟雅黑 → Arial）。內建字型沒有中文字形。</summary>
+    private static Font UIFont
+    {
+        get
+        {
+            if (_font == null)
+                _font = Font.CreateDynamicFontFromOSFont(
+                    new[] { "Microsoft JhengHei", "Microsoft JhengHei UI", "Microsoft YaHei", "PingFang TC", "Arial" }, 16);
+            return _font;
+        }
+    }
+
+    // ---------- 配色 ----------
+    static Color TypeColor(CardType t) => t switch
+    {
+        CardType.ATTACK => new Color32(150, 45, 45, 255),
+        CardType.SKILL => new Color32(40, 80, 150, 255),
+        CardType.POWER => new Color32(105, 55, 140, 255),
+        _ => new Color32(85, 85, 85, 255),
+    };
+
+    static Color RarityColor(CardRarity r) => r switch
+    {
+        CardRarity.BASIC => new Color32(150, 150, 150, 255),
+        CardRarity.NORMAL => new Color32(235, 235, 235, 255),
+        CardRarity.RARE => new Color32(80, 170, 255, 255),
+        CardRarity.EPIC => new Color32(255, 200, 60, 255),
+        _ => Color.white,
+    };
+
+    static string TypeLabel(CardType t) => t switch
+    {
+        CardType.ATTACK => "攻擊",
+        CardType.SKILL => "技能",
+        CardType.POWER => "能力",
+        _ => "素材",
+    };
+
+    /// <summary>生成一張暫代卡（含 CardAction / CardDisplay / CanvasGroup，行為與 prefab 卡相同）。</summary>
+    public static GameObject Create(CardData data, Transform parent)
+    {
+        var go = new GameObject(data.cardName, typeof(RectTransform));
+        go.layer = parent != null ? parent.gameObject.layer : 5;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.sizeDelta = new Vector2(Width, Height);
+
+        // 外框（稀有度）——唯一接收滑鼠的圖層
+        var frame = go.AddComponent<Image>();
+        frame.color = RarityColor(data.cardRarity);
+        frame.raycastTarget = true;
+
+        go.AddComponent<CanvasGroup>();
+        var display = go.AddComponent<CardDisplay>();
+        display.cardName = data.cardName;
+
+        // 底（類型色）
+        var body = Child("Body", rt, Vector2.zero, Vector2.one, new Vector2(5, 5), new Vector2(-5, -5));
+        body.gameObject.AddComponent<Image>().color = TypeColor(data.cardType);
+        body.GetComponent<Image>().raycastTarget = false;
+
+        // 佔用格數（左上）
+        var costBg = Child("CostBg", rt, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, Vector2.zero);
+        costBg.sizeDelta = new Vector2(40, 40);
+        costBg.anchoredPosition = new Vector2(24, -24);
+        var costImg = costBg.gameObject.AddComponent<Image>();
+        costImg.color = new Color32(20, 20, 20, 230);
+        costImg.raycastTarget = false;
+
+        var view = go.AddComponent<CardView>();
+        view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(48, -46), new Vector2(-8, -6), 20, FontStyle.Bold, TextAnchor.MiddleLeft);
+        view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -72), new Vector2(-12, -48), 14, FontStyle.Normal, TextAnchor.MiddleLeft);
+        view.typeText.color = new Color(1, 1, 1, 0.7f);
+        view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -78), 16, FontStyle.Normal, TextAnchor.UpperLeft);
+        view.descText.resizeTextForBestFit = true;
+        view.descText.resizeTextMinSize = 10;
+        view.descText.resizeTextMaxSize = 16;
+        view.typeText.text = TypeLabel(data.cardType);
+
+        // CardAction 最後加（它的 Start 需要 CanvasGroup）
+        var cardAction = go.AddComponent<CardAction>();
+        cardAction.SetCardData(data);
+        view.action = cardAction;
+        // 入槽後的壓暗遮罩（順序／前奏・終曲／目標）
+        var overlay = Child("SlotOverlay", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var ovImg = overlay.gameObject.AddComponent<Image>();
+        ovImg.color = new Color(0, 0, 0, 0.6f);
+        ovImg.raycastTarget = false;
+        view.slotOrderText = Label("Order", overlay, new Vector2(0, 0.35f), new Vector2(1, 0.85f), Vector2.zero, Vector2.zero, 44, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.slotOrderText.supportRichText = true;
+        view.slotTargetText = Label("Target", overlay, new Vector2(0, 0.1f), new Vector2(1, 0.35f), new Vector2(8, 0), new Vector2(-8, 0), 18, FontStyle.Bold, TextAnchor.MiddleCenter);
+        view.slotTargetText.color = new Color32(255, 220, 90, 255);
+        view.slotOverlay = overlay.gameObject;
+        view.slotOverlay.SetActive(false);
+
+        view.Refresh(force: true);
+        return go;
+    }
+
+    void LateUpdate()
+    {
+        Refresh(false);
+        RefreshSlotState();
+    }
+
+    /// <summary>已放入行動槽的卡：壓暗，顯示第幾張（前奏/終曲）與目標。</summary>
+    void RefreshSlotState()
+    {
+        if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
+        int idx = abm != null && action != null ? abm.ActionSlot.IndexOf(action) : -1;
+        string order = "", target = "";
+        if (idx >= 0)
+        {
+            int count = abm.ActionSlot.Count;
+            string tag = idx == 0 ? "前奏" : (idx == count - 1 ? "終曲" : "");
+            order = (idx + 1).ToString() + (tag != "" ? "\n<size=20>" + tag + "</size>" : "");
+            target = TargetLabel(abm, action);
+        }
+        string state = idx + order + target;
+        if (state == shownSlot) return;
+        shownSlot = state;
+        slotOverlay.SetActive(idx >= 0);
+        slotOrderText.text = order;
+        slotTargetText.text = target;
+    }
+
+    /// <summary>這張卡的目標文字：敵人依畫面左到右編號「敵人1、敵人2…」。</summary>
+    static string TargetLabel(ActionBarManager abm, CardAction a)
+    {
+        var data = a.cardData;
+        switch (data.cardTarget)
+        {
+            case CardTarget.ALL_ENEMY: return "→ 所有敵人";
+            case CardTarget.ENEMY:
+                var e = abm.GetEnemyTarget(a);
+                return e == null ? "" : "→ " + EnemyLabel(e);
+            case CardTarget.ALLY:
+                var s = abm.GetSummonTarget(a);
+                if (s == null) return "";
+                return "→ " + (string.IsNullOrEmpty(s.summonName) ? s.gameObject.name.Replace("(Clone)", "").Trim() : s.summonName);
+            default: return "";
+        }
+    }
+
+    public static string EnemyLabel(EnemyManager e)
+    {
+        var all = new List<EnemyManager>(FindObjectsByType<EnemyManager>(FindObjectsSortMode.None));
+        all.RemoveAll(x => x == null || x.IsDead);
+        all.Sort((x, y) => x.transform.position.x.CompareTo(y.transform.position.x));
+        int i = all.IndexOf(e);
+        return i >= 0 ? "敵人" + (i + 1) : e.gameObject.name;
+    }
+
+    // ---------- 指定目標的提示 ----------
+    private static GameObject hintObj;
+    private static readonly List<GameObject> markers = new List<GameObject>();
+
+    /// <summary>開始選目標：畫面上方提示文字，可選目標加上閃爍黃框。</summary>
+    public static void ShowTargeting(Transform anyUnderCanvas, IEnumerable<Component> targets)
+    {
+        HideTargeting();
+        var canvas = anyUnderCanvas != null ? anyUnderCanvas.GetComponentInParent<Canvas>() : null;
+        if (canvas != null)
+        {
+            var root = (RectTransform)canvas.rootCanvas.transform;
+            var hint = Child("TargetingHint", root, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
+            hint.sizeDelta = new Vector2(520, 50);
+            hint.anchoredPosition = new Vector2(0, -40);
+            var bg = hint.gameObject.AddComponent<Image>();
+            bg.color = new Color(0, 0, 0, 0.7f);
+            bg.raycastTarget = false;
+            var t = Label("Text", hint, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 24, FontStyle.Bold, TextAnchor.MiddleCenter);
+            t.text = "選擇目標　（右鍵／Esc 取消）";
+            hintObj = hint.gameObject;
+        }
+        foreach (var target in targets)
+        {
+            if (target == null || !(target.transform is RectTransform trt)) continue;
+            var m = Child("TargetMarker", trt, Vector2.zero, Vector2.one, new Vector2(-6, -6), new Vector2(6, 6));
+            var img = m.gameObject.AddComponent<Image>();
+            img.color = new Color(1f, 0.85f, 0.2f, 0.45f);
+            img.raycastTarget = false;                       // 不能擋住點擊敵人本體
+            img.DOFade(0.1f, 0.45f).SetLoops(-1, LoopType.Yoyo);
+            markers.Add(m.gameObject);
+        }
+    }
+
+    public static void HideTargeting()
+    {
+        if (hintObj != null) Destroy(hintObj);
+        hintObj = null;
+        foreach (var m in markers)
+        {
+            if (m == null) continue;
+            var img = m.GetComponent<Image>();
+            if (img != null) img.DOKill();
+            Destroy(m);
+        }
+        markers.Clear();
+    }
+
+    /// <summary>卡牌資料有變（升級、佔用格數修改、減費效果）才更新文字。</summary>
+    public void Refresh(bool force)
+    {
+        var data = action != null ? action.cardData : null;
+        if (data == null) return;
+        if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
+        int cost = abm != null ? abm.GetCardCost(data) : data.cost;
+
+        if (!force && cost == shownCost && data.cardDisplayName == shownName && data.cardDiscription == shownDesc) return;
+        shownCost = cost; shownName = data.cardDisplayName; shownDesc = data.cardDiscription;
+
+        costText.text = cost.ToString();
+        costText.color = cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;   // 被減費顯示綠色
+        nameText.text = data.cardDisplayName;
+        descText.text = data.cardDiscription;
+    }
+
+    // ---------- 小工具 ----------
+    static RectTransform Child(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        rt.anchorMin = anchorMin; rt.anchorMax = anchorMax;
+        rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
+        return rt;
+    }
+
+    static Text Label(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
+                      int size, FontStyle style, TextAnchor align)
+    {
+        var rt = Child(name, parent, anchorMin, anchorMax, offsetMin, offsetMax);
+        var t = rt.gameObject.AddComponent<Text>();
+        t.font = UIFont;
+        t.fontSize = size;
+        t.fontStyle = style;
+        t.alignment = align;
+        t.color = Color.white;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+        t.raycastTarget = false;
+        return t;
+    }
+}

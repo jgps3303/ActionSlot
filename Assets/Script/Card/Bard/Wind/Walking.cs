@@ -6,7 +6,7 @@ public class Walking : CardData
     {
         cardName = "Walking";
         cardDisplayName = "林中漫步";
-        cardDiscription = "獲得3點格擋，下回合額外抽取1張行動卡";
+        cardDiscription = "獲得3點格擋值，下回合額外抽取1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

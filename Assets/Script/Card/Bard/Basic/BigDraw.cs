@@ -6,7 +6,7 @@ public class BigDraw : CardData
     {
         cardName = "BigDraw";
         cardDisplayName = "豪邁";
-        cardDiscription = "下回合額外抽取3張行動卡，並捨去2張行動卡";
+        cardDiscription = "下回合額外抽取3張行動卡，並捨棄2張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

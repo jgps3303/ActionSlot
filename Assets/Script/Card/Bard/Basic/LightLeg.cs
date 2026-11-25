@@ -6,7 +6,7 @@ public class LightLeg : CardData
     {
         cardName = "LightLeg";
         cardDisplayName = "輕盈步伐";
-        cardDiscription = "速度增加0.5";
+        cardDiscription = "[固有]速度增加50";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.POWER;
@@ -18,7 +18,7 @@ public class LightLeg : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        AddEffect(p, EffectController.EffectId.Speed, 0.5f, -1, BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Speed, 50, -1, BuffStackType.StackValue);
     }
 
     public override void Upgrade()

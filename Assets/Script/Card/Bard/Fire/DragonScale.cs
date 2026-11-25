@@ -6,7 +6,7 @@ public class DragonScale : CardData
     {
         cardName = "DragonScale";
         cardDisplayName = "龍鱗";
-        cardDiscription = "獲得12點格擋";
+        cardDiscription = "獲得12點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

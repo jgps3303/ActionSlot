@@ -6,7 +6,7 @@ public class Cyclone : CardData
     {
         cardName = "Cyclone";
         cardDisplayName = "氣旋";
-        cardDiscription = "[前奏：獲得1點能量][終曲：此牌傷害+2]對所有敵人造成3點傷害4次";
+        cardDiscription = "[前奏：獲得1臨時行動槽][終曲：此行動卡傷害+2]對所有敵人造成3點傷害4次";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ALL_ENEMY;
         cardType = CardType.ATTACK;

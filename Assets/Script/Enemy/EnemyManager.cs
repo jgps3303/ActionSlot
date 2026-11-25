@@ -1,98 +1,50 @@
 using UnityEngine;
+using UnityEngine.UI;
 
-public class EnemyManager : MonoBehaviour, ITurnHooks
+public class EnemyManager : Unit
 {
     public EnemyData enemyData;
     public BaseEnemyAI enemyAI;
-    public TimeLineManager timeLineManager;
 
-    void Awake()
+    public int CurrentHP => health != null ? health.HP : 0;
+    public int Guard => health != null ? health.Guard : 0;
+
+    protected override float BaseSpeed => enemyData != null ? enemyData.baseSpeed : 0f;
+
+    protected override void Awake()
     {
+        base.Awake();
         enemyAI = GetComponent<BaseEnemyAI>();
+        health.Init(enemyData != null ? enemyData.MaxHp : 1);
     }
 
     void Start()
     {
-        if (enemyData != null)
-        {
-            enemyData = Instantiate(enemyData);
-            enemyData.Initialize(gameObject);
-            enemyData.timeLineManager = timeLineManager;
-
-            var sp = GetComponent<SpeedStat>();
-            if (sp != null) sp.baseSpeed = enemyData.baseSpeed;
-        }
+        CreateHpBar();
+        health.Init(enemyData != null ? enemyData.MaxHp : 1, Hpbar);
+        UpdateHpBarPosition(transform);
     }
 
-    void Update()
+    private void CreateHpBar()
     {
-        if (enemyData != null && enemyData.CurrentHP <= 0)
-        {
-            RemoveFromTimeLine();
-            Destroy(enemyData.Hpbar.gameObject);
-            Destroy(gameObject);
-        }
-    }
-
-    private void RemoveFromTimeLine()
-    {
-        TimeLineManager timeLine = FindAnyObjectByType<TimeLineManager>();
-        if (timeLine != null)
-        {
-            timeLine.RemoveIcon(gameObject);
-        }
+        if (Hpbar != null) return;
+        GameObject prefab = Resources.Load<GameObject>("Prefab/Battle/HpBar_Enemy");
+        Canvas canvas = FindAnyObjectByType<Canvas>();
+        if (prefab == null || canvas == null) return;
+        GameObject bar = Instantiate(prefab, canvas.transform);
+        Hpbar = bar.GetComponentInChildren<Slider>();
     }
 
     public void DealDamageToPlayer(int amount)
     {
-        PlayerData player = GameObject.FindWithTag("Player")?.GetComponent<PlayerData>();
-        int finalDamage = amount;
-        var ec = GetComponent<EffectController>();
-        if (ec.Has(EffectController.EffectId.Strength))
-        {
-            finalDamage += Mathf.RoundToInt(ec.Total(EffectController.EffectId.Strength));
-        }
-        if(ec.Has(EffectController.EffectId.Weak))
-        {
-            finalDamage = Mathf.RoundToInt(finalDamage * 0.75f);
-        }
+        PlayerData player = FindAnyObjectByType<PlayerData>();
         if (player != null)
-        {
-            player.TakeDamage(finalDamage,gameObject);
-        }
+            player.TakeDamage(Combat.Outgoing(this, amount), gameObject);
     }
 
-    public void EndTurn()
+    protected override void OnDeath()
     {
-        if (enemyData != null)
-        {
-            enemyData?.TickEffects(gameObject);
-        }
-    }
-    public void TakeDamage(int amount)
-    {
-        if (enemyData != null)
-            enemyData.TakeDamage(gameObject, amount);
-    }
-
-    public void GainGuard(int amount)
-    {
-        if (enemyData != null)
-            enemyData.GainGuard(gameObject, amount);
-    }
-    public void AdjustTimeLine(float percentage, bool isNextTurn = false)
-    {
-        if (enemyData != null)
-            enemyData.AdjustTimeLine(gameObject, percentage, isNextTurn);
-    }
-
-    public void OnTurnStart()
-    {
-        enemyData?.ApplyBurn(gameObject);
-    }
-
-    public void OnTurnEnd()
-    {
-        enemyData?.TickEffects(gameObject);
+        base.OnDeath();
+        Destroy(gameObject);
     }
 }

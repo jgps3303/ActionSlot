@@ -6,7 +6,7 @@ public class Sparkle : CardData
     {
         cardName = "Sparkle";
         cardDisplayName = "火花";
-        cardDiscription = "[消耗][前奏：下回合將本行動卡的複製放入手中]造成5點傷害，給予目標1點灼傷";
+        cardDiscription = "[消耗][前奏：下回合將此行動卡的複製放入手中]造成5點傷害，給予目標1層灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

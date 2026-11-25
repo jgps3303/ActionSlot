@@ -9,7 +9,7 @@ public class SummonWaterGuardian : CardData
     {
         cardName = "SummonWaterGuardian";
         cardDisplayName = "碧水守衛";
-        cardDiscription = "召喚碧水守衛，若場上已存在碧水守衛則使全部召喚物獲得6格擋";
+        cardDiscription = "召喚碧水守衛，若場上已存在碧水守衛則使所有召喚物獲得6點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.SKILL;

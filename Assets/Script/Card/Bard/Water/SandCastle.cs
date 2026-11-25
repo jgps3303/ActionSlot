@@ -5,8 +5,8 @@ public class SandCastle : CardData
     public SandCastle()
     {
         cardName = "SandCastle";
-        cardDisplayName = "沙堡+";
-        cardDiscription = "召喚物行動後使我方全部單位獲得3點格擋";
+        cardDisplayName = "沙堡";
+        cardDiscription = "召喚物行動後使我方全體獲得3點格擋值";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.POWER;

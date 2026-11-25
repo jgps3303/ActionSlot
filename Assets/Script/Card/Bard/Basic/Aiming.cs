@@ -17,28 +17,11 @@ public class Aiming : CardData
 
     public override void Use(PlayerData p, EnemyManager e)
     {
+        // 前奏（升級後）：獲得1臨時力量
+        if (isPrelude && (upgraded || tempUpgraded))
+            AddEffect(p, EffectController.EffectId.Strength, 1, 1);
         base.Use(p, e);
         AddEffect(e, EffectController.EffectId.Fragile, 2, 2, BuffStackType.ExtendDuration);
     }
 
-    public override void InitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (upgraded || tempUpgraded)
-        {
-            AddEffect(p, EffectController.EffectId.Strength, 1, -1, BuffStackType.StackValue);
-            hasAppliedInitialEffect = true;
-        }
-    }
-
-    public override void ResetInitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (upgraded || tempUpgraded)
-        {
-            if (hasAppliedInitialEffect)
-            {
-                AddEffect(p, EffectController.EffectId.Strength, -1, -1, BuffStackType.StackValue);
-                hasAppliedInitialEffect = false;
-            }
-        }
-    }
 }

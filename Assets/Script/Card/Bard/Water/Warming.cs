@@ -8,7 +8,7 @@ public class Warming : CardData
     {
         cardName = "Warming";
         cardDisplayName = "警戒";
-        cardDiscription = "所有召喚物獲得10點格擋，下回合額外抽取1張行動卡";
+        cardDiscription = "所有召喚物獲得10點格擋值，下回合額外抽取1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ALL_ALLY;
         cardType = CardType.SKILL;

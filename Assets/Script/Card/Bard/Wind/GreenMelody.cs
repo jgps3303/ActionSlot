@@ -6,7 +6,7 @@ public class GreenMelody : CardData
     {
         cardName = "GreenMelody";
         cardDisplayName = "綠色旋律";
-        cardDiscription = "增加1速度，每回合額外抽取1張行動卡";
+        cardDiscription = "增加100速度，每回合額外抽取1張行動卡";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.SELF;
         cardType = CardType.POWER;
@@ -18,7 +18,7 @@ public class GreenMelody : CardData
     {
         base.Use(p, e);
 
-        AddEffect(p, EffectController.EffectId.Speed, 1f, -1, BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Speed, 100, -1, BuffStackType.StackValue);
         AddEffect(p, EffectController.EffectId.PrimaryColor, 1f, -1, BuffStackType.StackValue);
     }
 

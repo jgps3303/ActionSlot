@@ -8,7 +8,7 @@ public class Hook : CardData
     {
         cardName = "Hook";
         cardDisplayName = "鉤索";
-        cardDiscription = "造成3傷害，推遲目標15%行動";
+        cardDiscription = "造成3點傷害，推遲目標行動15%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;

@@ -19,7 +19,7 @@ public class FireSong : CardData
         base.Use(p, e);
         GameObject cardObject = p.DM.currentDeck.hand.Find(card => card.GetComponent<CardDisplay>().cardName == cardName);
         p.Performing(4, "FireSong", cardObject, SongType.FireSong);
-        AddEffect(p, EffectController.EffectId.Strength, 3, -1,BuffStackType.StackValue);
-        AddEffect(p, EffectController.EffectId.Speed, -0.1f, 4,BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Strength, 3, 4); // 與演奏同為4回合
+        AddEffect(p, EffectController.EffectId.Speed, -10, 4,BuffStackType.StackValue);
     }
 }

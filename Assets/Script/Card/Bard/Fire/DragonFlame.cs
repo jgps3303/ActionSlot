@@ -6,7 +6,7 @@ public class DragonFlame : CardData
     {
         cardName = "DragonFlame";
         cardDisplayName = "龍焰";
-        cardDiscription = "造成8點傷害，觸發最多5點灼傷";
+        cardDiscription = "造成8點傷害，觸發最多5層灼傷";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ENEMY;
         cardType = CardType.ATTACK;
