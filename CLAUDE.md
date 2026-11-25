@@ -65,20 +65,17 @@
 - 召喚物上限 `maxSummons`（初始 3，可被卡牌提高，如 WaterMelody），滿了殺最舊的；
   WaterGuardian 存在時代替玩家承傷（`PlayerData.TakeDamage`）。
 
-## 新增一張卡牌的 checklist（照順序做，做完逐條回報）
+## 新增一張卡牌的 checklist（2026-11-25 起：表格為準）
 
-1. 在 `Assets/Script/Card/Bard/<Basic|Fire|Water|Wind>/<CardName>.cs` 建類別，
-   繼承 `CardData`，建構子內設定：`cardName`（必須==類別名）、`cardDisplayName`（中文名）、
-   `cardDiscription`、`cardClass/cardTarget/cardType/cardRarity`、`cost`、數值欄位。
-   參考範本：`Assets/Script/Card/Bard/Basic/BasicShoot.cs`；
-   Editor 內也有模板（`Assets/Editor/CardDataTemplate.cs.txt`）。
-2. 覆寫 `Upgrade()` 與 `TempUpgrade()`（兩者通常做同樣的數值強化）。
-   有目標選擇的效果寫在 `Use()`/`ApplyEffects()`；入槽當下的預覽效果寫
-   `InitialEffect()` 並在 `ResetInitialEffect()` 還原。
-3. 在 `Assets/Script/Card/CardFactory.cs` 的字典註冊 `{ "<CardName>", ()=> new <CardName>() }`。
-4. 不需要建 prefab（手牌一律暫代卡面）；要測試就把卡名加進 DeckManager 的 `deckByName`。
-5. 驗收：grep 確認三處字串一致；若卡牌影響共用系統（EffectController 新 EffectId、
-   PlayerData 鉤子），grep 所有讀該 EffectId 的位置確認結算有人做。
+1. `Assets/Resources/Data/Cards.csv` 加一列（欄位見 `tools/README.md`；advance 填正數、up_cost_to 是設定值）。
+2. `Assets/Resources/Data/Text.csv` 加 `card.<id>.name` / `.desc`（/ `.upgrade`）；說明用佔位符
+   `{damage}{hits}{guard}{draw}{magic}{magic2}{advance}{advance2}{duration}{cost}`，遵守下方術語表。
+3. 在 `Assets/Script/Card/Bard/<Basic|Fire|Water|Wind>/<Id>.cs` 建類別（繼承 CardData，建構子只設
+   `cardName` 與 `cardClass`），**只寫特殊行為**；數字一律讀 `baseMagicNumber` 等欄位，不要寫死。
+   純傷害/格擋/抽牌的卡用基底 `Use()` 即可。升級數值寫在表格 up_* 欄，不用覆寫 `Upgrade()`。
+4. `Assets/Script/Card/CardFactory.cs` 註冊 `{ "<Id>", ()=> new <Id>() }`。
+5. 驗收：`python tools/validate_tables.py` 0 錯誤（會檢查 id↔Factory、佔位符、程式用到的欄位不可空白、術語）
+   ＋ `dotnet build` 0 error。測試時把卡名加進 DeckManager 的 `deckByName`。
 
 ## 已知風險區（改這些要加倍小心）
 

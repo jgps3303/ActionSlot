@@ -1,4 +1,4 @@
-# 重構計畫：卡牌資料驅動化（2026-11-25 更新，狀態：待使用者確認決策點後開工）
+# 重構計畫：卡牌資料驅動化（2026-11-25 更新，狀態：P1、P2 完成，待 Unity 實測；下一步 P3）
 
 > 目標：卡牌的**數值與文本放在表格**，C# 類別只寫「特殊行為」；文本走 key，日後可多語言；
 > 調平衡只改表、不改程式。美術到位後再接「通用 prefab + 依卡名載入卡圖」。
@@ -15,7 +15,7 @@
 ### P0：存檔點
 - 使用者實測目前改動 → 分批 commit。**重構前必做**，出事才有地方回溯。
 
-### P1：建表（AI 可全做）
+### P1：建表 ✅（commit 441ee5d）
 - `Assets/Resources/Data/Cards.csv`：一張卡一列
   `id, element, type, target, rarity, cost, damage, guard, draw, magic, hits, tags, action, special,`
   `up_cost, up_damage, up_guard, up_draw, up_magic, up_hits, up_tags`
@@ -26,7 +26,7 @@
 - `tools/validate_tables.py`：卡名 ↔ CardFactory、佔位符 ↔ 欄位、術語表檢查（抓「費用」「護盾」「點灼傷」…）
 - CSV 存 UTF-8 BOM（Excel 直接開中文不亂碼）
 
-### P2：執行期讀表（AI 做，使用者實測）
+### P2：執行期讀表 ✅（2a50b7a、5236da9；待使用者 Unity 實測）
 - `CardDatabase`（C#）啟動時讀 CSV；`CardFactory.CreateCard` = `new 類別()` → 套用表格列
 - `CardData.Upgrade()` 預設套用 `up_*` 欄位 → 大部分卡的 `Upgrade/TempUpgrade` 覆寫可刪
 - 103 個建構子移除寫死的數值/文本（腳本批次處理），**逐張搬移時順便審查 `Use()` 邏輯**（取代另做的卡牌審查）
