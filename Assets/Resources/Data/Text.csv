@@ -1,4 +1,18 @@
 ﻿key,zh-TW,en
+tile.start.name,起點,Start
+tile.monster.name,怪物,Monster
+tile.elite.name,菁英,Elite
+tile.treasure.name,寶箱,Treasure
+tile.event.name,事件,Event
+tile.shop.name,商店,Shop
+tile.rest.name,休息,Rest
+tile.start.desc,經過時，未錨定的格子會重新排列,Passing it reshuffles all unanchored tiles
+tile.monster.desc,一般戰鬥,A normal battle
+tile.elite.desc,強敵戰鬥,A tough battle
+tile.treasure.desc,獲得寶物,Find treasure
+tile.event.desc,發生事件,Something happens
+tile.shop.desc,購買卡牌與道具,Buy cards and items
+tile.rest.desc,回復生命,Recover HP
 ui.player,玩家,Player
 ui.delayZone,推遲,Delayed
 ui.acting,行動中,Acting

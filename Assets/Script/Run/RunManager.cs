@@ -56,6 +56,7 @@ public class RunManager : MonoBehaviour
         else if (State.pendingTier == "boss")
         {
             State.act++;
+            State.StartAct();   // 新大關：新棋盤、擲骰次數補滿
             State.lastMessage = Loc.Format("run.actClear", "擊敗頭目！進入第 {n} 大關", ("n", State.act));
         }
         else

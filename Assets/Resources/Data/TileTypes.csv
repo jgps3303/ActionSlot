@@ -1,0 +1,8 @@
+﻿id,color,reshuffle,min_gap,start_buffer
+start,#E8E8E8,0,0,0
+monster,#A84444,1,0,0
+elite,#E0A030,1,4,3
+treasure,#3FA7D6,1,3,2
+event,#8E6CC0,1,2,1
+shop,#4CAF50,1,6,4
+rest,#26A69A,1,5,3

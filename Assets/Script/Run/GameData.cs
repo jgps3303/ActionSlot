@@ -29,6 +29,18 @@ public static class GameData
     }
 
     static Dictionary<string, EnemyRow> enemies;
+    static Dictionary<string, TileTypeRow> tileTypes;
+    static List<BoardTemplateRow> templates;
+
+    public static IDictionary<string, TileTypeRow> TileTypes { get { Load(); return tileTypes; } }
+    public static TileTypeRow TileType(string id) { Load(); return tileTypes.TryGetValue(id, out var t) ? t : null; }
+
+    /// <summary>該大關的棋盤模板；沒有就用最接近的較低大關。</summary>
+    public static BoardTemplateRow Template(int act)
+    {
+        Load();
+        return templates.Where(t => t.act <= act).OrderByDescending(t => t.act).FirstOrDefault() ?? templates.FirstOrDefault();
+    }
     static List<EncounterRow> encounters;
     static List<(string deck, string card, int count)> decks;
 
@@ -59,6 +71,8 @@ public static class GameData
     {
         if (enemies != null) return;
         enemies = new Dictionary<string, EnemyRow>();
+        tileTypes = new Dictionary<string, TileTypeRow>();
+        templates = new List<BoardTemplateRow>();
         encounters = new List<EncounterRow>();
         decks = new List<(string, string, int)>();
 
@@ -79,6 +93,23 @@ public static class GameData
                 id = r["id"], tier = r["tier"].ToLowerInvariant(), act = Int(r["act"], 1), weight = Float(r["weight"], 1),
                 enemies = r["enemies"].Split('|').Select(x => x.Trim()).Where(x => x != "").ToList(),
             });
+        foreach (var r in Rows("TileTypes"))
+            tileTypes[r["id"]] = new TileTypeRow
+            {
+                id = r["id"], color = r["color"], reshuffle = Int(r["reshuffle"], 1) != 0,
+                minGap = Int(r["min_gap"], 0), startBuffer = Int(r["start_buffer"], 0),
+            };
+        foreach (var r in Rows("BoardTemplates"))
+        {
+            var t = new BoardTemplateRow
+            {
+                id = r["id"], act = Int(r["act"], 1), size = Int(r["size"], 24), rolls = Int(r["rolls"], 12),
+                filler = string.IsNullOrEmpty(r["filler"]) ? "monster" : r["filler"],
+            };
+            // 欄名是格子種類 id 的欄位＝該種格子的數量
+            foreach (var kv in r) if (tileTypes.ContainsKey(kv.Key)) t.counts[kv.Key] = Int(kv.Value, 0);
+            templates.Add(t);
+        }
         foreach (var r in Rows("Decks"))
             decks.Add((r["deck"], r["card"], Int(r["count"], 1)));
     }

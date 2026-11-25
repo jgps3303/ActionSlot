@@ -195,6 +195,24 @@ def main():
     for r in read_csv('Decks.csv'):
         if r['card'] not in by_id: err(f'Decks.csv：{r["deck"]} 的卡「{r["card"]}」不存在')
 
+    # --- 棋盤：TileTypes / BoardTemplates ---
+    ttypes = {r['id']: r for r in read_csv('TileTypes.csv')}
+    if 'start' not in ttypes: err('TileTypes.csv：缺少 start（起點）')
+    for tid, r in ttypes.items():
+        if r['color'] and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']): err(f'TileTypes.csv：{tid} 顏色格式錯誤')
+        for col in ('reshuffle', 'min_gap', 'start_buffer'):
+            if not re.fullmatch(r'\d+', r[col] or '0'): err(f'TileTypes.csv：{tid} 的 {col}「{r[col]}」應為非負整數')
+        if f'tile.{tid}.name' not in tmap: warn(f'Text.csv：缺少格子名稱 tile.{tid}.name')
+    btmpl = read_csv('BoardTemplates.csv')
+    for r in btmpl:
+        size = int(r['size'])
+        if r['filler'] and r['filler'] not in ttypes: err(f'BoardTemplates.csv：{r["id"]} 的 filler「{r["filler"]}」不在 TileTypes')
+        extra = [c for c in r if c not in ('id', 'act', 'size', 'rolls', 'filler') and c not in ttypes]
+        if extra: err(f'BoardTemplates.csv：欄位 {extra} 不是格子種類（TileTypes.csv 的 id）')
+        total = sum(int(r[c] or 0) for c in r if c in ttypes and c not in ('start', r['filler']))
+        if total > size - 1: err(f'BoardTemplates.csv：{r["id"]} 指定格子共 {total} 個，超過 {size - 1} 格')
+    if btmpl and not any(r['act'] == '1' for r in btmpl): warn('BoardTemplates.csv：沒有第 1 大關的模板')
+
     # --- 其他語言：有翻譯時佔位符必須和 zh-TW 一致；統計完成度 ---
     langs = [c for c in (texts[0].keys() if texts else []) if c not in ('key', 'zh-TW')]
     coverage = {}

@@ -32,6 +32,33 @@ public class RunState
     public List<DiceManager.DiceFace> dice = new List<DiceManager.DiceFace>();
     public List<string> relics = new List<string>();
 
+    // 棋盤（M2）
+    public string boardTemplate;
+    public List<TileState> board = new List<TileState>();
+    public int lap;
+
+    /// <summary>開始一個大關：依模板生成棋盤、回到起點、補滿擲骰次數。</summary>
+    public void StartAct()
+    {
+        var t = GameData.Template(act);
+        if (t == null) { UnityEngine.Debug.LogError("[RunState] BoardTemplates.csv 沒有任何模板"); return; }
+        var warnings = new List<string>();
+        board = BoardGenerator.Generate(t, GameData.TileTypes, NextRng(), warnings);
+        foreach (var w in warnings) UnityEngine.Debug.LogWarning("[Board] " + w);
+        boardTemplate = t.id;
+        boardPos = 0;
+        rollsLeft = t.rolls;
+        lap = 0;
+    }
+
+    /// <summary>經過起點：未錨定的格子重排。</summary>
+    public void ReshuffleBoard()
+    {
+        var warnings = new List<string>();
+        BoardGenerator.Reshuffle(board, GameData.TileTypes, NextRng(), warnings);
+        foreach (var w in warnings) UnityEngine.Debug.LogWarning("[Board] " + w);
+    }
+
     // 進行中的戰鬥
     public string pendingEncounter;
     public string pendingTier;
@@ -48,6 +75,7 @@ public class RunState
             for (int i = 0; i < count; i++) s.deck.Add(new CardSave { id = card });
         foreach (DiceManager.FaceName f in Enum.GetValues(typeof(DiceManager.FaceName)))
             s.dice.Add(new DiceManager.DiceFace { faceName = f, point = 1 });
+        s.StartAct();
         return s;
     }
 

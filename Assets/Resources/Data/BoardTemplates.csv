@@ -1,0 +1,4 @@
+﻿id,act,size,rolls,filler,elite,treasure,event,shop,rest
+act1,1,24,12,monster,2,2,5,1,2
+act2,2,28,14,monster,3,2,6,1,2
+act3,3,32,16,monster,4,2,7,2,2
