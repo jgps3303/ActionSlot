@@ -172,6 +172,7 @@ public class MapScreen : MonoBehaviour
         var r = S.pendingRoll;
         int n = r.Count;
         if (!optionRow.TryGetComponent<Image>(out var bg)) bg = optionRow.gameObject.AddComponent<Image>();
+        bg.enabled = true;
         bg.color = new Color32(10, 15, 25, 200);
 
         diceHint = Label(Rect(optionRow, "Hint", new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(860, 40)), 24, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -188,7 +189,9 @@ public class MapScreen : MonoBehaviour
             var d = MapDice3D.Create(diceRoot, k, S.dice, 0.95f);
             d.transform.localPosition = new Vector3(x0 + k * gap, 0, 0);
             int face = S.pendingRollFaces[k];
-            if (animate) d.Throw(new Vector3(x0 + k * gap * 0.3f, -cam.orthographicSize * 0.9f, 0), face, k * 0.12f, null);
+            // 在整張棋盤上亂滾，最後停在中間、擲到的面擺正朝向鏡頭
+            var area = new Vector2(board.WorldBounds().extents.x * 0.9f, board.WorldBounds().extents.y * 0.9f);
+            if (animate) d.Throw(area, face, 1.1f + k * 0.15f, null);
             else d.Settle(face);
             dice3d.Add(d);
         }
@@ -253,7 +256,8 @@ public class MapScreen : MonoBehaviour
     void ClearOptions()
     {
         for (int i = optionRow.childCount - 1; i >= 0; i--) Destroy(optionRow.GetChild(i).gameObject);
-        if (optionRow.TryGetComponent<Image>(out var bg)) bg.color = new Color(0, 0, 0, 0);
+        // 只設透明的話仍會攔截點擊（蓋在「擲骰」按鈕上）→ 直接停用
+        if (optionRow.TryGetComponent<Image>(out var bg)) bg.enabled = false;
         foreach (var d in dice3d) if (d != null) d.transform.DOKill();
         dice3d.Clear();
         if (diceRoot != null) Destroy(diceRoot.gameObject);

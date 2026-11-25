@@ -43,28 +43,54 @@ public class MapDice3D : MonoBehaviour
     public void SetTint(Color c) { tint = c; }
 
     /// <summary>朝向：讓第 face 面朝鏡頭，再微傾露出頂面與側面。</summary>
-    public static Quaternion FaceRotation(int face, float spin) =>
-        Quaternion.Euler(-20f, 25f, 0f) * Quaternion.AngleAxis(spin, Vector3.forward) * Quaternion.FromToRotation(Normals[face], Vector3.back);
+    /// <summary>
+    /// 讓第 face 面「擺正」朝向鏡頭：面的法線 → -Z（朝鏡頭），面的上方 → 畫面上方（點陣不會歪）。
+    /// </summary>
+    public static Quaternion FaceRotation(int face)
+    {
+        Vector3 n = Normals[face];
+        Vector3 up = FaceUp(n);
+        // 世界朝向（前＝-Z 指向鏡頭、上＝+Y） × 面的本地朝向的反轉
+        return Quaternion.LookRotation(Vector3.back, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(n, up));
+    }
 
-    /// <summary>拋擲動畫：從 from 拋到目前位置，翻滾後停在 face 朝前。</summary>
-    public void Throw(Vector3 from, int face, float delay, Action done)
+    /// <summary>每個面在貼圖上的「上方」（與 BuildCube 的 UV 方向一致）。</summary>
+    static Vector3 FaceUp(Vector3 n) => Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up;
+
+    /// <summary>
+    /// 拋擲：從畫面外進場，在整張棋盤上彈跳翻滾（經過 bounces 個隨機落點），最後停在目前位置，
+    /// 擲到的面擺正朝向鏡頭。area＝可亂滾的範圍（相對骰子父物件的半寬/半高）。
+    /// </summary>
+    public void Throw(Vector2 area, int face, float duration, Action done)
     {
         var target = transform.localPosition;
-        transform.localPosition = from;
         var rnd = new System.Random(Index * 97 + Time.frameCount);
-        float spin = (float)(rnd.NextDouble() * 40 - 20);
-        float dur = 0.75f + delay;
+        float R(float a) => (float)(rnd.NextDouble() * 2 - 1) * a;
+        // 進場點：畫面下緣外隨機一側；中途 3 個落點散在整張棋盤
+        var pts = new List<Vector3>
+        {
+            new Vector3(R(area.x), -area.y * 1.4f, 0),
+            new Vector3(R(area.x * 0.9f), R(area.y * 0.8f), 0),
+            new Vector3(R(area.x * 0.9f), R(area.y * 0.8f), 0),
+            new Vector3(R(area.x * 0.6f), R(area.y * 0.5f), 0),
+            target,
+        };
+        transform.localPosition = pts[0];
         transform.DOKill();
-        transform.DOLocalJump(target, 1.2f, 2, dur).SetEase(Ease.OutQuad);
-        // 翻滾：飛行中持續轉，最後 0.2 秒轉到結果
-        var axis = new Vector3((float)rnd.NextDouble() + 0.3f, (float)rnd.NextDouble() + 0.3f, (float)rnd.NextDouble()).normalized;
-        float speed = 900f + (float)rnd.NextDouble() * 500f;
-        DOVirtual.Float(0, 1, dur - 0.2f, _ => transform.Rotate(axis, speed * Time.deltaTime, Space.World))
-                 .OnComplete(() => transform.DOLocalRotateQuaternion(FaceRotation(face, spin), 0.2f).SetEase(Ease.OutBack)
+        transform.DOLocalPath(pts.GetRange(1, pts.Count - 1).ToArray(), duration, PathType.CatmullRom).SetEase(Ease.OutCubic);
+        // 彈跳感：沿路忽大忽小（像離鏡頭近遠）
+        float baseScale = transform.localScale.x;
+        transform.DOScale(baseScale * 1.25f, duration / 6f).SetLoops(6, LoopType.Yoyo).SetEase(Ease.OutQuad)
+                 .OnComplete(() => transform.localScale = Vector3.one * baseScale);
+        // 翻滾：越來越慢，最後 0.3 秒轉正到結果
+        var axis = new Vector3(R(1) + 0.4f, R(1) + 0.4f, R(1)).normalized;
+        float speed = 1100f + (float)rnd.NextDouble() * 500f;
+        DOVirtual.Float(1f, 0.15f, duration - 0.3f, k => transform.Rotate(axis, speed * k * Time.deltaTime, Space.World))
+                 .OnComplete(() => transform.DOLocalRotateQuaternion(FaceRotation(face), 0.3f).SetEase(Ease.OutBack)
                                             .OnComplete(() => done?.Invoke()));
     }
 
-    public void Settle(int face) { transform.localRotation = FaceRotation(face, 0f); }
+    public void Settle(int face) { transform.localRotation = FaceRotation(face); }
 
     // 明暗：依世界座標的面朝向計算（轉動時跟著變）
     void LateUpdate()
@@ -91,7 +117,8 @@ public class MapDice3D : MonoBehaviour
         {
             Vector3 n = Normals[f];
             Vector3 up = Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up;
-            Vector3 right = Vector3.Cross(up, n);
+            // 從面外側看時，right 要指向畫面右方（Cross(up, n) 會左右鏡像，附魔角標左右對調）
+            Vector3 right = Vector3.Cross(n, up);
             Vector3 c = n * 0.5f;
             int b = verts.Count;
             verts.Add(c - right * 0.5f - up * 0.5f); verts.Add(c + right * 0.5f - up * 0.5f);
