@@ -80,9 +80,12 @@ public class ActionBarManager : MonoBehaviour
             action.cardData.isFinale = position == ActionSlot.Count - 1;
             if (pec != null && pec.Has(EffectController.EffectId.Forge))
             {
+                // 鍛造：「在本場戰鬥中升級」→ 正式升級這張卡的資料。
+                // 牌組每場戰鬥開始時由 DeckManager 重建，所以效果正好持續到本場戰鬥結束。
+                // （之後若做「跨戰鬥的冒險牌組」，戰鬥開始時要複製卡牌資料，否則會變成永久升級）
                 if (!action.cardData.upgraded && !action.cardData.tempUpgraded)
                 {
-                    action.cardData.TempUpgrade();
+                    action.cardData.Upgrade();
                     pec.AdjustFirstValue(EffectController.EffectId.Forge, -1);
                 }
             }
