@@ -32,7 +32,6 @@ public class DeckManager : MonoBehaviour
 
     public RectTransform spawnPoint;
     public RectTransform startPoint;
-    public Transform parentObject;
     public float handWidth = 1000f;
     public float cardWidth = 190f;
     public int extraTurnDraw;

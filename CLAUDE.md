@@ -55,6 +55,9 @@
   prefab.name 建索引，prefab 上的 `CardDisplay.cardName` 也要同名）。漏一處 = runtime 找不到牌。
   **目前所有手牌一律用暫代卡面**（`Assets/Script/Card/CardView.cs`，純色+文字，執行時生成，2026-11-25 使用者決定），
   卡牌 prefab 只在 MainDeck 當「卡名標識」用；DeckManager 的 `deckByName` 可直接用卡名配牌組。
+- 場景結構（2026-11-25 整理）：Canvas（依螢幕縮放，參考 1920×1080）底下分 `Battlefield`（Player、敵人，**全部是 UI**）、
+  `TimeLine`、`Buttons`、`Hand`（GameManager＝手牌容器，手牌生成在它底下，**不能搬出 Canvas**）、ThrowUI、confirmButton。
+  測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。
 - 場景單例靠 `FindAnyObjectByType<T>()`：TimeLineManager、DeckManager、
   ActionBarManager、PlayerData 場景中必須各只有一個。
 - 玩家/敵人/召喚物共用基底 `Assets/Script/Battle/Unit.cs`（Health＋EffectController＋速度＋死亡事件）。
