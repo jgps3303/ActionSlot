@@ -1,0 +1,201 @@
+# 抽表報告（extract_cards.py 自動產生）
+
+- 卡牌數：103
+- 說明自動換成佔位符的卡：60 張
+
+## 說明裡保留原數字的地方（P2 把程式寫死的數字搬進表格後再換佔位符）（105）
+
+- Aiming：「2」（沒有對應欄位，可能寫死在程式裡）
+- BigDraw：「2」（沒有對應欄位，可能寫死在程式裡）
+- BouncingArrow：「1」（沒有對應欄位，可能寫死在程式裡）
+- BouncingArrow：「1」（沒有對應欄位，可能寫死在程式裡）
+- BurstShoot：「6」（沒有對應欄位，可能寫死在程式裡）
+- CrimsonMelody：「1」（沒有對應欄位，可能寫死在程式裡）
+- CrimsonMelody：「2」（沒有對應欄位，可能寫死在程式裡）
+- Dash：「50」（沒有對應欄位，可能寫死在程式裡）
+- DelayShoot：「10」（沒有對應欄位，可能寫死在程式裡）
+- DirectAttack：「1」（沒有對應欄位，可能寫死在程式裡）
+- DirectAttack：「3」（沒有對應欄位，可能寫死在程式裡）
+- ExpandBag：「1」（沒有對應欄位，可能寫死在程式裡）
+- FireSong：「4」（沒有對應欄位，可能寫死在程式裡）
+- LightLeg：「50」（沒有對應欄位，可能寫死在程式裡）
+- MakingArrow：「1」（沒有對應欄位，可能寫死在程式裡）
+- MakingArrow：「2」（沒有對應欄位，可能寫死在程式裡）
+- MasterOfBow：「1」（沒有對應欄位，可能寫死在程式裡）
+- MasterOfBow：「0」（沒有對應欄位，可能寫死在程式裡）
+- Mist：「1」（沒有對應欄位，可能寫死在程式裡）
+- Mist：「2」（沒有對應欄位，可能寫死在程式裡）
+- OverDrawShoot：「20」（沒有對應欄位，可能寫死在程式裡）
+- Perfection：「1」（沒有對應欄位，可能寫死在程式裡）
+- PreparingShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- PrimaryColor：「1」（沒有對應欄位，可能寫死在程式裡）
+- PrimaryColor：「1」（沒有對應欄位，可能寫死在程式裡）
+- ShootLeaf：「2」（沒有對應欄位，可能寫死在程式裡）
+- ShootLeaf：「3」（沒有對應欄位，可能寫死在程式裡）
+- SlowShoot：「5」（沒有對應欄位，可能寫死在程式裡）
+- SlowShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- SmokeGrenade：「10」（多個欄位同值：advance,advance2）
+- SmokeGrenade：「10」（多個欄位同值：advance,advance2）
+- SongPreparing：「1」（沒有對應欄位，可能寫死在程式裡）
+- SoothThroat：「1」（沒有對應欄位，可能寫死在程式裡）
+- Strong：「1」（沒有對應欄位，可能寫死在程式裡）
+- Strong：「3」（沒有對應欄位，可能寫死在程式裡）
+- Surprise：「1」（沒有對應欄位，可能寫死在程式裡）
+- ToolKit：「1」（沒有對應欄位，可能寫死在程式裡）
+- ToolKit：「1」（沒有對應欄位，可能寫死在程式裡）
+- WaterSong：「4」（沒有對應欄位，可能寫死在程式裡）
+- WeakShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- WindSong：「4」（沒有對應欄位，可能寫死在程式裡）
+- DragonBless：「1」（沒有對應欄位，可能寫死在程式裡）
+- DragonBless：「3」（沒有對應欄位，可能寫死在程式裡）
+- DragonBless：「10」（沒有對應欄位，可能寫死在程式裡）
+- DragonFlame：「5」（沒有對應欄位，可能寫死在程式裡）
+- DragonIre：「1」（沒有對應欄位，可能寫死在程式裡）
+- DragonIre：「1」（沒有對應欄位，可能寫死在程式裡）
+- Explosion：「5」（沒有對應欄位，可能寫死在程式裡）
+- FireArmor：「5」（沒有對應欄位，可能寫死在程式裡）
+- FireBall：「10」（沒有對應欄位，可能寫死在程式裡）
+- FireEnchant：「1」（沒有對應欄位，可能寫死在程式裡）
+- FireGuard：「1」（沒有對應欄位，可能寫死在程式裡）
+- FirePunch：「2」（沒有對應欄位，可能寫死在程式裡）
+- FireShoot：「3」（沒有對應欄位，可能寫死在程式裡）
+- FireWork：「7」（沒有對應欄位，可能寫死在程式裡）
+- Ignite：「1」（沒有對應欄位，可能寫死在程式裡）
+- Magma：「3」（沒有對應欄位，可能寫死在程式裡）
+- PrairieFire：「2」（沒有對應欄位，可能寫死在程式裡）
+- PrairieFire：「5」（沒有對應欄位，可能寫死在程式裡）
+- SmithWisdom：「1」（沒有對應欄位，可能寫死在程式裡）
+- SmithWisdom：「1」（沒有對應欄位，可能寫死在程式裡）
+- Sparkle：「1」（沒有對應欄位，可能寫死在程式裡）
+- Volcano：「1」（沒有對應欄位，可能寫死在程式裡）
+- Encourage：「10」（沒有對應欄位，可能寫死在程式裡）
+- EveryBodyGO：「50」（沒有對應欄位，可能寫死在程式裡）
+- EveryBodyGO：「3」（沒有對應欄位，可能寫死在程式裡）
+- EveryBodyGO：「100」（沒有對應欄位，可能寫死在程式裡）
+- FrozenShoot：「50」（沒有對應欄位，可能寫死在程式裡）
+- FrozenShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- PlayingWater：「1」（沒有對應欄位，可能寫死在程式裡）
+- PushUp：「25」（沒有對應欄位，可能寫死在程式裡）
+- ReBorn：「10」（沒有對應欄位，可能寫死在程式裡）
+- RiskingLife：「2」（沒有對應欄位，可能寫死在程式裡）
+- SandCastle：「3」（沒有對應欄位，可能寫死在程式裡）
+- SummonMoonLightWolf：「2」（沒有對應欄位，可能寫死在程式裡）
+- SummonMoonLightWolf：「10」（沒有對應欄位，可能寫死在程式裡）
+- SummonWaterFighter：「1」（沒有對應欄位，可能寫死在程式裡）
+- TidalSlash：「1」（沒有對應欄位，可能寫死在程式裡）
+- Warming：「1」（沒有對應欄位，可能寫死在程式裡）
+- WaterGun：「1」（沒有對應欄位，可能寫死在程式裡）
+- WaterGun：「2」（沒有對應欄位，可能寫死在程式裡）
+- WaterMelody：「1」（沒有對應欄位，可能寫死在程式裡）
+- Campfire：「1」（沒有對應欄位，可能寫死在程式裡）
+- Campfire：「8」（沒有對應欄位，可能寫死在程式裡）
+- Cyclone：「1」（沒有對應欄位，可能寫死在程式裡）
+- Cyclone：「2」（沒有對應欄位，可能寫死在程式裡）
+- ElfPrank：「2」（沒有對應欄位，可能寫死在程式裡）
+- GreenMelody：「100」（沒有對應欄位，可能寫死在程式裡）
+- GreenMelody：「1」（沒有對應欄位，可能寫死在程式裡）
+- Stumble：「3」（沒有對應欄位，可能寫死在程式裡）
+- Stumble：「10」（沒有對應欄位，可能寫死在程式裡）
+- Stumble：「2」（沒有對應欄位，可能寫死在程式裡）
+- TweetShoot：「3」（沒有對應欄位，可能寫死在程式裡）
+- TweetShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- TwineShoot：「5」（沒有對應欄位，可能寫死在程式裡）
+- TwineShoot：「1」（沒有對應欄位，可能寫死在程式裡）
+- TwineShoot：「15」（沒有對應欄位，可能寫死在程式裡）
+- Typhoon：「50」（沒有對應欄位，可能寫死在程式裡）
+- Walking：「1」（沒有對應欄位，可能寫死在程式裡）
+- WindBless：「1」（沒有對應欄位，可能寫死在程式裡）
+- WindBless：「3」（沒有對應欄位，可能寫死在程式裡）
+- WindElf：「500」（沒有對應欄位，可能寫死在程式裡）
+- WindElf：「1」（沒有對應欄位，可能寫死在程式裡）
+- WindElf：「10」（沒有對應欄位，可能寫死在程式裡）
+- WindEnchant：「1」（沒有對應欄位，可能寫死在程式裡）
+
+## Use() 等邏輯裡寫死的數字（調平衡要改程式的地方，P2 搬進表格）（43）
+
+- Aiming：2, 2
+- BigDraw：2
+- BurstShoot：6
+- CrimsonMelody：2
+- Dash：50
+- DelayShoot：-10
+- DirectAttack：3
+- FireSong：4, 3, 4, -10, 4
+- LightLeg：50
+- MakingArrow：2
+- OverDrawShoot：-20
+- ShootLeaf：2, 2, 3
+- SlowShoot：-5
+- Strong：3
+- WaterSong：4
+- WindSong：4, 100, 4, 4
+- DragonBless：3, 10
+- DragonFlame：5
+- Explosion：5
+- FireBall：8
+- FirePunch：2
+- FireShoot：3
+- FireWork：7
+- Magma：3, 3, 2
+- PrairieFire：2, 5
+- Encourage：10
+- EveryBodyGO：-50, 3, 100
+- FrozenShoot：-50
+- PushUp：25
+- ReBorn：10
+- SummonMoonLightWolf：2, 2, 10
+- WaterGun：2
+- Campfire：8
+- Cyclone：2
+- ElfPrank：2, 2
+- GreenMelody：100
+- Stumble：3, 2, -10, 2
+- TweetShoot：-3
+- TwineShoot：-5, -15
+- Typhoon：50
+- WindBless：3
+- WindBomb：5
+- WindElf：500, 10
+
+## 自訂欄位對應到通用欄位（21）
+
+- Hiding.advance → advance（5）
+- Hook.delay → advance（15）
+- SmokeGrenade.enemyDelay → advance（10）
+- SmokeGrenade.selfAdvance → advance2（10）
+- Forging.value → magic（1）
+- Magma.mult → magic（2）
+- Encourage.value → magic（2）
+- Puddle.delay → advance（10）
+- Puddle.effect → magic（1）
+- SummonSeaDragon.advance → advance（25）
+- SummonWaterGuardian.guardAmount → magic2（6）
+- TidalSlash.guardianAdvance → advance（20）
+- Warming.guardAmount → magic2（10）
+- WaterEnchant.nextActionAdvance → advance（20）
+- WaterGuard.summonAdvance → advance（15）
+- WaterShoot.summonAdvance → advance（15）
+- ElfPrank.delay → advance（10）
+- Hurricane.advance → advance（20）
+- WindEnchant.nextActionAdvance → advance（10）
+- WindGuard.nextActionAdvance → advance（5）
+- WindShoot.nextActionAdvance → advance（5）
+
+## 升級時整段改寫說明的卡（4）
+
+- Hiding：升級時整段改寫說明（改用佔位符後應可自動正確，P2 確認）
+- Encourage：升級時整段改寫說明（改用佔位符後應可自動正確，P2 確認）
+- ElfPrank：升級時整段改寫說明（改用佔位符後應可自動正確，P2 確認）
+- Hurricane：升級時整段改寫說明（改用佔位符後應可自動正確，P2 確認）
+
+## 說明引用未知變數（0）
+
+
+## 其他（6）
+
+- AllInOne：建構子沒設 cardRarity（預設 BASIC）
+- FireSong：建構子沒設 cardRarity（預設 BASIC）
+- PrimaryColor：建構子沒設 cardRarity（預設 BASIC）
+- WaterSong：建構子沒設 cardRarity（預設 BASIC）
+- WindSong：建構子沒設 cardRarity（預設 BASIC）
+- SummonWaterFighter：建構子沒設 cardRarity（預設 BASIC）

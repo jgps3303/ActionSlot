@@ -1,0 +1,122 @@
+"""
+檢查卡牌表格是否正確。改完 Cards.csv / Text.csv 後執行：
+    python tools/validate_tables.py
+有 ERROR 時結束碼為 1（遊戲會讀錯或找不到卡）；WARN 是建議修正（術語、格式）。
+"""
+import csv, glob, os, re, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, 'Assets', 'Resources', 'Data')
+SCRIPT = os.path.join(ROOT, 'Assets', 'Script')
+
+NUM_COLS = ['cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2',
+            'up_cost_to', 'up_damage', 'up_hits', 'up_guard', 'up_draw', 'up_magic', 'up_magic2',
+            'up_advance', 'up_advance2']
+PLACEHOLDERS = {'cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2'}
+ELEMENTS = {'basic', 'fire', 'water', 'wind'}
+
+# 術語表（CLAUDE.md「卡牌文本術語表」）：(正規表示式, 說明)
+GLOSSARY = [
+    (r'費用|容量|能量', '回合資源用「行動槽」、卡的花費用「佔用格數」'),
+    (r'(?<!\[)消耗(?!\])', '「消耗」只用於關鍵字 [消耗]；花費請用「佔用格數」'),
+    (r'護盾|護甲', '防禦一律寫「格擋值」'),
+    (r'格擋(?!值)', '寫「格擋值」'),
+    (r'點(灼傷|易傷|弱點|虛弱|點燃)', 'buff 數量用「層」'),
+    (r'(\d|\})(灼傷|易傷|弱點|虛弱|點燃)', 'buff 數量要加「層」（例：2層虛弱）'),
+    (r'這張牌|此牌|本行動卡|抽\d+張牌', '卡牌一律稱「行動卡／此行動卡」'),
+    (r'捨去', '用「捨棄」'),
+    (r'延遲', '時間軸用「推遲」'),
+    (r'全部敵人', '用「所有敵人」'),
+    (r'我方全部單位|我方全體單位', '用「我方全體」'),
+    (r'全部召喚物|我方召喚物', '用「所有召喚物」'),
+    (r'(?<!\[)固有(?!\])', '卡牌關鍵字要加中括號：[固有]'),
+]
+
+errors, warns = [], []
+
+
+def err(m): errors.append(m)
+def warn(m): warns.append(m)
+
+
+def read_csv(name):
+    path = os.path.join(DATA, name)
+    if not os.path.exists(path):
+        err(f'找不到 {path}'); return []
+    raw = open(path, 'rb').read()
+    if not raw.startswith(b'\xef\xbb\xbf'):
+        warn(f'{name} 不是 UTF-8 BOM：用 Excel 開中文可能亂碼（另存時選「CSV UTF-8」）')
+    return list(csv.DictReader(open(path, encoding='utf-8-sig', newline='')))
+
+
+def cs_enum(name):
+    src = open(os.path.join(SCRIPT, 'Card', 'CardData.cs'), encoding='utf-8-sig').read()
+    m = re.search(r'enum\s+' + name + r'\s*\{([^}]*)\}', src)
+    return {re.sub(r'\s*=.*', '', x).strip() for x in re.sub(r'//.*', '', m.group(1)).split(',') if x.strip()}
+
+
+def main():
+    cards = read_csv('Cards.csv')
+    texts = read_csv('Text.csv')
+    enums = {c: cs_enum(e) for c, e in [('type', 'CardType'), ('target', 'CardTarget'), ('rarity', 'CardRarity'),
+                                         ('action', 'ActionType'), ('special', 'SpecialType')]}
+    tag_names = cs_enum('CardTag') - {'None'}
+
+    factory = set(re.findall(r'\{\s*"(\w+)"', open(os.path.join(SCRIPT, 'Card', 'CardFactory.cs'), encoding='utf-8-sig').read()))
+    classes = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(SCRIPT, 'Card', 'Bard', '**', '*.cs'), recursive=True)}
+
+    # --- Cards.csv ---
+    ids = [r['id'] for r in cards]
+    for d in sorted({i for i in ids if ids.count(i) > 1}): err(f'Cards.csv：卡牌 id 重複「{d}」')
+    by_id = {r['id']: r for r in cards}
+    for i in sorted(set(ids) - factory): err(f'Cards.csv：「{i}」沒有在 CardFactory 註冊')
+    for i in sorted(factory - set(ids)): err(f'CardFactory 的「{i}」在 Cards.csv 沒有資料')
+    for i in sorted(set(ids) - classes): warn(f'Cards.csv：「{i}」沒有同名類別檔（純表格卡請忽略）')
+
+    for r in cards:
+        cid = r['id']
+        if r['element'] not in ELEMENTS: err(f'{cid}：element「{r["element"]}」不在 {sorted(ELEMENTS)}')
+        for col, allowed in enums.items():
+            v = r[col]
+            if (col in ('type', 'target', 'rarity') or v) and v not in allowed:
+                err(f'{cid}：{col}「{v}」不在 {sorted(allowed)}')
+        for col in ('tags', 'up_tags'):
+            for t in filter(None, r[col].split('|')):
+                if t not in tag_names: err(f'{cid}：{col} 的「{t}」不在 {sorted(tag_names)}')
+        for col in NUM_COLS:
+            v = r.get(col, '')
+            if v == '': continue
+            try: float(v)
+            except ValueError: err(f'{cid}：{col}「{v}」不是數字')
+        if r['cost'] == '': err(f'{cid}：cost 不能空白')
+
+    # --- Text.csv ---
+    keys = [t['key'] for t in texts]
+    for d in sorted({k for k in keys if keys.count(k) > 1}): err(f'Text.csv：key 重複「{d}」')
+    tmap = {t['key']: t for t in texts}
+    for cid in ids:
+        for part in ('name', 'desc'):
+            k = f'card.{cid}.{part}'
+            if k not in tmap or not tmap[k]['zh-TW'].strip(): err(f'Text.csv：缺少 {k}')
+    for t in texts:
+        m = re.match(r'card\.(\w+)\.(\w+)$', t['key'])
+        if not m: continue
+        cid, part = m.groups()
+        if cid not in by_id: err(f'Text.csv：{t["key"]} 對應的卡牌不存在'); continue
+        zh = t['zh-TW']
+        for ph in re.findall(r'\{(\w+)\}', zh):
+            if ph not in PLACEHOLDERS: err(f'{t["key"]}：未知佔位符 {{{ph}}}')
+            elif by_id[cid].get(ph, '') == '': err(f'{t["key"]}：用了 {{{ph}}} 但 Cards.csv 該欄是空的')
+        for pat, why in GLOSSARY:
+            hit = re.search(pat, zh)
+            if hit: warn(f'術語 {t["key"]}：「{hit.group(0)}」→ {why}')
+
+    # --- 輸出 ---
+    for m in errors: print('ERROR', m)
+    for m in warns: print('WARN ', m)
+    print(f'\n{len(cards)} 張卡、{len(texts)} 條文本：{len(errors)} 個錯誤、{len(warns)} 個警告')
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == '__main__':
+    main()

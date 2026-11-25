@@ -9,7 +9,7 @@ public class Puddle : CardData
     {
         cardName = "Puddle";
         cardDisplayName = "水窪";
-        cardDiscription = "給予所有敵人"+effect+"虛弱，推遲行動10%";
+        cardDiscription = "給予所有敵人"+effect+"層虛弱，推遲行動10%";
         cardClass = CardClass.BARD;
         cardTarget = CardTarget.ALL_ENEMY;
         cardType = CardType.SKILL;
