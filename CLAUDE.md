@@ -55,6 +55,10 @@
   prefab.name 建索引，prefab 上的 `CardDisplay.cardName` 也要同名）。漏一處 = runtime 找不到牌。
   **目前所有手牌一律用暫代卡面**（`Assets/Script/Card/CardView.cs`，純色+文字，執行時生成，2026-11-25 使用者決定），
   卡牌 prefab 只在 MainDeck 當「卡名標識」用；DeckManager 的 `deckByName` 可直接用卡名配牌組。
+- 冒險流程（M1，2026-11-25）：`Map` 場景（程式生成 UI，`Assets/Script/Run/MapScreen.cs`）↔ `SampleScene`（戰鬥）。
+  `RunManager`（跨場景）持有 `RunState`；戰鬥場景在 `RunManager.Active` 時從冒險取牌組（`BuildBattleDeck` 新複本）、
+  HP、骰子，敵人由 `EncounterSpawner` 依 `Encounters.csv`/`Enemies.csv` 生成；**直接開戰鬥場景＝沿用測試設定**。
+  規劃見 `MAP_PLAN.md`。
 - 場景結構（2026-11-25 整理）：Canvas（依螢幕縮放，參考 1920×1080）底下分 `Battlefield`（Player、敵人，**全部是 UI**）、
   `TimeLine`、`Buttons`、`Hand`（GameManager＝手牌容器，手牌生成在它底下，**不能搬出 Canvas**）、ThrowUI、confirmButton。
   測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。

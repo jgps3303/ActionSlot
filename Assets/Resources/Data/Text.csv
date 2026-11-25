@@ -1,4 +1,12 @@
 ﻿key,zh-TW,en
+map.title,第 {n} 大關,Act {n}
+map.status,HP {hp}/{max}　金錢 {gold}　牌組 {deck} 張,HP {hp}/{max}   Gold {gold}   Deck {deck}
+map.normal,一般戰鬥,Battle
+map.elite,菁英戰鬥,Elite
+map.boss,頭目戰,Boss
+map.viewDeck,查看牌組,View deck
+map.newRun,新冒險,New run
+map.placeholder,（暫代地圖：M2 會換成棋盤）,(Placeholder map: replaced by the board in M2)
 enemy.Slime.name,史萊姆,Slime
 enemy.BigSlime.name,大史萊姆,Big Slime
 enemy.SlimeKnight.name,史萊姆騎士,Slime Knight
