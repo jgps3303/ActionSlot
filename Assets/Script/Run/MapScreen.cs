@@ -69,8 +69,10 @@ public class MapScreen : MonoBehaviour
         Button(Loc.Get("map.normal", "一般戰鬥"), new Vector2(-330, y), () => RunManager.Instance.StartBattle("normal"), "normalBtn");
         Button(Loc.Get("map.elite", "菁英戰鬥"), new Vector2(0, y), () => RunManager.Instance.StartBattle("elite"), "eliteBtn");
         Button(Loc.Get("map.boss", "頭目戰"), new Vector2(330, y), () => RunManager.Instance.StartBattle("boss"), "bossBtn");
-        Button(Loc.Get("map.viewDeck", "查看牌組"), new Vector2(-170, y - 120), ShowDeck, "deckBtn");
-        Button(Loc.Get("map.newRun", "新冒險"), new Vector2(170, y - 120), () => { RunManager.Instance.NewRun(); Refresh(); }, "newBtn");
+        Button(Loc.Get("map.viewDeck", "查看牌組"), new Vector2(-330, y - 120), ShowDeck, "deckBtn");
+        Button(Loc.Get("map.newRun", "新冒險"), new Vector2(0, y - 120), () => { RunManager.Instance.NewRun(); Refresh(); }, "newBtn");
+        Button(Loc.Get("map.testRun", "測試冒險"), new Vector2(330, y - 120),
+               () => { RunManager.Instance.NewRun(deckId: "test"); Refresh(); }, "testBtn");
 
         BuildDeckPanel();
     }

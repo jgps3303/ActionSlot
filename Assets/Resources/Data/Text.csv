@@ -1,4 +1,5 @@
 ﻿key,zh-TW,en
+map.testRun,測試冒險,Test run
 map.title,第 {n} 大關,Act {n}
 map.status,HP {hp}/{max}　金錢 {gold}　牌組 {deck} 張,HP {hp}/{max}   Gold {gold}   Deck {deck}
 map.normal,一般戰鬥,Battle

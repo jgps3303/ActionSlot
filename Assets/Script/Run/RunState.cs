@@ -41,10 +41,10 @@ public class RunState
     public string lastMessage;
 
     /// <summary>開新冒險：初始牌組來自 Decks.csv 的 starter。</summary>
-    public static RunState NewRun(int seed)
+    public static RunState NewRun(int seed, string deckId = "starter")
     {
         var s = new RunState { seed = seed };
-        foreach (var (card, count) in GameData.Deck("starter"))
+        foreach (var (card, count) in GameData.Deck(deckId))
             for (int i = 0; i < count; i++) s.deck.Add(new CardSave { id = card });
         foreach (DiceManager.FaceName f in Enum.GetValues(typeof(DiceManager.FaceName)))
             s.dice.Add(new DiceManager.DiceFace { faceName = f, point = 1 });

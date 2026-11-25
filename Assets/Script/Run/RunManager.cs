@@ -25,9 +25,10 @@ public class RunManager : MonoBehaviour
         return Instance;
     }
 
-    public void NewRun(int? seed = null)
+    /// <param name="deckId">Decks.csv 的牌組（starter＝正式初始牌組、test＝測試牌組）</param>
+    public void NewRun(int? seed = null, string deckId = "starter")
     {
-        State = RunState.NewRun(seed ?? System.Environment.TickCount);
+        State = RunState.NewRun(seed ?? System.Environment.TickCount, deckId);
         State.lastMessage = Loc.Get("run.start", "冒險開始");
     }
 

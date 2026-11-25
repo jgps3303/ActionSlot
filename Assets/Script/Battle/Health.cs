@@ -11,6 +11,32 @@ public class Health : MonoBehaviour
     /// <summary>HP 由 &gt;0 變成 0 的瞬間觸發一次。</summary>
     public event Action Died;
 
+    [Header("測試：Play 中可直接改（改成 0＝死亡）")]
+    [SerializeField] int hp;
+    [SerializeField] int guard;
+    [SerializeField] int maxHp;
+
+    bool inspectorEdited;
+
+    // Inspector 改了數字：先記下，下一幀再套用（不在編輯器回呼裡觸發死亡/刪除物件）
+    void OnValidate()
+    {
+        if (Application.isPlaying && MaxHP > 0) inspectorEdited = true;
+    }
+
+    void LateUpdate()
+    {
+        if (inspectorEdited)
+        {
+            inspectorEdited = false;
+            if (maxHp > 0 && maxHp != MaxHP) { MaxHP = maxHp; RefreshBar(); }
+            if (guard != Guard) Guard = Mathf.Max(0, guard);
+            if (hp != HP) SetHpInternal(hp);
+        }
+        // 實際數值 → Inspector 顯示
+        hp = HP; guard = Guard; maxHp = MaxHP;
+    }
+
     private Slider hpBar;
     private EffectController _effects;
     // 延遲取得：EffectController 可能比 Health 晚被 AddComponent
@@ -23,8 +49,6 @@ public class Health : MonoBehaviour
         Guard = 0;
 
         hpBar = bar;
-        if (hpBar != null)
-            hpBar.maxValue = MaxHP;
         RefreshBar();
     }
 
@@ -95,6 +119,8 @@ public class Health : MonoBehaviour
 
     private void RefreshBar()
     {
-        if (hpBar != null) hpBar.value = HP;
+        if (hpBar == null) return;
+        hpBar.maxValue = MaxHP;
+        hpBar.value = HP;
     }
 }

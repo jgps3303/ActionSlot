@@ -109,6 +109,7 @@ public class BattleHUD : MonoBehaviour
         }
         if (pilePanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
         if (Input.GetKeyDown(KeyCode.F9)) Loc.Cycle();   // 開發用：切換語言
+        DebugKeys();
         RefreshOrderPanel();
         if (toastText.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastText.transform.parent.gameObject.SetActive(false);
     }
@@ -431,6 +432,27 @@ public class BattleHUD : MonoBehaviour
             if (!interactive || e.dragging) return;
             hud.abm.RemoveFromSlot(card);
             hud.orderSig = null;
+        }
+    }
+
+    // ---------- 測試快捷鍵（F5 勝利、F6 戰敗、F7 玩家 HP -10）----------
+    void DebugKeys()
+    {
+        if (Input.GetKeyDown(KeyCode.F5))
+        {
+            foreach (var u in Unit.All.ToList())
+                if (u is EnemyManager && !u.IsDead && u.health != null) u.health.SetHp(0);
+            Toast("[測試] F5：擊殺所有敵人");
+        }
+        if (Input.GetKeyDown(KeyCode.F6))
+        {
+            var p = FindAnyObjectByType<PlayerData>();
+            if (p != null && p.health != null) p.health.SetHp(0);
+        }
+        if (Input.GetKeyDown(KeyCode.F7))
+        {
+            var p = FindAnyObjectByType<PlayerData>();
+            if (p != null && p.health != null) { p.health.SetHp(p.health.HP - 10); Toast($"[測試] F7：玩家 HP → {p.health.HP}"); }
         }
     }
 
