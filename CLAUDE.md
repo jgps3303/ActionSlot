@@ -1,0 +1,114 @@
+# Bard（ActionBarGame）— Unity 跑條回合制卡牌遊戲
+
+> 本檔是專案地圖，供每個 session 免考古直接上工。事實過時就修（先備份，見
+> `~/.claude/docs/maintenance-protocol.md`）。全域行為守則在 `~/.claude/CLAUDE.md`。
+
+## 一句話玩法
+
+時間軸上所有單位（玩家/敵人/召喚物）依速度累積進度，先到終點者獲得回合；
+玩家回合擲骰決定能量（槽位數），把手牌放入行動槽，按放入順序依序結算。
+
+## 環境事實（2026-07-05 驗證）
+
+- Unity 版本：**6000.3.19f1**，安裝於 `D:\unity\6000.3.19f1`（使用者重裝過）。
+- **編譯檢查可用**：改完 C# 後跑
+  `dotnet build Assembly-CSharp.csproj -v q --nologo`，
+  只看 error 數（0 = 過），warning 可忽略。這是每次改碼後的必跑驗收。
+  若再度報 CS0006 指向不存在路徑 = 編輯器又被移動，回報使用者並退回
+  read-back + grep 呼叫端 + 請使用者看 Unity Console 的替代驗收。
+- 無測試、無 CI。DOTween 在 `Assets/Plugins/Demigiant/`。
+- `.gitignore` 已忽略 Library/Temp/Logs/csproj/sln；`.meta` 檔保留（要跟著進 git）。
+
+## 核心迴圈（讀碼入口）
+
+1. `Assets/Script/Battle/TimeLineManager.cs` — 時間軸主迴圈。`Update()` 推進所有
+   icon 進度，進度 ≥1 → `StartTurn()`（全場暫停）。玩家回合結束走
+   `PlayerActionCoroutine()`；敵人走 `EnemyActionCoroutine()`；召喚物 `TurnStart()` 後立即結束。
+   單位資料在 `entries`（TimelineEntry：owner/icon/progress/nextOffset）；`AdvanceOwner()` 推/拉條，
+   nextOffset 影響下一回合起點。每幀推進不超過「最近一位到達所需時間」，同時到達依 `CompareArrival` 排序。
+2. `Assets/Script/Battle/DiceManager.cs` — 玩家回合開始 `Roll()` 擲 3 次骰，
+   `totalPoint` + ActionSlot 效果 = 本回合 `ABM.MaxSlot`（能量）。骰面可附魔
+   （enchant），擲中即對自己或全體敵人上效果。
+3. `Assets/Script/Battle/ActionBarManager.cs` — 行動槽。玩家點卡入 `ActionSlot`
+   （佔 cost 格），`TimeLineManager.Accept()` 後 `ExecuteActionsSequentially()`
+   按順序打出。含首張（isPrelude）/末張（finaleCard→isFinale）位置效果、
+   Forge 臨時升級、`GetCardCost()` 特例（TidalSlash）。
+4. `Assets/Script/Card/CardAction.cs` — 手牌的 MonoBehaviour。點擊 → 選目標
+   （單敵直接選、多敵進 `WaitForEnemySelection` coroutine）→ 入槽。
+   `PlayCard()` 是實際結算；CONSUMABLE/POWER 用後移入 `DM.consumable` 並 SetActive(false)。
+5. `Assets/Script/Player/DeckManager.cs` — 抽牌/洗牌/棄牌 UI/Bounce（回牌庫頂）。
+   每回合抽 `5 + extraTurnDraw + extraDraw`（`StartTurn()`）。`forcedTop` 是強制置頂的下張抽牌。
+6. `Assets/Script/Effect/EffectController.cs` — 通用 buff 系統：`EffectId` enum +
+   疊加與衰減規則統一登記在 `Assets/Script/Effect/EffectDefs.cs`（呼叫端的 stack 參數已不生效）。
+   玩家/敵人/召喚物身上各掛一個。
+7. `Assets/Script/Battle/Health.cs` — HP/Guard 結算，含 Fragile(×1.25)、
+   WeakPoint(+2/層)、ArmorBreak(護甲×0.75)、FireArmor（反灼傷攻擊者）。
+
+## 重要慣例與資料流（改碼前必知）
+
+- **牌堆存 CardData、手牌是 GameObject**（2026-11-15 改）：`DeckState.drawPile/throwPile/forcedTop`
+  裝的是卡牌資料，抽牌時生成手牌物件並掛上同一份資料，回合結束資料進棄牌堆（升級、佔用格數修改會保留）。
+  臨時升級（鍛造）在 `DeckManager.Discard/Bounce` 時以整份快照還原（`CardData.ResetTempUpgrade`）。
+  `[虛無]`（`CardTag.Ethereal`）回合結束不進棄牌堆。
+- **三處字串必須一致**：卡牌類別的 `cardName` == CardFactory 註冊 key ==
+  prefab 名（`Assets/Resources/Prefab/Card/` 底下，`CardPrefabDB.Build()` 用
+  prefab.name 建索引，prefab 上的 `CardDisplay.cardName` 也要同名）。漏一處 = runtime 找不到牌。
+  **目前所有手牌一律用暫代卡面**（`Assets/Script/Card/CardView.cs`，純色+文字，執行時生成，2026-11-25 使用者決定），
+  卡牌 prefab 只在 MainDeck 當「卡名標識」用；DeckManager 的 `deckByName` 可直接用卡名配牌組。
+- 場景單例靠 `FindAnyObjectByType<T>()`：TimeLineManager、DeckManager、
+  ActionBarManager、PlayerData 場景中必須各只有一個。
+- 玩家/敵人/召喚物共用基底 `Assets/Script/Battle/Unit.cs`（Health＋EffectController＋速度＋死亡事件）。
+  死亡走 `Health.Died → Unit.Die → Unit.AnyDied`，TimeLineManager 據此移除頭像、判勝負。
+  傷害：攻擊方修正在 `Combat.Outgoing`，受擊方修正在 `Health.TakeDamage`。
+- 玩家/敵人/召喚物的回合鉤子：`ITurnHooks.OnTurnStart/OnTurnEnd`（PlayerData 實作
+  在 `Assets/Script/Player/PlayerData.cs`，處理 Burn、SongPreparing、NextTurnSlot 等）。
+- 召喚物上限 `maxSummons`（初始 3，可被卡牌提高，如 WaterMelody），滿了殺最舊的；
+  WaterGuardian 存在時代替玩家承傷（`PlayerData.TakeDamage`）。
+
+## 新增一張卡牌的 checklist（照順序做，做完逐條回報）
+
+1. 在 `Assets/Script/Card/Bard/<Basic|Fire|Water|Wind>/<CardName>.cs` 建類別，
+   繼承 `CardData`，建構子內設定：`cardName`（必須==類別名）、`cardDisplayName`（中文名）、
+   `cardDiscription`、`cardClass/cardTarget/cardType/cardRarity`、`cost`、數值欄位。
+   參考範本：`Assets/Script/Card/Bard/Basic/BasicShoot.cs`；
+   Editor 內也有模板（`Assets/Editor/CardDataTemplate.cs.txt`）。
+2. 覆寫 `Upgrade()` 與 `TempUpgrade()`（兩者通常做同樣的數值強化）。
+   有目標選擇的效果寫在 `Use()`/`ApplyEffects()`；入槽當下的預覽效果寫
+   `InitialEffect()` 並在 `ResetInitialEffect()` 還原。
+3. 在 `Assets/Script/Card/CardFactory.cs` 的字典註冊 `{ "<CardName>", ()=> new <CardName>() }`。
+4. 不需要建 prefab（手牌一律暫代卡面）；要測試就把卡名加進 DeckManager 的 `deckByName`。
+5. 驗收：grep 確認三處字串一致；若卡牌影響共用系統（EffectController 新 EffectId、
+   PlayerData 鉤子），grep 所有讀該 EffectId 的位置確認結算有人做。
+
+## 已知風險區（改這些要加倍小心）
+
+- `TimeLineManager` 的暫停/恢復狀態機（`isPaused/hasReachedEnd/check`）：
+  多處直接改布林，改壞會卡死回合流轉，而且 CLI 驗不出來——改動後一定要使用者實測。
+- `CardAction.PlayCard()` 的 `hasPlay/playTwice`、多段攻擊分支：分支彼此重疊，
+  改前先把現有分支行為列出來給使用者確認。
+- 卡牌數值平衡是使用者的設計決定：可以指出離群值（同費傷害對照），不要擅自改數值。
+- `TimeLineManager.ActionStart()` 在暫停期間**每幀**被 `Update()` 呼叫；任何「條件成立就
+  StartCoroutine」的邏輯都要先消耗旗標（2026-11-14 修過 check 未歸零導致出牌流程每幀重啟）。
+- `CardData` 基底建構子先於子類別建構子執行：**不要在基底建構子讀子類別數值**
+  （原始值快照已改到 `TempUpgrade()` 生效前）。多段攻擊每段用 `ApplyHit()`，
+  不要在外層迴圈再呼叫會自帶迴圈的 `ApplyEffects(p,e)`。
+
+## 卡牌文本術語表（2026-11-14 使用者定案，新卡照此寫）
+
+- 回合資源＝**行動槽**（「獲得1臨時行動槽」）；卡的花費＝**佔用格數**（「佔用格數-1」）。不用能量/費用/容量/消耗（`[消耗]` 專指用後移除）。
+- 防禦＝**N點格擋值**；buff 數量一律用**層**（N層灼傷/易傷/弱點）。
+- 卡牌一律稱**行動卡**／**此行動卡**；棄牌＝**捨棄**；時間軸＝**提前**／**推遲**（寫清楚主詞：自身/目標/所有敵人）。
+- 範圍三分：**所有敵人**／**我方全體**（含玩家）／**所有召喚物**。
+- 卡牌關鍵字加中括號：`[消耗][固有][前奏：…][終曲：…][演奏]`；buff 名不加括號。
+
+## 效果與時序規則（2026-11-14 使用者定案）
+
+- 效果分型（登記在 EffectDefs）：**持續型**（虛弱/易傷/破甲：有就生效，再給只延長回合）、
+  **強度型**（力量/弱點/速度…數值相加，每筆可帶期限）、**灼傷**（疊加變痛；回合開始結算後清空，有點燃只扣1層）。
+- 「N回合」以擁有者自己的回合計、無當回合保護：自己回合給自己 1 回合＝本回合結束消失；給別人＝影響對方下一次行動。
+  **臨時力量＝力量帶 1 回合期限**。速度類在擁有者**回合開始**扣（作用在等待下一回合的路上）。
+- 「下回合才生效」用累積效果在玩家回合開始時轉換（NextTurnSlot / NextTurnStrength / SongPreparing），衰減設 Never。
+- 前奏＝行動槽第一格、終曲＝最後一格（出牌時判定）。入槽型前奏（+臨時行動槽）用 `InitialEffect`，
+  在 `ActionBarManager.AddToActionSlot` 放入第一格時觸發；其餘前奏在 `Use()` 內看 `isPrelude`。
+- 回合順序：開始＝灼傷 → 速度倒數 → (玩家)回合開始效果/抽牌/擲骰；結束＝回合結束倒數。召喚物行動後觸發 `PlayerData.OnSummonActed`。
+- **速度尺度**：整數，玩家基準 100；一圈總里程 10000（`TimeLineManager.LapDistance`），行動值＝10000/速度；倍速 1 時 100 行動值＝1 秒。速度修正一律寫整數（「速度+20」＝對基準快 20%）。
