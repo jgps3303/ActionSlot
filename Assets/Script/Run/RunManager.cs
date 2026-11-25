@@ -54,7 +54,7 @@ public class RunManager : MonoBehaviour
     }
 
     /// <summary>戰鬥結束（TimeLineManager 呼叫）：寫回 HP，回地圖；輸了＝冒險結束，打贏王＝下一大關。</summary>
-    public void OnBattleEnd(bool victory, int playerHp)
+    public void OnBattleEnd(bool victory, int playerHp, string rewardNote = null)
     {
         if (State == null) return;
         State.hp = Mathf.Max(0, playerHp);
@@ -73,6 +73,7 @@ public class RunManager : MonoBehaviour
         {
             State.lastMessage = Loc.Get("run.victory", "戰鬥勝利");
         }
+        if (victory && !string.IsNullOrEmpty(rewardNote)) State.lastMessage += "　" + rewardNote;
         State.pendingTier = null;
         SceneManager.LoadScene(MapScene);
     }

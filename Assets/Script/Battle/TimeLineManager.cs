@@ -575,6 +575,17 @@ public class TimeLineManager : MonoBehaviour
         yield return new WaitForSeconds(1.5f);
         var player = FindAnyObjectByType<PlayerData>();
         int hp = player != null && player.health != null ? player.health.HP : 0;
-        RunManager.Instance.OnBattleEnd(victory, hp);
+        string note = null;
+        var S = RunManager.Instance.State;
+        if (victory && S != null && !string.IsNullOrEmpty(S.pendingTier))
+        {
+            // 戰鬥獎勵（Rewards.csv：battle_normal / battle_elite / battle_boss）
+            S.hp = Mathf.Max(0, hp);
+            var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = RunChoiceUI.Get() };
+            yield return RunCommands.Run(GameData.Reward("battle_" + S.pendingTier), ctx);
+            hp = S.hp;
+            if (ctx.notes.Count > 0) note = string.Join("、", ctx.notes);
+        }
+        RunManager.Instance.OnBattleEnd(victory, hp, note);
     }
 }

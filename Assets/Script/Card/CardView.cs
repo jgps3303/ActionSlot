@@ -31,6 +31,7 @@ public class CardView : MonoBehaviour
     private Text elementText;
     /// <summary>純顯示卡（行動順序面板）由外部指定是否超支。</summary>
     public bool costWarning;
+    private bool abmSearched;   // 地圖場景沒有行動槽：只找一次，不要每幀找
     private int shownCost = int.MinValue;
 
     private static Font _font;
@@ -206,7 +207,7 @@ public class CardView : MonoBehaviour
     /// <summary>已放入行動槽的卡：壓暗，顯示第幾張（前奏/終曲）與目標。</summary>
     void RefreshSlotState()
     {
-        if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
+        if (abm == null && !abmSearched) { abm = FindAnyObjectByType<ActionBarManager>(); abmSearched = true; }
         if (action == null) return;   // 純顯示用的卡沒有入槽狀態
         int idx = abm != null ? abm.ActionSlot.IndexOf(action) : -1;
         string order = "", target = "";
@@ -318,7 +319,7 @@ public class CardView : MonoBehaviour
     {
         var data = Data;
         if (data == null) return;
-        if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
+        if (abm == null && !abmSearched) { abm = FindAnyObjectByType<ActionBarManager>(); abmSearched = true; }
         int cost = abm != null ? abm.GetCardCost(data) : data.cost;
 
         string desc = RichDescription(data);

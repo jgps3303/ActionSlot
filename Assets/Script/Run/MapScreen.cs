@@ -329,8 +329,9 @@ public class MapScreen : MonoBehaviour
                 yield return new WaitForSeconds(0.4f);
             }
         }
+        yield return Land();
         moving = false;
-        Land();
+        Refresh();
     }
 
     IEnumerable<DiceManager.enchant> MapEnchants(int faceIndex) =>
@@ -338,27 +339,37 @@ public class MapScreen : MonoBehaviour
             : S.dice[faceIndex].enchants.Where(e => e.scope == DiceManager.EnchantScope.Map && !string.IsNullOrEmpty(e.mapCommand));
 
     /// <summary>停下的格子觸發。</summary>
-    void Land()
+    IEnumerator Land()
     {
         var tile = S.board[S.boardPos];
         tile.visits++;
         switch (tile.type)
         {
-            case "monster": RunManager.Instance.StartBattle("normal"); return;
-            case "elite": RunManager.Instance.StartBattle("elite"); return;
-            case "treasure":   // 暫代：M3 做正式獎勵
+            case "monster": RunManager.Instance.StartBattle("normal"); yield break;
+            case "elite": RunManager.Instance.StartBattle("elite"); yield break;
+            case "treasure":   // Rewards.csv 的 treasure 列
             {
-                int gold = 25 + S.NextRng().Next(0, 26);
-                S.gold += gold;
-                S.lastMessage = Loc.Format("map.treasureGold", "寶箱：獲得 {n} 金錢", ("n", gold));
+                var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = RunChoiceUI.Get() };
+                yield return RunCommands.Run(GameData.Reward("treasure"), ctx);
+                S.lastMessage = Loc.Get("map.treasure", "寶箱") + "：" + string.Join("、", ctx.notes);
                 break;
             }
-            case "rest":       // 暫代：M3 做休息選項
+            case "rest":       // 二選一：回復 30% HP／升級一張卡（升級取消會回到選項）
             {
-                int heal = Mathf.CeilToInt(S.maxHp * 0.3f);
-                int before = S.hp;
-                S.hp = Mathf.Min(S.maxHp, S.hp + heal);
-                S.lastMessage = Loc.Format("map.rest", "休息：回復 {n} HP", ("n", S.hp - before));
+                var ui = RunChoiceUI.Get();
+                int heal = Mathf.Min(S.maxHp - S.hp, Mathf.CeilToInt(S.maxHp * 0.3f));
+                while (true)
+                {
+                    int pick = -1;
+                    yield return ui.PickOption(Loc.Get("ui.restTitle", "休息處"), new[] {
+                        Loc.Format("ui.restHeal", "休息：回復 {n} HP", ("n", heal)),
+                        Loc.Get("ui.restSmith", "鍛造：升級一張行動卡") }, x => pick = x);
+                    var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = ui };
+                    yield return RunCommands.Run(GameData.Reward(pick == 0 ? "rest_heal" : "rest_smith"), ctx);
+                    if (ctx.cancelled) continue;
+                    S.lastMessage = Loc.Get("map.restDone", "休息處") + "：" + string.Join("、", ctx.notes);
+                    break;
+                }
                 break;
             }
             case "event": S.lastMessage = Loc.Get("map.eventTodo", "事件（M4 製作中）"); break;
