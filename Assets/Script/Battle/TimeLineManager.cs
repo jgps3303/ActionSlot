@@ -53,6 +53,7 @@ public class TimeLineManager : MonoBehaviour
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
         InitializeCharacters();
+        BattleHUD.Ensure(TimeLineRect);   // 測試用 HUD：HP/格擋/buff、牌堆預覽
     }
 
     void InitializeCharacters()

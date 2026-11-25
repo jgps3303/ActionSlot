@@ -11,6 +11,11 @@ public abstract class Unit : MonoBehaviour, ISpeedProvider, ITurnHooks
     /// <summary>任何單位死亡時觸發（TimeLineManager 據此移除頭像、判定勝負）。</summary>
     public static event Action<Unit> AnyDied;
 
+    /// <summary>場上所有單位（BattleHUD 用來顯示 HP / 格擋值 / buff）。</summary>
+    public static readonly System.Collections.Generic.List<Unit> All = new System.Collections.Generic.List<Unit>();
+    protected virtual void OnEnable() { if (!All.Contains(this)) All.Add(this); }
+    protected virtual void OnDisable() { All.Remove(this); }
+
     public Slider Hpbar;
     public TimeLineManager timeLineManager;
 

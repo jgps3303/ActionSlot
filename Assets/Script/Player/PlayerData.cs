@@ -132,6 +132,30 @@ public class PlayerData : Unit
         summons.Remove(summonData);
     }
 
+    // ---------- 召喚物排列 ----------
+    [Header("召喚物排列")]
+    [Tooltip("第一隻召喚物相對玩家（畫布座標）的位置")]
+    public Vector2 summonOffset = new Vector2(190f, -20f);
+    [Tooltip("召喚物之間的間距")]
+    public float summonSpacing = 140f;
+
+    /// <summary>召喚物在玩家右側排成一列（原本全部生在同一個點而重疊）。</summary>
+    void LateUpdate()
+    {
+        if (summons.Count == 0) return;
+        var canvasRt = rectTransform != null ? rectTransform.GetComponentInParent<Canvas>()?.rootCanvas.transform as RectTransform : null;
+        if (canvasRt == null) return;
+        if (!UIPos.TryCanvasLocal(transform, canvasRt, out var basePos)) return;
+        int i = 0;
+        foreach (var s in summons)
+        {
+            if (s == null) continue;
+            var local = basePos + summonOffset + new Vector2(summonSpacing * i++, 0f);
+            Vector3 world = canvasRt.TransformPoint(local);
+            s.transform.position = new Vector3(world.x, world.y, s.transform.position.z);
+        }
+    }
+
     /// <summary>召喚物行動後觸發（SandCastle、PlayingWater）。對象：我方全體＝玩家＋所有召喚物。</summary>
     public void OnSummonActed(SummonData actor)
     {

@@ -82,6 +82,9 @@ public class EffectController : MonoBehaviour
         list.Add(new EffectInstance { value = value, duration = duration });
     }
 
+    /// <summary>目前身上有的效果（顯示用）。</summary>
+    public List<EffectId> ActiveIds() => _effects.Where(kv => kv.Value != null && kv.Value.Count > 0).Select(kv => kv.Key).ToList();
+
     public bool Has(EffectId id)
         => _effects.TryGetValue(id, out var list) && list != null && list.Count > 0;
 

@@ -12,3 +12,24 @@ element.fire,#E8592C,,火 屬性標記
 element.water,#2F8FE0,,水 屬性標記
 element.wind,#3FB572,,風 屬性標記
 cost,#141414E6,,佔用格數底
+effect.Speed,#4FC3F7,,buff：速度
+effect.Strength,#E53935,,buff：力量
+effect.Weak,#8D6E63,,buff：虛弱
+effect.Fragile,#AB47BC,,buff：易傷
+effect.ArmorBreak,#78909C,,buff：破甲
+effect.WeakPoint,#FF7043,,buff：弱點
+effect.Burn,#FF5722,,buff：灼傷
+effect.Ignite,#FFB300,,buff：點燃
+effect.ActionSlot,#26A69A,,buff：行動槽
+effect.PrimaryColor,#EC407A,,buff：三原色
+effect.MasterOfBow,#8BC34A,,buff：弓術大師
+effect.FireArmor,#F4511E,,buff：火鎧
+effect.Forge,#BDBDBD,,buff：鍛造
+effect.CostDown,#29B6F6,,buff：佔用格數減少
+effect.PlayingWater,#4DD0E1,,buff：戲水
+effect.SandCastle,#D7CCC8,,buff：沙堡
+effect.Reborn,#66BB6A,,buff：歸來
+effect.RiskingLife,#9575CD,,buff：奮不顧身
+effect.SongPreparing,#F06292,,buff：演奏準備
+effect.NextTurnSlot,#00897B,,buff：下回合行動槽
+effect.NextTurnStrength,#C62828,,buff：下回合臨時力量

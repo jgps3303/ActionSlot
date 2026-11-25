@@ -1,0 +1,345 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// 測試用戰鬥 HUD（執行時生成，不需在場景擺放）：
+/// - 每個單位下方：HP / 格擋值 + buff 方塊（純色＋短名＋數值，滑鼠移上顯示全名）
+/// - 左下/右下：抽牌堆、棄牌堆、消耗堆按鈕（顯示張數，點擊列出內容）
+/// 顏色在 CardStyle.csv（effect.*），文字在 Text.csv（effect.*.short / .name、ui.*）。
+/// </summary>
+public class BattleHUD : MonoBehaviour
+{
+    public static BattleHUD Instance { get; private set; }
+
+    RectTransform root;                       // 根畫布
+    readonly Dictionary<Unit, StatusView> views = new Dictionary<Unit, StatusView>();
+    Text drawBtnText, discardBtnText, exhaustBtnText;
+    GameObject pilePanel;
+    Text pileTitle, pileBody;
+    RectTransform tooltip;
+    Text tooltipText;
+
+    /// <summary>建立 HUD（掛在指定物件所在的根畫布上）。重複呼叫只會有一個。</summary>
+    public static void Ensure(Transform anyUnderCanvas)
+    {
+        if (Instance != null || anyUnderCanvas == null) return;
+        var canvas = anyUnderCanvas.GetComponentInParent<Canvas>();
+        if (canvas == null) return;
+        var rootRt = (RectTransform)canvas.rootCanvas.transform;
+        var go = new GameObject("BattleHUD", typeof(RectTransform));
+        go.layer = rootRt.gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(rootRt, false);
+        Stretch(rt);
+        Instance = go.AddComponent<BattleHUD>();
+        Instance.root = rootRt;
+        Instance.Build();
+    }
+
+    void Build()
+    {
+        drawBtnText = PileButton("DrawPile", new Vector2(0, 0), new Vector2(24, 24), () => ShowPile(PileKind.Draw));
+        discardBtnText = PileButton("DiscardPile", new Vector2(1, 0), new Vector2(-24, 24), () => ShowPile(PileKind.Discard));
+        exhaustBtnText = PileButton("ExhaustPile", new Vector2(1, 0), new Vector2(-24, 84), () => ShowPile(PileKind.Exhaust));
+        BuildPilePanel();
+        BuildTooltip();
+    }
+
+    void LateUpdate()
+    {
+        // 單位狀態
+        foreach (var u in Unit.All)
+            if (u != null && !views.ContainsKey(u)) views[u] = StatusView.Create(this, u);
+        foreach (var dead in views.Keys.Where(k => k == null || !Unit.All.Contains(k)).ToList())
+        {
+            if (views[dead] != null) Destroy(views[dead].gameObject);
+            views.Remove(dead);
+        }
+        foreach (var kv in views) kv.Value.Refresh(root);
+
+        // 牌堆張數
+        var dm = DeckManager.Instance;
+        if (dm != null && dm.currentDeck != null)
+        {
+            drawBtnText.text = $"{T("ui.drawPile")}  {dm.currentDeck.drawPile.Count + dm.currentDeck.forcedTop.Count}";
+            discardBtnText.text = $"{T("ui.discardPile")}  {dm.currentDeck.throwPile.Count}";
+            exhaustBtnText.text = $"{T("ui.exhaustPile")}  {dm.exhaustPile.Count + dm.consumable.Count}";
+        }
+        if (pilePanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
+    }
+
+    // ---------- 牌堆預覽 ----------
+    enum PileKind { Draw, Discard, Exhaust }
+
+    void ShowPile(PileKind kind)
+    {
+        var dm = DeckManager.Instance;
+        if (dm == null) return;
+        var cards = new List<CardData>();
+        string title;
+        switch (kind)
+        {
+            case PileKind.Draw:
+                cards.AddRange(dm.currentDeck.forcedTop); cards.AddRange(dm.currentDeck.drawPile);
+                title = T("ui.drawPile"); break;
+            case PileKind.Discard:
+                cards.AddRange(dm.currentDeck.throwPile); title = T("ui.discardPile"); break;
+            default:
+                cards.AddRange(dm.exhaustPile);
+                cards.AddRange(dm.consumable.Select(DeckManager.DataOf).Where(d => d != null));
+                title = T("ui.exhaustPile"); break;
+        }
+        pileTitle.text = $"{title}（{cards.Count}）";
+        if (cards.Count == 0) pileBody.text = T("ui.empty");
+        else
+        {
+            // 抽牌順序本來就是隨機，依卡名歸類顯示（不洩漏順序）
+            var groups = cards.GroupBy(c => (c.cardDisplayName, c.cardType))
+                              .OrderBy(g => g.Key.cardType).ThenByDescending(g => g.Count()).ThenBy(g => g.Key.cardDisplayName);
+            pileBody.text = string.Join("\n", groups.Select(g =>
+                $"<color=#{ColorUtility.ToHtmlStringRGB(TypeColor(g.Key.cardType))}>■</color> {g.Key.cardDisplayName}  ×{g.Count()}"));
+        }
+        pilePanel.SetActive(true);
+        pilePanel.transform.SetAsLastSibling();
+    }
+
+    static Color TypeColor(CardType t) =>
+        CardDatabase.TryStyle("type." + t, out var st) && st.hasColor ? Color.Lerp(st.color, Color.white, 0.35f) : Color.white;
+
+    void BuildPilePanel()
+    {
+        var dim = Child("PilePanel", (RectTransform)transform);
+        Stretch(dim);
+        var dimImg = dim.gameObject.AddComponent<Image>();
+        dimImg.color = new Color(0, 0, 0, 0.6f);
+        dim.gameObject.AddComponent<Button>().onClick.AddListener(() => pilePanel.SetActive(false));
+        var box = Child("Box", dim);
+        box.sizeDelta = new Vector2(520, 620);
+        box.gameObject.AddComponent<Image>().color = new Color32(30, 30, 36, 245);
+        pileTitle = Label(box, 28, TextAnchor.UpperCenter, FontStyle.Bold);
+        Stretch(pileTitle.rectTransform, new Vector2(16, 16), new Vector2(-16, -16));
+        pileBody = Label(box, 20, TextAnchor.UpperLeft);
+        Stretch(pileBody.rectTransform, new Vector2(32, 48), new Vector2(-32, -64));
+        pileBody.supportRichText = true;
+        var hint = Label(box, 14, TextAnchor.LowerCenter);
+        Stretch(hint.rectTransform, new Vector2(16, 12), new Vector2(-16, -16));
+        hint.color = new Color(1, 1, 1, 0.5f);
+        hint.text = T("ui.closeHint");
+        pilePanel = dim.gameObject;
+        pilePanel.SetActive(false);
+    }
+
+    Text PileButton(string name, Vector2 corner, Vector2 offset, UnityEngine.Events.UnityAction onClick)
+    {
+        var rt = Child(name, (RectTransform)transform);
+        rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+        rt.sizeDelta = new Vector2(170, 48);
+        rt.anchoredPosition = offset;
+        rt.gameObject.AddComponent<Image>().color = new Color32(25, 25, 30, 220);
+        rt.gameObject.AddComponent<Button>().onClick.AddListener(onClick);
+        var t = Label(rt, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+        Stretch(t.rectTransform);
+        return t;
+    }
+
+    // ---------- 提示框 ----------
+    void BuildTooltip()
+    {
+        tooltip = Child("Tooltip", (RectTransform)transform);
+        tooltip.pivot = new Vector2(0, 0);
+        tooltip.sizeDelta = new Vector2(220, 64);
+        var bg = tooltip.gameObject.AddComponent<Image>();
+        bg.color = new Color32(15, 15, 20, 235);
+        bg.raycastTarget = false;
+        tooltipText = Label(tooltip, 16, TextAnchor.MiddleLeft);
+        Stretch(tooltipText.rectTransform, new Vector2(10, 6), new Vector2(-10, -6));
+        tooltip.gameObject.SetActive(false);
+    }
+
+    public void ShowTooltip(string text, Vector2 screenPos)
+    {
+        tooltipText.text = text;
+        tooltip.gameObject.SetActive(true);
+        tooltip.SetAsLastSibling();
+        if (UIPos.TryScreenToCanvas(screenPos + new Vector2(14, 14), root, out var local))
+            tooltip.position = root.TransformPoint(local);
+    }
+
+    public void HideTooltip() => tooltip.gameObject.SetActive(false);
+
+    // ---------- 單位狀態列 ----------
+    class StatusView : MonoBehaviour
+    {
+        Unit unit;
+        Text hpText;
+        RectTransform iconRow;
+        readonly List<BuffIcon> icons = new List<BuffIcon>();
+        BattleHUD hud;
+
+        public static StatusView Create(BattleHUD hud, Unit u)
+        {
+            var rt = Child("Status_" + u.name, (RectTransform)hud.transform);
+            rt.sizeDelta = new Vector2(220, 60);
+            rt.pivot = new Vector2(0.5f, 1f);
+            var v = rt.gameObject.AddComponent<StatusView>();
+            v.unit = u; v.hud = hud;
+            var bar = Child("HP", rt);
+            bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
+            bar.sizeDelta = new Vector2(0, 26);
+            var bg = bar.gameObject.AddComponent<Image>();
+            bg.color = new Color(0, 0, 0, 0.55f); bg.raycastTarget = false;
+            v.hpText = Label(bar, 18, TextAnchor.MiddleCenter, FontStyle.Bold);
+            v.hpText.supportRichText = true;
+            Stretch(v.hpText.rectTransform);
+            v.iconRow = Child("Buffs", rt);
+            v.iconRow.anchorMin = new Vector2(0, 1); v.iconRow.anchorMax = new Vector2(1, 1); v.iconRow.pivot = new Vector2(0.5f, 1);
+            v.iconRow.sizeDelta = new Vector2(0, 30);
+            v.iconRow.anchoredPosition = new Vector2(0, -30);
+            return v;
+        }
+
+        public void Refresh(RectTransform canvasRt)
+        {
+            if (unit == null) return;
+            // 跟著單位（畫面上的正下方）
+            if (UIPos.TryCanvasLocal(unit.transform, canvasRt, out var local))
+                transform.position = canvasRt.TransformPoint(local + new Vector2(0, -34));
+
+            var h = unit.health;
+            if (h != null)
+                hpText.text = $"{T("ui.hp")} {h.HP}/{h.MaxHP}" +
+                              (h.Guard > 0 ? $"   <color=#8FD3FF>{T("ui.guard")} {h.Guard}</color>" : "");
+
+            // buff 方塊
+            var ids = unit.effects != null ? unit.effects.ActiveIds() : new List<EffectController.EffectId>();
+            while (icons.Count < ids.Count) icons.Add(BuffIcon.Create(iconRow, hud));
+            for (int i = 0; i < icons.Count; i++)
+            {
+                bool on = i < ids.Count;
+                icons[i].gameObject.SetActive(on);
+                if (!on) continue;
+                ((RectTransform)icons[i].transform).anchoredPosition = new Vector2((i - (ids.Count - 1) / 2f) * 32f, 0);
+                icons[i].Set(unit.effects, ids[i]);
+            }
+        }
+    }
+
+    class BuffIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        Image bg; Text shortText, valueText;
+        BattleHUD hud; string tip;
+        EffectController.EffectId shown = (EffectController.EffectId)(-1);
+
+        public static BuffIcon Create(RectTransform row, BattleHUD hud)
+        {
+            var rt = Child("Buff", row);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1); rt.pivot = new Vector2(0.5f, 1);
+            rt.sizeDelta = new Vector2(28, 28);
+            var b = rt.gameObject.AddComponent<BuffIcon>();
+            b.hud = hud;
+            b.bg = rt.gameObject.AddComponent<Image>();
+            b.shortText = Label(rt, 15, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(b.shortText.rectTransform);
+            b.valueText = Label(rt, 12, TextAnchor.LowerRight, FontStyle.Bold);
+            Stretch(b.valueText.rectTransform, new Vector2(0, -2), new Vector2(1, 0));
+            var ol = b.valueText.gameObject.AddComponent<Outline>();
+            ol.effectColor = Color.black;
+            return b;
+        }
+
+        public void Set(EffectController ec, EffectController.EffectId id)
+        {
+            var def = EffectDefs.Get(id);
+            if (shown != id)
+            {
+                shown = id;
+                var sp = CardDatabase.TryStyle("effect." + id, out var st) ? CardDatabase.LoadSprite(st.image, "CardStyle") : null;
+                bg.sprite = sp;
+                bg.color = sp != null ? Color.white : (st.hasColor ? st.color : Color.gray);
+                shortText.text = sp != null ? "" : T($"effect.{id}.short", id.ToString().Substring(0, 1));
+            }
+            string value;
+            int dur = ec.Duration(id);
+            if (def.kind == EffectKind.Duration) value = dur < 0 ? "∞" : dur.ToString();
+            else
+            {
+                float total = ec.Total(id);
+                value = id == EffectController.EffectId.Speed && total > 0 ? "+" + Mathf.RoundToInt(total) : Mathf.RoundToInt(total).ToString();
+            }
+            valueText.text = value;
+            string name = T($"effect.{id}.name", id.ToString());
+            tip = def.kind == EffectKind.Duration ? $"{name}\n剩餘 {(dur < 0 ? "永久" : dur + " 回合")}"
+                : $"{name} {value}" + (dur > 0 ? $"\n（其中有效果 {dur} 回合後到期）" : "");
+        }
+
+        public void OnPointerEnter(PointerEventData e) => hud.ShowTooltip(tip, e.position);
+        public void OnPointerExit(PointerEventData e) => hud.HideTooltip();
+    }
+
+    // ---------- 小工具 ----------
+    static string T(string key, string fallback = null) => CardDatabase.Text(key, fallback ?? key);
+
+    static RectTransform Child(string name, RectTransform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(parent, false);
+        return rt;
+    }
+
+    static void Stretch(RectTransform rt, Vector2 min = default, Vector2 max = default)
+    {
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = min; rt.offsetMax = max;
+    }
+
+    static Text Label(RectTransform parent, int size, TextAnchor align, FontStyle style = FontStyle.Normal)
+    {
+        var rt = Child("Text", parent);
+        var t = rt.gameObject.AddComponent<Text>();
+        t.font = CardView.UIFont;
+        t.fontSize = size; t.alignment = align; t.fontStyle = style;
+        t.color = Color.white; t.raycastTarget = false;
+        t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+        return t;
+    }
+}
+
+/// <summary>畫布座標換算（同時支援 UI 物件與世界座標的 Sprite，Overlay / Camera 畫布皆可）。</summary>
+public static class UIPos
+{
+    /// <summary>物件「底部中央」的螢幕座標：UI 物件用所屬畫布的攝影機，Sprite 等世界物件用主攝影機。</summary>
+    public static Vector2 ScreenBottomCenter(Transform t)
+    {
+        if (t is RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            var canvas = rt.GetComponentInParent<Canvas>();
+            return RectTransformUtility.WorldToScreenPoint(CanvasCamera(canvas != null ? canvas.rootCanvas : null), (c[0] + c[3]) * 0.5f);
+        }
+        var sr = t.GetComponentInChildren<SpriteRenderer>();
+        Vector3 world = sr != null ? new Vector3(sr.bounds.center.x, sr.bounds.min.y, sr.bounds.center.z) : t.position;
+        return RectTransformUtility.WorldToScreenPoint(Camera.main, world);
+    }
+
+    /// <summary>物件底部中央 → 根畫布本地座標。</summary>
+    public static bool TryCanvasLocal(Transform t, RectTransform canvasRt, out Vector2 local)
+        => TryScreenToCanvas(ScreenBottomCenter(t), canvasRt, out local);
+
+    /// <summary>畫布用來換算的攝影機（Overlay 畫布為 null）。</summary>
+    public static Camera CanvasCamera(Canvas canvas)
+    {
+        if (canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
+        return canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+    }
+
+    public static bool TryScreenToCanvas(Vector2 screen, RectTransform canvasRt, out Vector2 local)
+    {
+        return RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, screen, CanvasCamera(canvasRt.GetComponent<Canvas>()), out local);
+    }
+}

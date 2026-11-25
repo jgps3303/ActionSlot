@@ -144,6 +144,14 @@ def main():
     tmap = {t['key']: t for t in texts}
     for k in [f'type.{x}' for x in enums['type']] + [f'element.{x}' for x in ELEMENTS]:
         if k not in tmap or not tmap[k]['zh-TW'].strip(): warn(f'Text.csv：缺少卡面標籤 {k}')
+    # buff 顯示：每個 EffectId 都要有顏色（CardStyle effect.*）與短名/全名（Text effect.*.short/.name）
+    ec_src = open(os.path.join(SCRIPT, 'Effect', 'EffectController.cs'), encoding='utf-8-sig').read()
+    effect_ids = [re.sub(r'\s*=.*', '', x).strip() for x in
+                  re.sub(r'//[^\n]*', '', re.search(r'enum\s+EffectId\s*\{([^}]*)\}', ec_src).group(1)).split(',') if x.strip()]
+    for eid in effect_ids:
+        if f'effect.{eid}' not in styles: warn(f'CardStyle.csv：缺少 buff 顏色 effect.{eid}')
+        for part in ('short', 'name'):
+            if f'effect.{eid}.{part}' not in tmap: warn(f'Text.csv：缺少 buff 名稱 effect.{eid}.{part}')
     for cid in ids:
         for part in ('name', 'desc'):
             k = f'card.{cid}.{part}'

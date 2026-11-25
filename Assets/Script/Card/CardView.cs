@@ -28,7 +28,7 @@ public class CardView : MonoBehaviour
 
     private static Font _font;
     /// <summary>系統中文字型（微軟正黑體 → 微軟雅黑 → Arial）。內建字型沒有中文字形。</summary>
-    private static Font UIFont
+    public static Font UIFont
     {
         get
         {
