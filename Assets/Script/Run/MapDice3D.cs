@@ -12,7 +12,10 @@ public class MapDice3D : MonoBehaviour
 {
     const int Cell = 128;                                     // 每面貼圖大小（atlas 3×2）
     static readonly Vector3[] Normals = { Vector3.back, Vector3.forward, Vector3.left, Vector3.right, Vector3.up, Vector3.down };
-    static readonly Vector3 LightDir = new Vector3(-0.4f, 0.6f, -0.7f).normalized;
+    // 光從上方（桌面法線方向）略偏右照下：頂面最亮、右側面次之、左側面最暗
+    static readonly Vector3 LightDir = new Vector3(0.35f, -0.8f, 0.45f).normalized;
+    // 與棋盤磚塊相同的斜視角：菱形頂面高寬比 1:2 → 俯角 30°
+    const float ViewElevation = 30f;
 
     MeshFilter mf;
     Mesh mesh;
@@ -44,53 +47,59 @@ public class MapDice3D : MonoBehaviour
 
     /// <summary>朝向：讓第 face 面朝鏡頭，再微傾露出頂面與側面。</summary>
     /// <summary>
-    /// 讓第 face 面「擺正」朝向鏡頭：面的法線 → -Z（朝鏡頭），面的上方 → 畫面上方（點陣不會歪）。
+    /// 靜止姿勢：第 face 面朝上（桌面法線），用與棋盤磚塊相同的斜視角呈現（看得到頂面與兩個側面）。
+    /// yawStep：繞桌面法線轉 45°＋90°×yawStep（四種擺法都與棋盤菱形對齊）。
     /// </summary>
-    public static Quaternion FaceRotation(int face)
+    public static Quaternion RestRotation(int face, int yawStep)
     {
+        float e = ViewElevation * Mathf.Deg2Rad;
+        var tableUp = new Vector3(0f, Mathf.Cos(e), -Mathf.Sin(e));        // 桌面法線（朝上、略朝鏡頭）
+        var tableFwd = new Vector3(0f, Mathf.Sin(e), Mathf.Cos(e));        // 桌面上「往遠處」的方向
+        var table = Quaternion.LookRotation(tableFwd, tableUp);            // 桌面座標 → 世界
+        var yaw = Quaternion.AngleAxis(45f + 90f * yawStep, Vector3.up);   // 桌面上轉向，對齊菱形
         Vector3 n = Normals[face];
-        Vector3 up = FaceUp(n);
-        // 世界朝向（前＝-Z 指向鏡頭、上＝+Y） × 面的本地朝向的反轉
-        return Quaternion.LookRotation(Vector3.back, Vector3.up) * Quaternion.Inverse(Quaternion.LookRotation(n, up));
+        var faceToTable = Quaternion.Inverse(Quaternion.LookRotation(FaceUp(n), n));   // 結果面 → +Y、面的上方 → +Z
+        return table * yaw * faceToTable;
     }
 
     /// <summary>每個面在貼圖上的「上方」（與 BuildCube 的 UV 方向一致）。</summary>
     static Vector3 FaceUp(Vector3 n) => Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up;
 
+    int restFace, restYaw;
+
     /// <summary>
-    /// 拋擲：從畫面外進場，在整張棋盤上彈跳翻滾（經過 bounces 個隨機落點），最後停在目前位置，
-    /// 擲到的面擺正朝向鏡頭。area＝可亂滾的範圍（相對骰子父物件的半寬/半高）。
+    /// 拋擲：從畫面外拋進來，翻滾並彈跳三次（越來越低），停在 restPos，結果面朝上（斜視角 3D）。
+    /// landed：靜止時呼叫（MapScreen 等全部靜止後再一起移到中間）。
     /// </summary>
-    public void Throw(Vector2 area, int face, float duration, Action done)
+    public void Throw(Vector3 restPos, Vector3 from, int face, int yawStep, float delay, Action landed)
     {
-        var target = transform.localPosition;
+        restFace = face; restYaw = yawStep;
         var rnd = new System.Random(Index * 97 + Time.frameCount);
         float R(float a) => (float)(rnd.NextDouble() * 2 - 1) * a;
-        // 進場點：畫面下緣外隨機一側；中途 3 個落點散在整張棋盤
-        var pts = new List<Vector3>
-        {
-            new Vector3(R(area.x), -area.y * 1.4f, 0),
-            new Vector3(R(area.x * 0.9f), R(area.y * 0.8f), 0),
-            new Vector3(R(area.x * 0.9f), R(area.y * 0.8f), 0),
-            new Vector3(R(area.x * 0.6f), R(area.y * 0.5f), 0),
-            target,
-        };
-        transform.localPosition = pts[0];
         transform.DOKill();
-        transform.DOLocalPath(pts.GetRange(1, pts.Count - 1).ToArray(), duration, PathType.CatmullRom).SetEase(Ease.OutCubic);
-        // 彈跳感：沿路忽大忽小（像離鏡頭近遠）
-        float baseScale = transform.localScale.x;
-        transform.DOScale(baseScale * 1.25f, duration / 6f).SetLoops(6, LoopType.Yoyo).SetEase(Ease.OutQuad)
-                 .OnComplete(() => transform.localScale = Vector3.one * baseScale);
-        // 翻滾：越來越慢，最後 0.3 秒轉正到結果
-        var axis = new Vector3(R(1) + 0.4f, R(1) + 0.4f, R(1)).normalized;
-        float speed = 1100f + (float)rnd.NextDouble() * 500f;
-        DOVirtual.Float(1f, 0.15f, duration - 0.3f, k => transform.Rotate(axis, speed * k * Time.deltaTime, Space.World))
-                 .OnComplete(() => transform.DOLocalRotateQuaternion(FaceRotation(face), 0.3f).SetEase(Ease.OutBack)
-                                            .OnComplete(() => done?.Invoke()));
+        transform.localPosition = from;
+        var b1 = restPos + new Vector3(R(0.8f), R(0.4f), 0);
+        var b2 = restPos + new Vector3(R(0.35f), R(0.2f), 0);
+        var seq = DOTween.Sequence();
+        seq.AppendInterval(delay);
+        seq.Append(transform.DOLocalJump(b1, 2.2f, 1, 0.55f).SetEase(Ease.Linear));
+        seq.Append(transform.DOLocalJump(b2, 0.9f, 1, 0.32f).SetEase(Ease.Linear));
+        seq.Append(transform.DOLocalJump(restPos, 0.35f, 1, 0.2f).SetEase(Ease.OutQuad));
+        float flight = 0.55f + 0.32f + 0.2f;
+        // 翻滾：越來越慢，最後 0.18 秒轉到靜止姿勢
+        var axis = new Vector3(R(1) + 0.5f, R(1), R(1) + 0.3f).normalized;
+        float speed = 1000f + (float)rnd.NextDouble() * 500f;
+        seq.Insert(delay, DOVirtual.Float(1f, 0.1f, flight - 0.18f, k => transform.Rotate(axis, speed * k * Time.deltaTime, Space.World)));
+        seq.Insert(delay + flight - 0.18f, transform.DOLocalRotateQuaternion(RestRotation(face, yawStep), 0.18f).SetEase(Ease.OutQuad));
+        seq.OnComplete(() => landed?.Invoke());
     }
 
-    public void Settle(int face) { transform.localRotation = FaceRotation(face); }
+    /// <summary>從靜止處移到中間（維持 3D 靜止姿勢）。</summary>
+    public void MoveTo(Vector3 pos, float duration) =>
+        transform.DOLocalMove(pos, duration).SetEase(Ease.InOutQuad);
+
+    /// <summary>直接擺在位置上（不播動畫，例如切語言重建畫面）。</summary>
+    public void Settle(int face) { restFace = face; transform.localRotation = RestRotation(face, 0); }
 
     // 明暗：依世界座標的面朝向計算（轉動時跟著變）
     void LateUpdate()

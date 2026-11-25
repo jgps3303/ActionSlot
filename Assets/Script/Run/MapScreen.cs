@@ -184,14 +184,38 @@ public class MapScreen : MonoBehaviour
         var center = board.WorldBounds().center;
         diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
         float gap = 1.35f, x0 = -(n - 1) * gap / 2f;
+        // 投擲落點：散在棋盤上、彼此不重疊
+        var rng = new System.Random(Time.frameCount);
+        var ext = board.WorldBounds().extents;
+        var restPositions = new List<Vector3>();
+        for (int k = 0; k < n; k++)
+        {
+            Vector3 p = Vector3.zero;
+            for (int tries = 0; tries < 30; tries++)
+            {
+                p = new Vector3((float)(rng.NextDouble() * 2 - 1) * ext.x * 0.6f, (float)(rng.NextDouble() * 2 - 1) * ext.y * 0.55f, 0);
+                if (restPositions.TrueForAll(q => Vector3.Distance(p, q) > 1.6f)) break;
+            }
+            restPositions.Add(p);
+        }
+        int landedCount = 0;
         for (int k = 0; k < n; k++)
         {
             var d = MapDice3D.Create(diceRoot, k, S.dice, 0.95f);
             d.transform.localPosition = new Vector3(x0 + k * gap, 0, 0);
             int face = S.pendingRollFaces[k];
-            // 在整張棋盤上亂滾，最後停在中間、擲到的面擺正朝向鏡頭
-            var area = new Vector2(board.WorldBounds().extents.x * 0.9f, board.WorldBounds().extents.y * 0.9f);
-            if (animate) d.Throw(area, face, 1.1f + k * 0.15f, null);
+            if (animate)
+            {
+                // 正常投擲：拋到棋盤上隨機位置、彈跳後靜止（3D 斜視角、結果面朝上）；全部靜止後再一起移到中間
+                var rest = restPositions[k];
+                var from = new Vector3(rest.x * 0.3f + (k - 1) * 1.5f, -cam.orthographicSize * 1.15f, 0);
+                var slot = new Vector3(x0 + k * gap, 0, 0);
+                d.Throw(rest, from, face, rng.Next(4), k * 0.12f, () =>
+                {
+                    if (++landedCount == n)
+                        DOVirtual.DelayedCall(0.4f, () => { foreach (var dd in dice3d) if (dd != null) dd.MoveTo(new Vector3(x0 + dd.Index * gap, 0, 0), 0.45f); });
+                });
+            }
             else d.Settle(face);
             dice3d.Add(d);
         }
