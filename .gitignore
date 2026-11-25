@@ -19,3 +19,6 @@
 
 # Crash / error reports
 sysinfo.txt
+
+# IDE 自動產生的方案檔
+*.slnx
