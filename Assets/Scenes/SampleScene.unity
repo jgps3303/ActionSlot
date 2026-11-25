@@ -1333,6 +1333,15 @@ MonoBehaviour:
   - Warming
   - GreenMelody
   - WindSong
+  - Forging
+  - Forging
+  - Hurricane
+  - Hiding
+  - Aiming
+  - FireWork
+  - SmithWisdom
+  - TwineShoot
+  - PreparingShoot
   currentDeck:
     hand: []
   consumable: []

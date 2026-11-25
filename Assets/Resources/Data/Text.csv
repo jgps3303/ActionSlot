@@ -1,4 +1,6 @@
 ﻿key,zh-TW,en
+ui.slots,行動槽,
+ui.dice,骰子,
 effect.Speed.short,速,
 effect.Speed.name,速度,
 effect.Strength.short,力,

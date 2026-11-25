@@ -17,6 +17,9 @@ public class BattleHUD : MonoBehaviour
     RectTransform root;                       // 根畫布
     readonly Dictionary<Unit, StatusView> views = new Dictionary<Unit, StatusView>();
     Text drawBtnText, discardBtnText, exhaustBtnText;
+    Text slotText;                            // 行動槽：已用 / 本回合總數 + 骰子
+    ActionBarManager abm;
+    DiceManager dice;
     GameObject pilePanel;
     Text pileTitle, pileBody;
     RectTransform tooltip;
@@ -42,6 +45,16 @@ public class BattleHUD : MonoBehaviour
     void Build()
     {
         drawBtnText = PileButton("DrawPile", new Vector2(0, 0), new Vector2(24, 24), () => ShowPile(PileKind.Draw));
+        // 行動槽顯示（抽牌堆按鈕上方）
+        var slot = Child("ActionSlots", (RectTransform)transform);
+        slot.anchorMin = slot.anchorMax = slot.pivot = new Vector2(0, 0);
+        slot.sizeDelta = new Vector2(360, 76);
+        slot.anchoredPosition = new Vector2(24, 84);
+        var slotBg = slot.gameObject.AddComponent<Image>();
+        slotBg.color = new Color32(25, 25, 30, 220); slotBg.raycastTarget = false;
+        slotText = Label(slot, 22, TextAnchor.MiddleLeft, FontStyle.Bold);
+        slotText.supportRichText = true;
+        Stretch(slotText.rectTransform, new Vector2(14, 4), new Vector2(-10, -4));
         discardBtnText = PileButton("DiscardPile", new Vector2(1, 0), new Vector2(-24, 24), () => ShowPile(PileKind.Discard));
         exhaustBtnText = PileButton("ExhaustPile", new Vector2(1, 0), new Vector2(-24, 84), () => ShowPile(PileKind.Exhaust));
         BuildPilePanel();
@@ -59,6 +72,19 @@ public class BattleHUD : MonoBehaviour
             views.Remove(dead);
         }
         foreach (var kv in views) kv.Value.Refresh(root);
+
+        // 行動槽：■ 已用、□ 可用；骰子點數
+        if (abm == null) abm = FindAnyObjectByType<ActionBarManager>();
+        if (dice == null) dice = FindAnyObjectByType<DiceManager>();
+        if (abm != null)
+        {
+            int total = abm.TotalSlot, used = abm.CurrentSlot;
+            string boxes = new string('■', Mathf.Clamp(used, 0, 20)) + new string('□', Mathf.Clamp(total - used, 0, 20));
+            string extra = abm.ExtraSlot + abm.turnExtraSlot > 0 ? $"（含額外 {abm.ExtraSlot + abm.turnExtraSlot}）" : "";
+            string roll = dice != null && dice.lastRollFaces.Count > 0
+                ? $"\n<size=16>{T("ui.dice")} " + string.Join("+", dice.lastRollFaces.Select(f => f.point)) + $" = {dice.totalPoint}</size>" : "";
+            slotText.text = $"{T("ui.slots")} <color=#FFD54F>{boxes}</color> {used}/{total}{extra}{roll}";
+        }
 
         // 牌堆張數
         var dm = DeckManager.Instance;
