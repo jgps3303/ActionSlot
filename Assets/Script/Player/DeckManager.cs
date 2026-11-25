@@ -15,6 +15,10 @@ public class DeckManager : MonoBehaviour
     public bool useTestDeck = false;
     [Tooltip("測試牌組（卡名）")]
     public List<string> testDeckByName = new List<string>();
+    [Tooltip("測試牌組模式：每回合額外行動槽（冒險戰鬥不受影響）")]
+    public int testExtraSlots = 3;
+    [Tooltip("測試牌組模式：每回合額外抽牌（冒險戰鬥不受影響）")]
+    public int testExtraDraw = 2;
     private DeckState mainDeck = new DeckState();
     public DeckState currentDeck;
     /// <summary>打出後消耗的手牌物件（已 SetActive(false)）。</summary>
@@ -57,7 +61,11 @@ public class DeckManager : MonoBehaviour
         else if (useTestDeck)
         {
             AddByNames(testDeckByName, "testDeckByName");
-            Debug.Log($"[DeckManager] 使用測試牌組（{mainDeck.drawPile.Count} 張）");
+            // 測試方便：多給行動槽與抽牌（只有測試牌組模式）
+            if (!TryGetComponent<ActionBarManager>(out var abm)) abm = FindAnyObjectByType<ActionBarManager>();
+            if (abm != null) abm.ExtraSlot += testExtraSlots;
+            extraDraw += testExtraDraw;
+            Debug.Log($"[DeckManager] 使用測試牌組（{mainDeck.drawPile.Count} 張，行動槽 +{testExtraSlots}、抽牌 +{testExtraDraw}）");
         }
         else
         {

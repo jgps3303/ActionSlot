@@ -1310,38 +1310,37 @@ MonoBehaviour:
   - OverDrawShoot
   useTestDeck: 1
   testDeckByName:
-  - Hook
-  - ElfPrank
-  - SmokeGrenade
-  - DirectAttack
-  - DirectAttack
-  - Campfire
-  - Strong
-  - BasicShoot
-  - BasicShoot
-  - Mist
   - Forging
-  - FireShoot
-  - Ignite
-  - Magma
-  - Cyclone
-  - PrairieFire
-  - WindBomb
-  - Stumble
+  - Forging
+  - BasicShoot
+  - BasicShoot
+  - Hurricane
+  - Dash
+  - Hiding
+  - WindElf
+  - WindEnchant
+  - WindGuard
+  - WindShoot
+  - WaterEnchant
+  - DragonBless
+  - OverDrawShoot
+  - DelayShoot
+  - Hook
+  - TwineShoot
+  - SmokeGrenade
+  - Puddle
+  - ElfPrank
+  - SummonWaterFighter
   - SummonWaterFighter
   - SummonWaterGuardian
-  - Warming
-  - GreenMelody
-  - WindSong
-  - Forging
-  - Forging
-  - Hurricane
-  - Hiding
-  - Aiming
-  - FireWork
-  - SmithWisdom
-  - TwineShoot
-  - PreparingShoot
+  - SummonMoonLightWolf
+  - SummonMoonLightWolf
+  - Encourage
+  - EveryBodyGO
+  - PushUp
+  - TidalSlash
+  - TidalSlash
+  - Storm
   currentDeck:
     hand: []
   consumable: []
