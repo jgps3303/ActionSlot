@@ -183,7 +183,8 @@ public class CardView : MonoBehaviour
         if (idx >= 0)
         {
             int count = abm.ActionSlot.Count;
-            string tag = idx == 0 ? "前奏" : (idx == count - 1 ? "終曲" : "");
+            // 只有一張時同時是第一格與最後一格：前奏與終曲都會觸發
+            string tag = count == 1 ? "前奏・終曲" : idx == 0 ? "前奏" : (idx == count - 1 ? "終曲" : "");
             order = (idx + 1).ToString() + (tag != "" ? "\n<size=20>" + tag + "</size>" : "");
             target = TargetLabel(abm, action);
         }
