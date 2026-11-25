@@ -33,7 +33,12 @@ public class DiceManager : MonoBehaviour
         public int duration;
         public BuffStackType stackType = BuffStackType.StackValue;
         public EffectTarget target = EffectTarget.Self;
+        /// <summary>適用範圍：戰鬥擲到時觸發，或地圖擲到（且有用到這顆）時觸發。</summary>
+        public EnchantScope scope = EnchantScope.Battle;
+        /// <summary>地圖附魔的效果指令（例：gold:+10、hp:+5、steps:+1；M4 擴充為完整效果指令）。</summary>
+        public string mapCommand;
     }
+    public enum EnchantScope { Battle, Map }
     public enum EffectTarget
     {
         Self,
@@ -116,6 +121,7 @@ public class DiceManager : MonoBehaviour
         for (int i = 0; i < face.enchants.Count; i++)
         {
             var en = face.enchants[i];
+            if (en.scope != EnchantScope.Battle) continue;   // 地圖附魔在戰鬥中不觸發
 
             if (en.target == EffectTarget.Self)
             {

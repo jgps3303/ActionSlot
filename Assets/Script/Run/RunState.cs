@@ -38,6 +38,8 @@ public class RunState
     public int lap;
     /// <summary>已擲出、尚未選擇的 3 顆骰點數（存起來避免重新整理畫面就能重擲）。</summary>
     public List<int> pendingRoll;
+    /// <summary>pendingRoll 每顆對應的骰面索引（判斷有沒有附魔）。</summary>
+    public List<int> pendingRollFaces;
 
     /// <summary>開始一個大關：依模板生成棋盤、回到起點、補滿擲骰次數。</summary>
     public void StartAct()

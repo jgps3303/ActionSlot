@@ -27,6 +27,7 @@ public class MapScreen : MonoBehaviour
     GameObject rollButton, bossButton, deckPanel;
     RectTransform deckContent;
     bool moving;
+    string moveNote;   // 這次移動觸發的地圖附魔（接在落點訊息前）
 
     void Start()
     {
@@ -136,7 +137,8 @@ public class MapScreen : MonoBehaviour
     {
         if (moving || S.gameOver || S.rollsLeft <= 0) return;
         var rng = S.NextRng();
-        S.pendingRoll = Enumerable.Range(0, 3).Select(_ => S.dice[rng.Next(S.dice.Count)].point).ToList();
+        S.pendingRollFaces = Enumerable.Range(0, 3).Select(_ => rng.Next(S.dice.Count)).ToList();
+        S.pendingRoll = S.pendingRollFaces.Select(i => S.dice[i].point).ToList();
         ShowOptions();
         Refresh();
     }
@@ -146,27 +148,33 @@ public class MapScreen : MonoBehaviour
     {
         ClearOptions();
         var r = S.pendingRoll;
-        var opts = new List<(int steps, string label)> { (r.Sum(), Loc.Format("map.useAll", "全用 {a}+{b}+{c}", ("a", r[0]), ("b", r[1]), ("c", r[2]))) };
+        var faces = S.pendingRollFaces ?? new List<int> { -1, -1, -1 };
+        string F(int k) => r[k] + (MapEnchants(faces[k]).Any() ? "★" : "");
+        var opts = new List<(int steps, string label, List<int> used)>
+            { (r.Sum(), Loc.Format("map.useAll", "全用 {a}+{b}+{c}", ("a", F(0)), ("b", F(1)), ("c", F(2))), new List<int> { 0, 1, 2 }) };
         for (int i = 0; i < 3; i++)
         {
-            var kept = r.Where((_, k) => k != i).ToList();
-            opts.Add((kept.Sum(), Loc.Format("map.dropOne", "捨掉 {d}（用 {a}+{b}）", ("d", r[i]), ("a", kept[0]), ("b", kept[1]))));
+            var kept = Enumerable.Range(0, 3).Where(k => k != i).ToList();
+            opts.Add((kept.Sum(k => r[k]), Loc.Format("map.dropOne", "捨掉 {d}（用 {a}+{b}）", ("d", F(i)), ("a", F(kept[0])), ("b", F(kept[1]))), kept));
         }
-        var unique = opts.GroupBy(o => o.steps).Select(g => g.First()).OrderByDescending(o => o.steps).ToList();
+        // 步數相同、且觸發的地圖附魔也相同才合併（捨掉哪顆會影響附魔時讓玩家自己選）
+        string Sig((int steps, string label, List<int> used) o) =>
+            o.steps + "|" + string.Join(",", o.used.SelectMany(k => MapEnchants(faces[k]).Select(e => e.mapCommand)).OrderBy(x => x));
+        var unique = opts.GroupBy(Sig).Select(g => g.First()).OrderByDescending(o => o.steps).ToList();
 
         // 骰子結果
         var dice = Label(Rect(optionRow, "Dice", new Vector2(0.5f, 1), new Vector2(0, 60), new Vector2(800, 50)), 30, TextAnchor.MiddleCenter, FontStyle.Bold);
         Stretch(dice.rectTransform);
-        dice.text = Loc.Get("map.diceResult", "骰出：") + string.Join("　", r.Select(v => $"[{v}]"));
+        dice.text = Loc.Get("map.diceResult", "骰出：") + string.Join("　", Enumerable.Range(0, 3).Select(k => $"[{F(k)}]"));
 
         float w = 300, gap = 20, x0 = -(unique.Count - 1) * (w + gap) / 2f;
         for (int k = 0; k < unique.Count; k++)
         {
-            var (steps, label) = unique[k];
+            var (steps, label, used) = unique[k];
             int dest = (S.boardPos + steps) % S.board.Count;
             bool passStart = S.boardPos + steps >= S.board.Count;
             var btn = Button(optionRow, Loc.Format("map.steps", "{n} 步", ("n", steps)) + "\n<size=18>" + label + "</size>",
-                             new Vector2(0.5f, 0.5f), new Vector2(x0 + k * (w + gap), 0), new Vector2(w, 100), () => StartCoroutine(Move(steps)));
+                             new Vector2(0.5f, 0.5f), new Vector2(x0 + k * (w + gap), 0), new Vector2(w, 100), () => StartCoroutine(Move(steps, used)));
             btn.GetComponentInChildren<Text>().supportRichText = true;
             var hover = btn.gameObject.AddComponent<HoverCallback>();
             hover.onEnter = () =>
@@ -189,11 +197,21 @@ public class MapScreen : MonoBehaviour
     }
 
     // ---------- 移動 ----------
-    IEnumerator Move(int steps)
+    IEnumerator Move(int steps, List<int> used = null)
     {
         if (moving) yield break;
         moving = true;
+        var faces = S.pendingRollFaces;
         S.pendingRoll = null;
+        S.pendingRollFaces = null;
+        // 地圖附魔：只有實際用到的骰面才觸發
+        var notes = new List<string>();
+        if (used != null && faces != null)
+            foreach (var k in used)
+                foreach (var en in MapEnchants(faces[k]))
+                    steps += ApplyMapCommand(en.mapCommand, notes);
+        moveNote = notes.Count > 0 ? Loc.Get("map.enchant", "地圖附魔：") + string.Join("、", notes) : null;
+        if (moveNote != null) S.lastMessage = moveNote;
         S.rollsLeft--;
         ClearOptions();
         Refresh();
@@ -214,6 +232,32 @@ public class MapScreen : MonoBehaviour
         }
         moving = false;
         Land();
+    }
+
+    IEnumerable<DiceManager.enchant> MapEnchants(int faceIndex) =>
+        faceIndex < 0 || faceIndex >= S.dice.Count ? Enumerable.Empty<DiceManager.enchant>()
+            : S.dice[faceIndex].enchants.Where(e => e.scope == DiceManager.EnchantScope.Map && !string.IsNullOrEmpty(e.mapCommand));
+
+    /// <summary>
+    /// 地圖附魔效果指令（暫定最小集合，M4 擴充並與事件共用）：gold:+N、hp:+N、steps:+N，可用 ; 串接。
+    /// 回傳額外步數。
+    /// </summary>
+    int ApplyMapCommand(string command, List<string> notes)
+    {
+        int extraSteps = 0;
+        foreach (var part in command.Split(';'))
+        {
+            var kv = part.Trim().Split(':');
+            if (kv.Length != 2 || !int.TryParse(kv[1].Trim().TrimStart('+'), out int n)) { Debug.LogWarning("[地圖附魔] 看不懂的指令：" + part); continue; }
+            switch (kv[0].Trim())
+            {
+                case "gold": S.gold = Mathf.Max(0, S.gold + n); notes.Add(Loc.Format("map.cmdGold", "金錢 {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
+                case "hp": S.hp = Mathf.Clamp(S.hp + n, 0, S.maxHp); notes.Add(Loc.Format("map.cmdHp", "HP {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
+                case "steps": extraSteps += n; notes.Add(Loc.Format("map.cmdSteps", "步數 {n}", ("n", (n >= 0 ? "+" : "") + n))); break;
+                default: Debug.LogWarning("[地圖附魔] 未知效果：" + kv[0]); break;
+            }
+        }
+        return extraSteps;
     }
 
     /// <summary>停下的格子觸發。</summary>
@@ -244,6 +288,8 @@ public class MapScreen : MonoBehaviour
             case "shop": S.lastMessage = Loc.Get("map.shopTodo", "商店（M4 製作中）"); break;
             default: S.lastMessage = Loc.Get("map.backToStart", "回到起點"); break;
         }
+        if (!string.IsNullOrEmpty(moveNote)) S.lastMessage = moveNote + "　" + S.lastMessage;
+        moveNote = null;
         Refresh();
     }
 

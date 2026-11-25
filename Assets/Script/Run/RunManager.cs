@@ -29,6 +29,16 @@ public class RunManager : MonoBehaviour
     public void NewRun(int? seed = null, string deckId = "starter")
     {
         State = RunState.NewRun(seed ?? System.Environment.TickCount, deckId);
+        if (deckId == "test")
+        {
+            // 測試用骰面附魔（正式內容由 M4 事件提供）：上＝2 點＋地圖附魔加金錢；下＝戰鬥附魔力量
+            State.dice[0].point = 2;
+            State.dice[0].enchants.Add(new DiceManager.enchant { scope = DiceManager.EnchantScope.Map, mapCommand = "gold:+10" });
+            State.dice[1].enchants.Add(new DiceManager.enchant
+            {
+                scope = DiceManager.EnchantScope.Battle, effectId = EffectController.EffectId.Strength, value = 1, duration = 1,
+            });
+        }
         State.lastMessage = Loc.Get("run.start", "冒險開始");
     }
 

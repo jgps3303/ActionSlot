@@ -1,4 +1,8 @@
 ﻿key,zh-TW,en
+map.enchant,地圖附魔：,Map enchant: 
+map.cmdGold,金錢 {n},Gold {n}
+map.cmdHp,HP {n},HP {n}
+map.cmdSteps,步數 {n},Steps {n}
 map.roll,擲骰,Roll
 map.challengeBoss,挑戰頭目,Fight the boss
 map.rollsLeft,剩餘擲骰 {n} 次,{n} rolls left
