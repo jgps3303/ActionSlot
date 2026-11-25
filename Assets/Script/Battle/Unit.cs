@@ -24,6 +24,9 @@ public abstract class Unit : MonoBehaviour, ISpeedProvider, ITurnHooks
     public bool IsDead { get; private set; }
 
     protected abstract float BaseSpeed { get; }
+
+    /// <summary>顯示名稱（時間軸提示等）。</summary>
+    public virtual string DisplayName => name;
     /// <summary>血條相對單位的 Y 偏移（畫布座標）。</summary>
     protected virtual float HpBarYOffset => 50f;
 

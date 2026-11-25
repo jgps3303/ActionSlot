@@ -1,4 +1,9 @@
 ﻿key,zh-TW,en
+ui.player,玩家,Player
+ui.delayZone,推遲,Delayed
+ui.acting,行動中,Acting
+ui.progress,進度 {p}%,Progress {p}%
+ui.speed,速度 {s},Speed {s}
 map.testRun,測試冒險,Test run
 map.title,第 {n} 大關,Act {n}
 map.status,HP {hp}/{max}　金錢 {gold}　牌組 {deck} 張,HP {hp}/{max}   Gold {gold}   Deck {deck}

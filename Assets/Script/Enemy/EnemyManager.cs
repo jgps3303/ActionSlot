@@ -5,6 +5,10 @@ public class EnemyManager : Unit
 {
     public EnemyData enemyData;
     public BaseEnemyAI enemyAI;
+    /// <summary>Enemies.csv 的 id（由 EncounterSpawner 設定；場景測試敵人為空）。</summary>
+    public string enemyId;
+    public override string DisplayName =>
+        !string.IsNullOrEmpty(enemyId) ? Loc.Get($"enemy.{enemyId}.name", enemyId) : CardView.EnemyLabel(this);
 
     public int CurrentHP => health != null ? health.HP : 0;
     public int Guard => health != null ? health.Guard : 0;

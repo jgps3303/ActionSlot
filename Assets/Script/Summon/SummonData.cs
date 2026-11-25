@@ -12,6 +12,7 @@ public abstract class SummonData : Unit
     public int CurrentMaxHp => health != null ? health.MaxHP : MaxHp;
 
     protected override float BaseSpeed => baseSpeed;
+    public override string DisplayName => CardView.SummonLabel(this);
     protected override float HpBarYOffset => -100f;
 
     protected virtual void Start()

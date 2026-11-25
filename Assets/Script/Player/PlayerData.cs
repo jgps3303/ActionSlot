@@ -30,6 +30,7 @@ public class PlayerData : Unit
     public RectTransform rectTransform;
 
     protected override float BaseSpeed => baseSpeed;
+    public override string DisplayName => Loc.Get("ui.player", "玩家");
 
     void Start()
     {

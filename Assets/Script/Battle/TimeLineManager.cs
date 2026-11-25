@@ -33,6 +33,9 @@ public class TimeLineManager : MonoBehaviour
     /// <summary>倍速 1 時，每秒流逝的行動值（100 → 速度 100 一秒一圈）。</summary>
     public const float ActionValuePerSecond = 100f;
 
+    [Tooltip("推遲區（負數進度）的下限，0.5＝最多推遲到 -50%。時間軸左側會畫出這段區域")]
+    [Range(0f, 1f)] public float delayZone = 0.5f;
+
     [Tooltip("時間軸倍速（1 = 原速）。只影響等待時間，不影響誰先行動。")]
     public float timeScale = 1f;
     [Tooltip("icon 追上實際位置的平滑度（越大越快；推/拉條時是滑過去而不是瞬移）")]
@@ -51,6 +54,7 @@ public class TimeLineManager : MonoBehaviour
 
     void Awake()
     {
+        Instance = this;
         // 冒險中：依遭遇生成敵人（要在 Start 建立時間軸頭像之前）
         EncounterSpawner.SpawnIfRun();
     }
@@ -58,6 +62,7 @@ public class TimeLineManager : MonoBehaviour
     void Start()
     {
         TimeLineLength = TimeLineRect.rect.width;
+        BuildDelayZone();
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
         InitializeCharacters();
@@ -87,12 +92,59 @@ public class TimeLineManager : MonoBehaviour
     {
         GameObject iconObj = Instantiate(prefab, TimeLineRect);
         RectTransform iconRect = iconObj.GetComponent<RectTransform>();
-        iconRect.anchoredPosition = new Vector2(0, iconRect.anchoredPosition.y);
+        iconRect.anchoredPosition = new Vector2(ProgressToX(0f), iconRect.anchoredPosition.y);   // 0% 在推遲區右邊界
 
         entries.Add(new TimelineEntry { owner = owner, icon = iconRect });
+        // 滑鼠移上頭像：顯示名稱、速度、進度
+        if (iconObj.TryGetComponent<UnityEngine.UI.Graphic>(out var g)) g.raycastTarget = true;
+        iconObj.AddComponent<TimelineIconHover>().Init(this, owner);
     }
 
     TimelineEntry Find(GameObject owner) => entries.Find(e => e.owner == owner);
+
+    public static TimeLineManager Instance { get; private set; }
+    public GameObject CurrentActor => currentTurnActor;
+    public float ProgressOf(GameObject owner) { var e = Find(owner); return e != null ? e.progress : 0f; }
+
+    /// <summary>進度 → 時間軸上的 x：左端＝-delayZone（推遲區），推遲區右邊界＝0%，右端＝100%。</summary>
+    public float ProgressToX(float progress)
+    {
+        float span = 1f + delayZone;
+        return TimeLineLength * (Mathf.Clamp(progress, -delayZone, 1f) + delayZone) / span;
+    }
+
+    /// <summary>時間軸左側的推遲區（深色）與 0% 分隔線。</summary>
+    void BuildDelayZone()
+    {
+        if (delayZone <= 0f) return;
+        float w = ProgressToX(0f);
+        var zone = new GameObject("DelayZone", typeof(RectTransform)).GetComponent<RectTransform>();
+        zone.gameObject.layer = TimeLineRect.gameObject.layer;
+        zone.SetParent(TimeLineRect, false);
+        zone.anchorMin = new Vector2(0, 0); zone.anchorMax = new Vector2(0, 1); zone.pivot = new Vector2(0, 0.5f);
+        zone.sizeDelta = new Vector2(w, 0); zone.anchoredPosition = Vector2.zero;
+        var img = zone.gameObject.AddComponent<UnityEngine.UI.Image>();
+        img.color = new Color(0f, 0f, 0f, 0.35f); img.raycastTarget = false;
+        zone.SetAsFirstSibling();
+
+        var line = new GameObject("ZeroLine", typeof(RectTransform)).GetComponent<RectTransform>();
+        line.gameObject.layer = zone.gameObject.layer;
+        line.SetParent(TimeLineRect, false);
+        line.anchorMin = new Vector2(0, 0); line.anchorMax = new Vector2(0, 1); line.pivot = new Vector2(0.5f, 0.5f);
+        line.sizeDelta = new Vector2(4, 8); line.anchoredPosition = new Vector2(w, 0);
+        var limg = line.gameObject.AddComponent<UnityEngine.UI.Image>();
+        limg.color = new Color(1f, 0.85f, 0.3f, 0.9f); limg.raycastTarget = false;
+        line.SetSiblingIndex(1);
+
+        var label = new GameObject("Label", typeof(RectTransform)).GetComponent<RectTransform>();
+        label.gameObject.layer = zone.gameObject.layer;
+        label.SetParent(zone, false);
+        label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one; label.offsetMin = label.offsetMax = Vector2.zero;
+        var t = label.gameObject.AddComponent<UnityEngine.UI.Text>();
+        t.font = CardView.UIFont; t.fontSize = 18; t.alignment = TextAnchor.LowerCenter; t.raycastTarget = false;
+        t.color = new Color(1, 1, 1, 0.6f);
+        t.text = Loc.Get("ui.delayZone", "推遲");
+    }
 
     // ---------- 推/拉條預覽：被影響的單位在結算後的位置顯示閃爍虛影 ----------
     readonly Dictionary<TimelineEntry, RectTransform> ghosts = new Dictionary<TimelineEntry, RectTransform>();
@@ -118,7 +170,7 @@ public class TimeLineManager : MonoBehaviour
                 var en = sh.unit != null ? Find(sh.unit.gameObject) : null;
                 if (en == null) continue;
                 if (sh.nextTurn) predNext[en] = Mathf.Clamp(predNext[en] + sh.percent / 100f, -1f, 1f);
-                else pred[en] = Mathf.Max(-1f, pred[en] + sh.percent / 100f);
+                else pred[en] = Mathf.Max(-delayZone, pred[en] + sh.percent / 100f);
                 any = true;
             }
 
@@ -132,7 +184,7 @@ public class TimeLineManager : MonoBehaviour
                 if (!changed) continue;
                 float shown = isCurrent ? pred[e] - 1f + predNext[e] : pred[e];
                 var g = GetGhost(e);
-                g.anchoredPosition = new Vector2(TimeLineLength * Mathf.Clamp01(shown), e.icon.anchoredPosition.y);
+                g.anchoredPosition = new Vector2(ProgressToX(shown), e.icon.anchoredPosition.y);
                 keep.Add(e);
             }
         foreach (var k in ghosts.Keys.Where(k => !keep.Contains(k)).ToList())
@@ -298,7 +350,7 @@ public class TimeLineManager : MonoBehaviour
         foreach (var e in entries)
         {
             if (e.icon == null) continue;
-            float target = TimeLineLength * Mathf.Clamp01(e.progress);
+            float target = ProgressToX(e.progress);
             var pos = e.icon.anchoredPosition;
             e.icon.anchoredPosition = new Vector2(Mathf.Lerp(pos.x, target, k), pos.y);
         }
@@ -308,7 +360,7 @@ public class TimeLineManager : MonoBehaviour
     static void SnapIcon(TimelineEntry e, float length)
     {
         if (e.icon == null) return;
-        e.icon.anchoredPosition = new Vector2(length * Mathf.Clamp01(e.progress), e.icon.anchoredPosition.y);
+        e.icon.anchoredPosition = new Vector2(Instance != null ? Instance.ProgressToX(e.progress) : length * Mathf.Clamp01(e.progress), e.icon.anchoredPosition.y);
     }
 
     /// <summary>
@@ -408,6 +460,7 @@ public class TimeLineManager : MonoBehaviour
             // 跑完一圈：扣掉 1（保留超出的部分），再套用「下次行動提前/推遲」
             entry.progress -= 1f;
             entry.progress += entry.nextOffset;
+            entry.progress = Mathf.Max(-delayZone, entry.progress);   // 推遲下限
             entry.nextOffset = 0f;
             SnapIcon(entry, TimeLineLength);
         }
@@ -431,7 +484,7 @@ public class TimeLineManager : MonoBehaviour
         if (isNextTurn)
             e.nextOffset = Mathf.Clamp(e.nextOffset + percentage / 100f, -1f, 1f);
         else
-            e.progress = Mathf.Max(-1f, e.progress + percentage / 100f);
+            e.progress = Mathf.Max(-delayZone, e.progress + percentage / 100f);
     }
 
     public void AdvanceIcon(RectTransform icon, float percentage, bool isNextTurn = false)

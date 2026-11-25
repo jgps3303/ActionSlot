@@ -62,6 +62,7 @@ public static class EncounterSpawner
         data.baseSpeed = row.speed;
         var em = go.AddComponent<EnemyManager>();
         em.enemyData = data;
+        em.enemyId = row.id;
 
         // 名稱（敵人頭上）
         var nameRt = new GameObject("Name", typeof(RectTransform)).GetComponent<RectTransform>();
