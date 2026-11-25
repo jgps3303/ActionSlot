@@ -33,7 +33,7 @@ public class TimeLineManager : MonoBehaviour
     /// <summary>倍速 1 時，每秒流逝的行動值（100 → 速度 100 一秒一圈）。</summary>
     public const float ActionValuePerSecond = 100f;
 
-    [Tooltip("推遲區（負數進度）的下限，0.5＝最多推遲到 -50%。時間軸左側會畫出這段區域")]
+    [Tooltip("推遲區（負數進度）的下限，0.5＝最多推遲到 -50%。只有「自己推遲自己」能進入；被別人推遲最多到 0%")]
     [Range(0f, 1f)] public float delayZone = 0.5f;
 
     [Tooltip("時間軸倍速（1 = 原速）。只影響等待時間，不影響誰先行動。")]
@@ -106,6 +106,27 @@ public class TimeLineManager : MonoBehaviour
     public GameObject CurrentActor => currentTurnActor;
     public float ProgressOf(GameObject owner) { var e = Find(owner); return e != null ? e.progress : 0f; }
 
+    /// <summary>
+    /// 推/拉條規則（實際結算與預覽共用）：
+    /// - 自己推遲自己（被推的是目前行動者）：可進推遲區，下限 -delayZone
+    /// - 被別人推遲：最多推到 0%；原本就在推遲區的不會被推得更深
+    /// 這樣再快的玩家、再多的推條卡，也只能把敵人壓在起點，敵人仍會照速度前進行動。
+    /// </summary>
+    public float ShiftProgress(float progress, float delta, bool self)
+    {
+        if (delta >= 0f) return progress + delta;
+        float floor = self ? -delayZone : Mathf.Min(progress, 0f);
+        return Mathf.Max(floor, progress + delta);
+    }
+
+    /// <summary>「下次行動」偏移：別人給的推遲不能讓偏移變成負數（不會因此進推遲區）。</summary>
+    public float ShiftNextOffset(float offset, float delta, bool self)
+    {
+        float v = Mathf.Clamp(offset + delta, -1f, 1f);
+        if (!self && delta < 0f) v = Mathf.Max(v, Mathf.Min(offset, 0f));
+        return v;
+    }
+
     /// <summary>進度 → 時間軸上的 x：左端＝-delayZone（推遲區），推遲區右邊界＝0%，右端＝100%。</summary>
     public float ProgressToX(float progress)
     {
@@ -169,8 +190,9 @@ public class TimeLineManager : MonoBehaviour
                 }
                 var en = sh.unit != null ? Find(sh.unit.gameObject) : null;
                 if (en == null) continue;
-                if (sh.nextTurn) predNext[en] = Mathf.Clamp(predNext[en] + sh.percent / 100f, -1f, 1f);
-                else pred[en] = Mathf.Max(-delayZone, pred[en] + sh.percent / 100f);
+                bool self = en.owner == currentTurnActor;
+                if (sh.nextTurn) predNext[en] = ShiftNextOffset(predNext[en], sh.percent / 100f, self);
+                else pred[en] = ShiftProgress(pred[en], sh.percent / 100f, self);
                 any = true;
             }
 
@@ -482,9 +504,9 @@ public class TimeLineManager : MonoBehaviour
         var e = Find(owner);
         if (e == null) return;
         if (isNextTurn)
-            e.nextOffset = Mathf.Clamp(e.nextOffset + percentage / 100f, -1f, 1f);
+            e.nextOffset = ShiftNextOffset(e.nextOffset, percentage / 100f, e.owner == currentTurnActor);
         else
-            e.progress = Mathf.Max(-delayZone, e.progress + percentage / 100f);
+            e.progress = ShiftProgress(e.progress, percentage / 100f, e.owner == currentTurnActor);
     }
 
     public void AdvanceIcon(RectTransform icon, float percentage, bool isNextTurn = false)
