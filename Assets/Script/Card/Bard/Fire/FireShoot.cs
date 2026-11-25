@@ -16,6 +16,6 @@ public class FireShoot : CardData
 
         var ec = e.GetComponent<EffectController>();
         if (ec != null)
-            ec.Apply(EffectController.EffectId.Burn, 3, -1, BuffStackType.StackValue);
+            ec.Apply(EffectController.EffectId.Burn, baseMagicNumber, -1, BuffStackType.StackValue);
     }
 }

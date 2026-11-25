@@ -11,6 +11,6 @@ public class TweetShoot : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        AddEffect(e, EffectController.EffectId.Strength, -3, 1, BuffStackType.StackValue);
+        AddEffect(e, EffectController.EffectId.Strength, -baseMagicNumber, 1, BuffStackType.StackValue);
     }
 }

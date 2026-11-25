@@ -30,6 +30,5 @@ public class MakingArrow : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        p.TurnAddCard(2);
     }
 }

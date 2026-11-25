@@ -22,6 +22,7 @@ public class CardData
     // 表格通用欄位（Cards.csv：magic2 / advance / advance2）
     public int baseMagicNumber2;
     public float baseAdvance, baseAdvance2;   // 時間軸百分比（推/拉條）
+    public int baseDuration;                  // 效果持續回合數
     public string element;                    // basic / fire / water / wind
 
     /// <summary>來源表格列（CardDatabase.Apply 設定；升級值從這裡讀）。</summary>
@@ -93,6 +94,7 @@ public class CardData
         baseMagicNumber2 += row.upMagic2;
         baseAdvance += row.upAdvance;
         baseAdvance2 += row.upAdvance2;
+        baseDuration += row.upDuration;
         tags |= row.upTags;
     }
 
@@ -111,6 +113,7 @@ public class CardData
                     .Replace("{magic2}", baseMagicNumber2.ToString())
                     .Replace("{advance}", baseAdvance.ToString("0.##"))
                     .Replace("{advance2}", baseAdvance2.ToString("0.##"))
+                    .Replace("{duration}", baseDuration.ToString())
                     .Replace("{cost}", cost.ToString());
         }
     }

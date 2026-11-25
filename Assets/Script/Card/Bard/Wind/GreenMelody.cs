@@ -12,7 +12,7 @@ public class GreenMelody : CardData
     {
         base.Use(p, e);
 
-        AddEffect(p, EffectController.EffectId.Speed, 100, -1, BuffStackType.StackValue);
-        AddEffect(p, EffectController.EffectId.PrimaryColor, 1f, -1, BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Speed, baseMagicNumber, -1, BuffStackType.StackValue);
+        p.AddCard(baseMagicNumber2);   // 每回合額外抽牌（原本誤用 PrimaryColor：每回合送隨機卡）
     }
 }

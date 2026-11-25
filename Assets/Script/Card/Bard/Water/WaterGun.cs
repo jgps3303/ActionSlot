@@ -31,6 +31,6 @@ public class WaterGun : CardData
         base.Use(p, e);
 
         if (p != null && p.DM != null)
-            p.DM.extraTurnDraw += 2;
+            p.DM.extraTurnDraw += baseDraw;
     }
 }

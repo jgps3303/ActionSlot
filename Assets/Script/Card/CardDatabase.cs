@@ -26,10 +26,12 @@ public static class CardDatabase
         public CardTag tags, upTags;
         public int cost, damage, hits = 1, guard, draw, magic, magic2;
         public float advance, advance2;
+        public int duration;
         // 升級：up_cost_to 是設定值（null = 不變），其餘是增減
         public int? upCostTo;
         public int upDamage, upHits, upGuard, upDraw, upMagic, upMagic2;
         public float upAdvance, upAdvance2;
+        public int upDuration;
     }
 
     static Dictionary<string, Row> rows;
@@ -54,7 +56,7 @@ public static class CardDatabase
         d.actionType = r.action; d.specialType = r.special; d.tags = r.tags;
         d.cost = r.cost; d.baseDamage = r.damage; d.baseAttackTime = r.hits; d.baseGuard = r.guard;
         d.baseDraw = r.draw; d.baseMagicNumber = r.magic; d.baseMagicNumber2 = r.magic2;
-        d.baseAdvance = r.advance; d.baseAdvance2 = r.advance2;
+        d.baseAdvance = r.advance; d.baseAdvance2 = r.advance2; d.baseDuration = r.duration;
         d.cardDisplayName = Text($"card.{r.id}.name", d.cardDisplayName ?? r.id);
         d.descTemplate = Text($"card.{r.id}.desc", d.cardDiscription ?? "");
         d.UpgradeDiscription = Text($"card.{r.id}.upgrade", "");
@@ -113,6 +115,7 @@ public static class CardDatabase
             r.magic2 = Int(get("magic2"), 0, where, "magic2");
             r.advance = Float(get("advance"), 0, where, "advance");
             r.advance2 = Float(get("advance2"), 0, where, "advance2");
+            r.duration = Int(get("duration"), 0, where, "duration");
             string upCost = get("up_cost_to");
             r.upCostTo = string.IsNullOrWhiteSpace(upCost) ? (int?)null : Int(upCost, 0, where, "up_cost_to");
             r.upDamage = Int(get("up_damage"), 0, where, "up_damage");
@@ -123,6 +126,7 @@ public static class CardDatabase
             r.upMagic2 = Int(get("up_magic2"), 0, where, "up_magic2");
             r.upAdvance = Float(get("up_advance"), 0, where, "up_advance");
             r.upAdvance2 = Float(get("up_advance2"), 0, where, "up_advance2");
+            r.upDuration = Int(get("up_duration"), 0, where, "up_duration");
             if (rows.ContainsKey(r.id)) Debug.LogError($"[CardDatabase] {where}：卡牌 id 重複");
             rows[r.id] = r;
         }

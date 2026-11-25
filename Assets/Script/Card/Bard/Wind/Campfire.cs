@@ -11,25 +11,9 @@ public class Campfire : CardData
 
     public override void Use(PlayerData p, EnemyManager e)
     {
+        // 前奏：下回合額外抽牌（原本寫在入槽時，打出後會被收回而永遠不生效）
+        if (isPrelude) p.TurnAddCard(baseMagicNumber2);
         base.Use(p, e);
-        p.health.Heal(8);
-    }
-
-    public override void InitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (hasAppliedInitialEffect) return;
-        if (p == null) return;
-
-        p.TurnAddCard(1);
-        hasAppliedInitialEffect = true;
-    }
-
-    public override void ResetInitialEffect(PlayerData p, EnemyManager e = null)
-    {
-        if (!hasAppliedInitialEffect) return;
-        if (p == null) return;
-
-        p.TurnAddCard(-1);
-        hasAppliedInitialEffect = false;
+        p.health.Heal(baseMagicNumber);
     }
 }

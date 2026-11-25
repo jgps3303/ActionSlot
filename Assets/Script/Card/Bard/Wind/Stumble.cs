@@ -11,7 +11,7 @@ public class Stumble : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        AddEffect(e, EffectController.EffectId.Fragile, 3, 2, BuffStackType.ExtendDuration);
-        AddEffect(e, EffectController.EffectId.Speed, -10, 2, BuffStackType.StackValue);
+        AddEffect(e, EffectController.EffectId.Fragile, baseMagicNumber, baseMagicNumber, BuffStackType.ExtendDuration);
+        AddEffect(e, EffectController.EffectId.Speed, -baseMagicNumber2, baseDuration, BuffStackType.StackValue);
     }
 }

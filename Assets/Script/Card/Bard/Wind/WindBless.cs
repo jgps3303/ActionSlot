@@ -14,9 +14,7 @@ public class WindBless : CardData
         base.Use(p, e);
 
         if (p != null && p.actionBarManager != null)
-            AddEffect(p, EffectController.EffectId.NextTurnSlot, 1, -1, BuffStackType.StackValue);
+            AddEffect(p, EffectController.EffectId.NextTurnSlot, baseMagicNumber, -1, BuffStackType.StackValue);
 
-        if (p != null && p.DM != null)
-            p.DM.extraTurnDraw += 3;
     }
 }

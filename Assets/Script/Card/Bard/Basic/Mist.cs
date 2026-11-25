@@ -16,7 +16,7 @@ public class Mist : CardData
 
     public override void ApplyPositionEffect(PlayerData p, bool isFirstPosition, int position)
     {
-        int Muli = upgraded || tempUpgraded ? 3 : 2;
+        int Muli = baseMagicNumber;
         int extraGuard = position * Muli;
         if (extraGuard > 0)
             p.GainGuard(extraGuard);

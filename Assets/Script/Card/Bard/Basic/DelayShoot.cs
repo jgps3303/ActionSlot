@@ -11,6 +11,6 @@ public class DelayShoot : CardData
     public override void Use(PlayerData p, EnemyManager  e)
     {
         base.Use(p, e);
-        e.AdjustTimeLine(-10f,false);
+        if (e != null) e.AdjustTimeLine(-baseAdvance, false);   // 目標可能已被前面的卡打死
     }
 }

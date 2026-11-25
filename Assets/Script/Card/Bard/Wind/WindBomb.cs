@@ -10,7 +10,7 @@ public class WindBomb : CardData
 
     public override void Use(PlayerData p, EnemyManager e)
     {
-        int bonus = isFinale ? 5 : 0;
+        int bonus = isFinale ? baseMagicNumber : 0;
 
 
         var enemies = CardAction.EnemySelector.GetAllEnemies();

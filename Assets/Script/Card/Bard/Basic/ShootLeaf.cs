@@ -15,7 +15,7 @@ public class ShootLeaf : CardData
         base.Use(p, e);
         if (e == null) return;
 
-        AddEffect(e, EffectController.EffectId.Fragile, 2, 2, BuffStackType.ExtendDuration);
-        AddEffect(e, EffectController.EffectId.WeakPoint, 3, -1, BuffStackType.StackValue);
+        AddEffect(e, EffectController.EffectId.Fragile, baseMagicNumber, baseMagicNumber, BuffStackType.ExtendDuration);
+        AddEffect(e, EffectController.EffectId.WeakPoint, baseMagicNumber2, -1, BuffStackType.StackValue);
     }
 }

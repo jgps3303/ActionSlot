@@ -20,7 +20,7 @@ public class Puddle : CardData
             if (enemy == null) continue;
 
             AddEffect(enemy, EffectController.EffectId.Weak, baseMagicNumber, baseMagicNumber, BuffStackType.ExtendDuration);
-            enemy.AdjustTimeLine(baseAdvance, false);
+            enemy.AdjustTimeLine(-baseAdvance, false);   // 推遲（原本正數＝把敵人往前推）
         }
     }
 }

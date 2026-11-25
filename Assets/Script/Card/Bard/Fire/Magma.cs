@@ -14,9 +14,9 @@ public class Magma : CardData
         if (e == null) return;
         var ec = e.GetComponent<EffectController>();
         if (ec == null) return;
-        // 前奏：先給予3層灼傷（再一起翻倍）
+        // 前奏：先給予灼傷（再一起翻倍）
         if (isPrelude)
-            ec.Apply(EffectController.EffectId.Burn, 3);
+            ec.Apply(EffectController.EffectId.Burn, baseMagicNumber2);
         float burn = ec.Total(EffectController.EffectId.Burn);
         if (burn <= 0) return;
         // 倍率＝baseMagicNumber（表格 magic=2，升級 up_magic=+1 → 3）

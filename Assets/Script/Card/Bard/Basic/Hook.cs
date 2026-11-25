@@ -13,6 +13,6 @@ public class Hook : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        e.AdjustTimeLine(baseAdvance, false);
+        e.AdjustTimeLine(-baseAdvance, false);   // 推遲（原本正數＝把敵人往前推）
     }
 }

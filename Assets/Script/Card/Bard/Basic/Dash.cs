@@ -13,6 +13,6 @@ public class Dash : CardData
         base.Use(p, e);
 
         if (p == null) return;
-        p.AdjustTimeLine(50f, true);
+        p.AdjustTimeLine(baseAdvance, true);
     }
 }

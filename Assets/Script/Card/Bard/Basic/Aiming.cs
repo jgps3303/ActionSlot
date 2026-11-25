@@ -12,9 +12,9 @@ public class Aiming : CardData
     {
         // 前奏（升級後）：獲得1臨時力量
         if (isPrelude && (upgraded || tempUpgraded))
-            AddEffect(p, EffectController.EffectId.Strength, 1, 1);
+            AddEffect(p, EffectController.EffectId.Strength, baseMagicNumber2, 1);
         base.Use(p, e);
-        AddEffect(e, EffectController.EffectId.Fragile, 2, 2, BuffStackType.ExtendDuration);
+        AddEffect(e, EffectController.EffectId.Fragile, baseMagicNumber, baseMagicNumber, BuffStackType.ExtendDuration);
     }
 
 }

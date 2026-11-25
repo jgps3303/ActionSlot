@@ -13,6 +13,6 @@ public class FrozenShoot : CardData
         base.Use(p, e);
         if (e == null) return;
 
-        AddEffect(e, EffectController.EffectId.Speed, -50, 1, BuffStackType.ExtendDuration);
+        AddEffect(e, EffectController.EffectId.Speed, -baseMagicNumber, 1, BuffStackType.ExtendDuration);
     }
 }

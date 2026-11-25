@@ -26,7 +26,7 @@ public class Cyclone : CardData
 
     public override void Use(PlayerData p, EnemyManager e)
     {
-        int bonus = isFinale ? 2 : 0;
+        int bonus = isFinale ? baseMagicNumber : 0;
         var enemies = CardAction.EnemySelector.GetAllEnemies();
         for (int k = 0; k < enemies.Count; k++)
         {
@@ -35,7 +35,7 @@ public class Cyclone : CardData
 
             for (int t = 0; t < baseAttackTime; t++)
             {
-                enemy.TakeDamage(baseDamage + bonus);
+                enemy.TakeDamage(Combat.Outgoing(p, baseDamage + bonus));   // 吃力量/虛弱（原本沒吃）
             }
         }
     }

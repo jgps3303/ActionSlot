@@ -14,6 +14,6 @@ public class BurstShoot : CardData
 
         if (e == null) return;
 
-        AddEffect(e, EffectController.EffectId.Burn, 6, 1, BuffStackType.StackValue);
+        AddEffect(e, EffectController.EffectId.Burn, baseMagicNumber);
     }
 }

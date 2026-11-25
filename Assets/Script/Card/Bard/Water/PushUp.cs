@@ -12,7 +12,7 @@ public class PushUp : CardData
         base.Use(p, e);
         foreach (SummonData summonData in p.summons)
         {
-            summonData.AdjustTimeLine(25f , false);
+            if (summonData != null) summonData.AdjustTimeLine(baseAdvance, false);
         }
     }
 }

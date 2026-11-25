@@ -11,7 +11,7 @@ public class BigDraw : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
-        p.DM.extraTurnThrow += 2;
+        p.DM.extraTurnThrow += baseMagicNumber;
         
     }
 }

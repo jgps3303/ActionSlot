@@ -11,7 +11,7 @@ public class EveryBodyGO : CardData
     public override void Use(PlayerData p, EnemyManager e)
     {
         if (p == null) return;
-        p.AdjustTimeLine(-50f, true);
+        p.AdjustTimeLine(-baseAdvance, true);
 
         if (p.summons == null || p.summons.Count == 0) return;
 
@@ -22,8 +22,8 @@ public class EveryBodyGO : CardData
 
             var ec = summon.GetComponent<EffectController>();
             if (ec != null)
-                ec.Apply(EffectController.EffectId.Strength, 3, 1, BuffStackType.StackValue);
-            summon.AdjustTimeLine(100f, false);
+                ec.Apply(EffectController.EffectId.Strength, baseMagicNumber, 1, BuffStackType.StackValue);
+            summon.AdjustTimeLine(baseAdvance2, false);
         }
     }
 }

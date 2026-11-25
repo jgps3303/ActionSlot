@@ -16,8 +16,8 @@ public class SummonMoonLightWolf : CardData
 
         if (HasMoonLightWolf(p))
         {
-            ApplyFragileAllEnemies(2, 2);
-            DelayAllEnemies(10f);
+            ApplyFragileAllEnemies(baseMagicNumber, baseMagicNumber);
+            DelayAllEnemies(baseAdvance);
         }
 
         GameObject prefab = Resources.Load<GameObject>("Prefab/Summons/MoonLightWolf");

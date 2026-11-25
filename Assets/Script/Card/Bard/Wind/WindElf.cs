@@ -14,7 +14,7 @@ public class WindElf : CardData
 
         if (p == null) return;
 
-        AddEffect(p, EffectController.EffectId.Speed, 500, 1, BuffStackType.StackValue);
-        p.AdjustTimeLine(10f, true);
+        AddEffect(p, EffectController.EffectId.Speed, baseMagicNumber, 1, BuffStackType.StackValue);
+        p.AdjustTimeLine(baseAdvance, true);
     }
 }

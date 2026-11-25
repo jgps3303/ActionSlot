@@ -8,12 +8,28 @@ public class WindSong : CardData
         cardClass = CardClass.BARD;
     }
 
+    // 升級後前奏：獲得1臨時行動槽（入槽型前奏）
+    public override void InitialEffect(PlayerData p, EnemyManager e = null)
+    {
+        if (hasAppliedInitialEffect || !(upgraded || tempUpgraded)) return;
+        if (p == null || p.actionBarManager == null) return;
+        p.actionBarManager.turnExtraSlot += 1;
+        hasAppliedInitialEffect = true;
+    }
+    public override void ResetInitialEffect(PlayerData p, EnemyManager e = null)
+    {
+        if (!hasAppliedInitialEffect) return;
+        if (p == null || p.actionBarManager == null) return;
+        p.actionBarManager.turnExtraSlot -= 1;
+        hasAppliedInitialEffect = false;
+    }
+
     public override void Use(PlayerData p, EnemyManager e)
     {
         base.Use(p, e);
         GameObject cardObject = p.DM.currentDeck.hand.Find(card => card.GetComponent<CardDisplay>().cardName == cardName);
-        p.Performing(4, "WindSong", cardObject, SongType.WindSong);
-        AddEffect(p,EffectController.EffectId.Speed, 100, 4,BuffStackType.StackValue);
-        AddEffect(p,EffectController.EffectId.ActionSlot, 1, 4,BuffStackType.StackValue);
+        p.Performing(baseDuration, "WindSong", cardObject, SongType.WindSong);
+        AddEffect(p,EffectController.EffectId.Speed, baseMagicNumber, baseDuration,BuffStackType.StackValue);
+        AddEffect(p,EffectController.EffectId.ActionSlot, baseMagicNumber2, baseDuration,BuffStackType.StackValue);
     }
 }

@@ -14,7 +14,7 @@ public class Explosion : CardData
 
         var hp = p.GetComponent<Health>();
         if (hp != null)
-            hp.TakeDamage(5);
+            hp.TakeDamage(baseMagicNumber);
         base.Use(p, e);
     }
 }

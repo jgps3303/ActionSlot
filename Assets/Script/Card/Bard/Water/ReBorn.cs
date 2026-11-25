@@ -14,7 +14,6 @@ public class ReBorn : CardData
 
         AddEffect(s, EffectController.EffectId.Reborn, 1, -1, BuffStackType.StackValue);
 
-        // 依你 Summon 的受傷接口調整
-        s.TakeDamage(10, p.gameObject);
+        s.TakeDamage(baseMagicNumber, p.gameObject);
     }
 }

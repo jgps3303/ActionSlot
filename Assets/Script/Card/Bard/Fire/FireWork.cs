@@ -10,8 +10,8 @@ public class FireWork : CardData
 
     public override void InitialEffect(PlayerData p, EnemyManager e = null)
     {
-        if (hasAppliedInitialEffect) return;
-
+        // 前奏只在升級後才有（原本未檢查，沒升級也會觸發）
+        if (hasAppliedInitialEffect || !(upgraded || tempUpgraded)) return;
         if (p != null)
         {
             p.actionBarManager.turnExtraSlot += 1;
@@ -39,6 +39,6 @@ public class FireWork : CardData
 
         var ec = e.GetComponent<EffectController>();
         if (ec != null)
-            ec.Apply(EffectController.EffectId.Burn, 7, -1, BuffStackType.StackValue);
+            ec.Apply(EffectController.EffectId.Burn, baseMagicNumber, -1, BuffStackType.StackValue);
     }
 }

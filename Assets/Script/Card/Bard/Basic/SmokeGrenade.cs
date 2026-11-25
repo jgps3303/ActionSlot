@@ -18,7 +18,7 @@ public class SmokeGrenade : CardData
             {
                 var enemy = enemies[i];
                 if (enemy == null) continue;
-                enemy.AdjustTimeLine(baseAdvance, false);
+                enemy.AdjustTimeLine(-baseAdvance, false);   // 推遲（原本正數＝把敵人往前推）
             }
         }
 

@@ -12,8 +12,9 @@ public class DirectAttack : CardData
 
     public override void Use(PlayerData p, EnemyManager e)
     {
-        int bonusDamage = Count * 3;
-        int totalDamage = baseDamage + bonusDamage;
+        if (e == null) return;
+        int totalDamage = baseDamage + Count * baseMagicNumber;
         e.TakeDamage(Combat.Outgoing(p, totalDamage), p.gameObject);
+        Count++;   // 本場戰鬥使用次數（原本從未遞增，加成永遠是 0）
     }
 }

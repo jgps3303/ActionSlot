@@ -21,7 +21,7 @@ public class Encourage : CardData
             if (ec != null)
                 ec.Apply(EffectController.EffectId.Strength, baseMagicNumber, -1, BuffStackType.StackValue);
 
-            summon.AdjustTimeLine(10f, false);
+            summon.AdjustTimeLine(baseAdvance, false);
         }
     }
 }

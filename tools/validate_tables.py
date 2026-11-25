@@ -9,10 +9,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'Assets', 'Resources', 'Data')
 SCRIPT = os.path.join(ROOT, 'Assets', 'Script')
 
-NUM_COLS = ['cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2',
+NUM_COLS = ['cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2', 'duration', 'up_duration',
             'up_cost_to', 'up_damage', 'up_hits', 'up_guard', 'up_draw', 'up_magic', 'up_magic2',
             'up_advance', 'up_advance2']
-PLACEHOLDERS = {'cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2'}
+PLACEHOLDERS = {'cost', 'damage', 'hits', 'guard', 'draw', 'magic', 'magic2', 'advance', 'advance2', 'duration'}
 ELEMENTS = {'basic', 'fire', 'water', 'wind'}
 
 # 術語表（CLAUDE.md「卡牌文本術語表」）：(正規表示式, 說明)
@@ -89,6 +89,17 @@ def main():
             try: float(v)
             except ValueError: err(f'{cid}：{col}「{v}」不是數字')
         if r['cost'] == '': err(f'{cid}：cost 不能空白')
+
+    # --- 程式用到的欄位，表格不能空白（空白＝0，效果會直接失效）---
+    FIELD_COL = {'baseDamage': 'damage', 'baseGuard': 'guard', 'baseDraw': 'draw', 'baseMagicNumber2': 'magic2',
+                 'baseMagicNumber': 'magic', 'baseAdvance2': 'advance2', 'baseAdvance': 'advance', 'baseDuration': 'duration'}
+    for path in glob.glob(os.path.join(SCRIPT, 'Card', 'Bard', '**', '*.cs'), recursive=True):
+        cid = os.path.basename(path)[:-3]
+        if cid not in by_id: continue
+        src = re.sub(r'//[^\n]*', '', open(path, encoding='utf-8-sig').read())
+        for field, col in FIELD_COL.items():
+            if re.search(r'\b' + field + r'\b', src) and by_id[cid].get(col, '') == '':
+                err(f'{cid}：程式用到 {field}，但 Cards.csv 的 {col} 是空的（會變成 0）')
 
     # --- Text.csv ---
     keys = [t['key'] for t in texts]

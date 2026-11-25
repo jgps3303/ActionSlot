@@ -12,8 +12,8 @@ public class CrimsonMelody : CardData
     {
         if (p != null && p.actionBarManager != null)
         {
-            p.actionBarManager.ExtraSlot += 1;
+            p.actionBarManager.ExtraSlot += baseMagicNumber2;
         }
-        AddEffect(p, EffectController.EffectId.Strength, 2, -1, BuffStackType.StackValue);
+        AddEffect(p, EffectController.EffectId.Strength, baseMagicNumber, -1, BuffStackType.StackValue);
     }
 }

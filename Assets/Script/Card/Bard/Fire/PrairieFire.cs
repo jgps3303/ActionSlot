@@ -22,11 +22,11 @@ public class PrairieFire : CardData
             {
                 var em = enemies[i];
                 if (em == null) continue;
-                AddEffect(em, EffectController.EffectId.Burn, 2, -1, BuffStackType.StackValue);
+                AddEffect(em, EffectController.EffectId.Burn, baseMagicNumber2, -1, BuffStackType.StackValue);
             }
         }
 
-        int bonus = isFinale ? 5 : 0;
+        int bonus = isFinale ? baseMagicNumber : 0;
         var all = CardAction.EnemySelector.GetAllEnemies();
         for (int k = 0; k < all.Count; k++)
         {
@@ -34,7 +34,7 @@ public class PrairieFire : CardData
             if (em == null) continue;
 
             for (int t = 0; t < baseAttackTime; t++)
-                em.TakeDamage(baseDamage + bonus);
+                em.TakeDamage(Combat.Outgoing(p, baseDamage + bonus));   // 吃力量/虛弱（原本沒吃）
         }
     }
 }
