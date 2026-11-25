@@ -1,4 +1,6 @@
 ﻿key,zh-TW,en
+ui.reset,清空行動槽,Clear slots
+ui.accept,確認出牌,Play cards
 map.pickDice,點選要使用的骰子（{min}～{max} 顆，再點取消）,"Pick the dice to use ({min}-{max}, click again to cancel)"
 map.confirmMove,確認：走 {n} 步,Confirm: move {n}
 map.tooMany,最多 {n} 顆,At most {n} dice

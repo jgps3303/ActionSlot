@@ -112,6 +112,7 @@ public class BattleHUD : MonoBehaviour
         DebugKeys();
         RefreshOrderPanel();
         RefreshTimelinePreview();
+        RefreshSceneButtons();
         if (toastText.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastText.transform.parent.gameObject.SetActive(false);
     }
 
@@ -436,6 +437,33 @@ public class BattleHUD : MonoBehaviour
         }
     }
 
+    // ---------- 場景按鈕（Reset / Accept）----------
+    Text resetText, acceptText;
+    Button acceptButton;
+    bool buttonsFound;
+
+    /// <summary>文字走多語言；確認出牌只在「玩家回合、行動槽有卡、格數不超支、非結算/選目標中」可按。</summary>
+    void RefreshSceneButtons()
+    {
+        if (!buttonsFound)
+        {
+            buttonsFound = true;
+            foreach (var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
+            {
+                if (b.name == "Reset") resetText = b.GetComponentInChildren<Text>();
+                else if (b.name == "Accept") { acceptButton = b; acceptText = b.GetComponentInChildren<Text>(); }
+            }
+        }
+        if (resetText != null) resetText.text = T("ui.reset", "清空行動槽");
+        if (acceptText != null) acceptText.text = T("ui.accept", "確認出牌");
+        if (acceptButton != null && abm != null && timeline != null)
+        {
+            var actor = timeline.CurrentActor;
+            bool playerTurn = actor != null && actor.CompareTag("Player");
+            acceptButton.interactable = playerTurn && abm.ActionSlot.Count > 0 && !abm.IsOverBudget && !abm.IsExecuting && !abm.IsTargeting;
+        }
+    }
+
     // ---------- 時間軸預覽 ----------
     TimeLineManager timeline;
     string previewSig;
@@ -555,7 +583,7 @@ public class BattleHUD : MonoBehaviour
     {
         Unit unit;
         Text hpText;
-        RectTransform iconRow;
+        RectTransform iconRow, hpFill, guardFill;
         readonly List<BuffIcon> icons = new List<BuffIcon>();
         BattleHUD hud;
 
@@ -570,15 +598,37 @@ public class BattleHUD : MonoBehaviour
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 26);
             var bg = bar.gameObject.AddComponent<Image>();
-            bg.color = new Color(0, 0, 0, 0.55f); bg.raycastTarget = false;
+            bg.color = new Color(0.08f, 0.08f, 0.1f, 0.85f); bg.raycastTarget = false;
+            // 紅色 HP 填充（左對齊，寬度＝HP 比例）
+            v.hpFill = Child("Fill", bar);
+            v.hpFill.anchorMin = new Vector2(0, 0); v.hpFill.anchorMax = new Vector2(1, 1);
+            v.hpFill.offsetMin = new Vector2(2, 2); v.hpFill.offsetMax = new Vector2(-2, -2);
+            var fill = v.hpFill.gameObject.AddComponent<Image>(); fill.color = new Color32(200, 55, 55, 255); fill.raycastTarget = false;
+            // 格擋值：上方細藍條
+            v.guardFill = Child("Guard", bar);
+            v.guardFill.anchorMin = new Vector2(0, 1); v.guardFill.anchorMax = new Vector2(1, 1); v.guardFill.pivot = new Vector2(0, 1);
+            v.guardFill.offsetMin = new Vector2(2, -7); v.guardFill.offsetMax = new Vector2(-2, -2);
+            var gimg = v.guardFill.gameObject.AddComponent<Image>(); gimg.color = new Color32(110, 190, 255, 255); gimg.raycastTarget = false;
             v.hpText = Label(bar, 18, TextAnchor.MiddleCenter, FontStyle.Bold);
+            v.hpText.gameObject.AddComponent<Outline>().effectColor = Color.black;
             v.hpText.supportRichText = true;
             Stretch(v.hpText.rectTransform);
             v.iconRow = Child("Buffs", rt);
             v.iconRow.anchorMin = new Vector2(0, 1); v.iconRow.anchorMax = new Vector2(1, 1); v.iconRow.pivot = new Vector2(0.5f, 1);
             v.iconRow.sizeDelta = new Vector2(0, 30);
             v.iconRow.anchoredPosition = new Vector2(0, -30);
+            HideLegacyHpBar(u);
             return v;
+        }
+
+        /// <summary>單位原本的血條（Slider prefab）改由 HUD 顯示 → 隱藏，避免兩套疊在一起互相遮住。</summary>
+        static void HideLegacyHpBar(Unit u)
+        {
+            if (u.Hpbar == null) return;
+            Transform t = u.Hpbar.transform;
+            // 往上找到「血條 prefab 的根」：父物件是單位本身，或父物件掛著 Canvas
+            while (t.parent != null && t.parent != u.transform && t.parent.GetComponent<Canvas>() == null) t = t.parent;
+            t.gameObject.SetActive(false);
         }
 
         public void Refresh(RectTransform canvasRt)
@@ -586,12 +636,17 @@ public class BattleHUD : MonoBehaviour
             if (unit == null) return;
             // 跟著單位（畫面上的正下方）
             if (UIPos.TryCanvasLocal(unit.transform, canvasRt, out var local))
-                transform.position = canvasRt.TransformPoint(local + new Vector2(0, -34));
+                transform.position = canvasRt.TransformPoint(local + new Vector2(0, -10));
 
             var h = unit.health;
             if (h != null)
-                hpText.text = $"{T("ui.hp")} {h.HP}/{h.MaxHP}" +
-                              (h.Guard > 0 ? $"   <color=#8FD3FF>{T("ui.guard")} {h.Guard}</color>" : "");
+            {
+                float ratio = h.MaxHP > 0 ? Mathf.Clamp01((float)h.HP / h.MaxHP) : 0f;
+                hpFill.anchorMax = new Vector2(ratio, 1);
+                guardFill.gameObject.SetActive(h.Guard > 0);
+                guardFill.anchorMax = new Vector2(h.MaxHP > 0 ? Mathf.Clamp01((float)h.Guard / h.MaxHP) : 0f, 1);
+                hpText.text = $"{h.HP}/{h.MaxHP}" + (h.Guard > 0 ? $"  <color=#8FD3FF>◆{h.Guard}</color>" : "");
+            }
 
             // buff 方塊
             var ids = unit.effects != null ? unit.effects.ActiveIds() : new List<EffectController.EffectId>();

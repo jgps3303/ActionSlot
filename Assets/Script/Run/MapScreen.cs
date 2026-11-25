@@ -183,7 +183,7 @@ public class MapScreen : MonoBehaviour
         diceRoot = new GameObject("Dice").transform;
         var center = board.WorldBounds().center;
         diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
-        float gap = 1.35f, x0 = -(n - 1) * gap / 2f;
+        float gap = 0.85f, x0 = -(n - 1) * gap / 2f;
         // 投擲落點：散在棋盤上、彼此不重疊
         var rng = new System.Random(Time.frameCount);
         var ext = board.WorldBounds().extents;
@@ -194,14 +194,14 @@ public class MapScreen : MonoBehaviour
             for (int tries = 0; tries < 30; tries++)
             {
                 p = new Vector3((float)(rng.NextDouble() * 2 - 1) * ext.x * 0.6f, (float)(rng.NextDouble() * 2 - 1) * ext.y * 0.55f, 0);
-                if (restPositions.TrueForAll(q => Vector3.Distance(p, q) > 1.6f)) break;
+                if (restPositions.TrueForAll(q => Vector3.Distance(p, q) > 1.0f)) break;
             }
             restPositions.Add(p);
         }
         int landedCount = 0;
         for (int k = 0; k < n; k++)
         {
-            var d = MapDice3D.Create(diceRoot, k, S.dice, 0.95f);
+            var d = MapDice3D.Create(diceRoot, k, S.dice, 0.58f);
             d.transform.localPosition = new Vector3(x0 + k * gap, 0, 0);
             int face = S.pendingRollFaces[k];
             if (animate)
