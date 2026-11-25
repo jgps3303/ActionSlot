@@ -35,6 +35,8 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     // ---------- 滑鼠懸停放大 ----------
     private bool isHovered;
     private int siblingBeforeHover;
+    /// <summary>目前滑鼠停留的手牌（時間軸預覽用）。</summary>
+    public static CardAction Hovered { get; private set; }
     private Tween scaleTween;   // 只控制縮放；不能用 transform.DOKill()，會連手牌排列的移動動畫一起停掉
 
     private void ScaleTo(float scale, float duration)
@@ -49,6 +51,7 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (isDragging || isHovered) return;
         if (actionBarManager != null && actionBarManager.TargetingCard == this) return;
         isHovered = true;
+        Hovered = this;
         siblingBeforeHover = transform.GetSiblingIndex();
         ScaleTo(1.5f, 0.05f);                     // 會先停掉還在播的縮放，避免舊動畫蓋掉新狀態
         transform.SetAsLastSibling();             // 放大時蓋在其他卡上面
@@ -66,6 +69,7 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     {
         if (!isHovered) return;
         isHovered = false;
+        if (Hovered == this) Hovered = null;
         ScaleTo(1f, 0f);
         if (transform.parent != null)
             transform.SetSiblingIndex(Mathf.Clamp(siblingBeforeHover, 0, transform.parent.childCount - 1));

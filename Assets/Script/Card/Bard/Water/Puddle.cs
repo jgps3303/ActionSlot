@@ -23,4 +23,10 @@ public class Puddle : CardData
             enemy.AdjustTimeLine(-baseAdvance, false);   // 推遲（原本正數＝把敵人往前推）
         }
     }
+
+    /// <summary>時間軸預覽（與 Use() 的推拉條一致）。</summary>
+    public override void PreviewTimeline(PlayerData p, EnemyManager e, System.Collections.Generic.List<TimelineShift> s)
+    {
+        foreach (var en in LiveEnemies()) Shift(s, en, -baseAdvance, false);
+    }
 }

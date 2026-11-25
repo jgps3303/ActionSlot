@@ -74,4 +74,11 @@ public class SummonSeaDragon : CardData
             s.AdjustTimeLine(percent, true);
         }
     }
+
+    /// <summary>時間軸預覽（與 Use() 的推拉條一致）。</summary>
+    public override void PreviewTimeline(PlayerData p, EnemyManager e, System.Collections.Generic.List<TimelineShift> s)
+    {
+        if (!HasSeaDragon(p) || p.summons == null) return;
+        foreach (var su in p.summons) Shift(s, su, baseAdvance, true);
+    }
 }

@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using DG.Tweening;
 
 public class TimeLineManager : MonoBehaviour
 {
@@ -91,6 +93,76 @@ public class TimeLineManager : MonoBehaviour
     }
 
     TimelineEntry Find(GameObject owner) => entries.Find(e => e.owner == owner);
+
+    // ---------- 推/拉條預覽：被影響的單位在結算後的位置顯示閃爍虛影 ----------
+    readonly Dictionary<TimelineEntry, RectTransform> ghosts = new Dictionary<TimelineEntry, RectTransform>();
+
+    /// <summary>
+    /// 依預覽的推拉條結果顯示虛影（空清單＝清除）。
+    /// 當前行動者（玩家）顯示「這回合結束後重新起跑的位置」；其他單位顯示立即推/拉後的位置。
+    /// </summary>
+    public void ShowPreview(List<CardData.TimelineShift> shifts)
+    {
+        var pred = new Dictionary<TimelineEntry, float>();
+        var predNext = new Dictionary<TimelineEntry, float>();
+        foreach (var e in entries) { pred[e] = e.progress; predNext[e] = e.nextOffset; }
+        bool any = false;
+        if (shifts != null)
+            foreach (var sh in shifts)
+            {
+                if (sh.resetAll)
+                {
+                    foreach (var e in entries) { pred[e] = e.owner == currentTurnActor ? 1f : 0f; predNext[e] = 0f; }
+                    any = true; continue;
+                }
+                var en = sh.unit != null ? Find(sh.unit.gameObject) : null;
+                if (en == null) continue;
+                if (sh.nextTurn) predNext[en] = Mathf.Clamp(predNext[en] + sh.percent / 100f, -1f, 1f);
+                else pred[en] = Mathf.Max(-1f, pred[en] + sh.percent / 100f);
+                any = true;
+            }
+
+        var keep = new HashSet<TimelineEntry>();
+        if (any)
+            foreach (var e in entries)
+            {
+                if (e.icon == null) continue;
+                bool isCurrent = e.owner == currentTurnActor;
+                bool changed = Mathf.Abs(pred[e] - e.progress) > 1e-4f || (isCurrent && Mathf.Abs(predNext[e] - e.nextOffset) > 1e-4f);
+                if (!changed) continue;
+                float shown = isCurrent ? pred[e] - 1f + predNext[e] : pred[e];
+                var g = GetGhost(e);
+                g.anchoredPosition = new Vector2(TimeLineLength * Mathf.Clamp01(shown), e.icon.anchoredPosition.y);
+                keep.Add(e);
+            }
+        foreach (var k in ghosts.Keys.Where(k => !keep.Contains(k)).ToList())
+        {
+            if (ghosts[k] != null)
+            {
+                if (ghosts[k].TryGetComponent<CanvasGroup>(out var kcg)) kcg.DOKill();
+                Destroy(ghosts[k].gameObject);
+            }
+            ghosts.Remove(k);
+        }
+    }
+
+    RectTransform GetGhost(TimelineEntry e)
+    {
+        if (ghosts.TryGetValue(e, out var g) && g != null) return g;
+        var go = Instantiate(e.icon.gameObject, TimeLineRect);
+        go.name = e.icon.name + "_Preview";
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>())
+            if (!(mb is UnityEngine.UI.Graphic) && !(mb is UnityEngine.UI.Mask) && !(mb is UnityEngine.UI.RectMask2D)) Destroy(mb);
+        // 不能用 GetComponent() ?? AddComponent()：編輯器中缺少的元件會回傳「假 null」物件，?? 判斷不到
+        if (!go.TryGetComponent<CanvasGroup>(out var cg)) cg = go.AddComponent<CanvasGroup>();
+        cg.blocksRaycasts = false; cg.interactable = false;
+        cg.alpha = 0.75f;
+        cg.DOFade(0.15f, 0.45f).SetLoops(-1, LoopType.Yoyo);
+        g = (RectTransform)go.transform;
+        g.SetAsLastSibling();
+        ghosts[e] = g;
+        return g;
+    }
 
     public void RemoveIcon(GameObject owner)
     {

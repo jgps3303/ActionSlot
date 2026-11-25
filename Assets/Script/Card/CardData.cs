@@ -185,6 +185,32 @@ public class CardData
         return d;
     }
 
+    // ---------- 時間軸預覽 ----------
+    /// <summary>一筆推/拉條：percent 正＝提前、負＝推遲；nextTurn＝下次行動才生效；resetAll＝重置所有人（Storm）。</summary>
+    public struct TimelineShift
+    {
+        public Unit unit;
+        public float percent;
+        public bool nextTurn;
+        public bool resetAll;
+    }
+
+    /// <summary>
+    /// 預覽這張卡對時間軸的影響（不實際執行）。會推/拉條的卡覆寫此方法，內容與 Use() 的推拉條部分一致。
+    /// 隨機對象（如「隨機召喚物」）無法預覽，不列入。
+    /// </summary>
+    public virtual void PreviewTimeline(PlayerData p, EnemyManager e, System.Collections.Generic.List<TimelineShift> shifts) { }
+
+    protected static void Shift(System.Collections.Generic.List<TimelineShift> l, Unit u, float percent, bool nextTurn)
+    {
+        if (u != null && !u.IsDead) l.Add(new TimelineShift { unit = u, percent = percent, nextTurn = nextTurn });
+    }
+
+    protected static System.Collections.Generic.IEnumerable<EnemyManager> LiveEnemies()
+    {
+        foreach (var x in CardAction.EnemySelector.GetAllEnemies()) if (x != null && !x.IsDead) yield return x;
+    }
+
     public bool HasPrelude => GetDescParts().preludes.Count > 0;
     public bool HasFinale => GetDescParts().finales.Count > 0;
 

@@ -24,4 +24,11 @@ public class SmokeGrenade : CardData
 
         p.AdjustTimeLine(baseAdvance2, true);
     }
+
+    /// <summary>時間軸預覽（與 Use() 的推拉條一致）。</summary>
+    public override void PreviewTimeline(PlayerData p, EnemyManager e, System.Collections.Generic.List<TimelineShift> s)
+    {
+        foreach (var en in LiveEnemies()) Shift(s, en, -baseAdvance, false);
+        Shift(s, p, baseAdvance2, true);
+    }
 }

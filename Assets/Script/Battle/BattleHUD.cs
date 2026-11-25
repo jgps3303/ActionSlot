@@ -111,6 +111,7 @@ public class BattleHUD : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F9)) Loc.Cycle();   // 開發用：切換語言
         DebugKeys();
         RefreshOrderPanel();
+        RefreshTimelinePreview();
         if (toastText.gameObject.activeSelf && Time.unscaledTime > toastUntil) toastText.transform.parent.gameObject.SetActive(false);
     }
 
@@ -433,6 +434,43 @@ public class BattleHUD : MonoBehaviour
             hud.abm.RemoveFromSlot(card);
             hud.orderSig = null;
         }
+    }
+
+    // ---------- 時間軸預覽 ----------
+    TimeLineManager timeline;
+    string previewSig;
+    readonly List<CardData.TimelineShift> previewShifts = new List<CardData.TimelineShift>();
+
+    /// <summary>行動槽的卡（依出牌順序）＋滑鼠停留中的手牌，會怎麼推/拉時間軸 → 顯示虛影。</summary>
+    void RefreshTimelinePreview()
+    {
+        if (timeline == null) timeline = FindAnyObjectByType<TimeLineManager>();
+        if (timeline == null || abm == null) return;
+        previewShifts.Clear();
+        if (!abm.IsExecuting)
+        {
+            var p = FindAnyObjectByType<PlayerData>();
+            foreach (var a in abm.ActionSlot)
+                if (a != null) a.cardData.PreviewTimeline(p, abm.GetEnemyTarget(a), previewShifts);
+            var h = CardAction.Hovered;
+            if (h != null && !abm.ActionSlot.Contains(h))
+            {
+                // 尚未選目標：只有一隻敵人時就是它；多隻時無法預覽單體效果
+                EnemyManager target = null;
+                if (h.cardData.cardTarget == CardTarget.ENEMY)
+                {
+                    var live = CardAction.EnemySelector.GetAllEnemies().Where(x => x != null && !x.IsDead).ToList();
+                    if (live.Count == 1) target = live[0];
+                }
+                h.cardData.PreviewTimeline(p, target, previewShifts);
+            }
+        }
+        var sb = new System.Text.StringBuilder();
+        foreach (var s in previewShifts) sb.Append(s.unit != null ? s.unit.GetInstanceID() : 0).Append(':').Append(s.percent).Append(s.nextTurn).Append(s.resetAll).Append(';');
+        string sig = sb.ToString();
+        if (sig == previewSig) return;
+        previewSig = sig;
+        timeline.ShowPreview(previewShifts);
     }
 
     // ---------- 測試快捷鍵（F5 勝利、F6 戰敗、F7 玩家 HP -10）----------
