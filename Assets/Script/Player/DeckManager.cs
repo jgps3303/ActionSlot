@@ -10,6 +10,11 @@ public class DeckManager : MonoBehaviour
     [SerializeField] public List<GameObject> MainDeck = new List<GameObject>();
     [Tooltip("用卡名配牌組（CardFactory 的 key，如 BasicShoot）。與 MainDeck 合併。")]
     public List<string> deckByName = new List<string>();
+    [Header("測試")]
+    [Tooltip("勾選：改用下方測試牌組（不使用 MainDeck / deckByName）")]
+    public bool useTestDeck = false;
+    [Tooltip("測試牌組（卡名）")]
+    public List<string> testDeckByName = new List<string>();
     private DeckState mainDeck = new DeckState();
     public DeckState currentDeck;
     /// <summary>打出後消耗的手牌物件（已 SetActive(false)）。</summary>
@@ -45,21 +50,34 @@ public class DeckManager : MonoBehaviour
         Instance = this;
         // 牌堆存「卡牌資料」（同一張卡的升級、佔用格數修改會跟著它在牌堆間移動），手牌才是 GameObject
         mainDeck.drawPile = new List<CardData>();
-        foreach (var prefab in MainDeck)
+        if (useTestDeck)
         {
-            var display = prefab != null ? prefab.GetComponent<CardDisplay>() : null;
-            var data = display != null ? CardFactory.CreateCard(display.cardName) : null;
-            if (data != null) mainDeck.drawPile.Add(data);
-            else Debug.LogError($"MainDeck 內的 {prefab?.name} 無法建立卡牌資料（CardDisplay.cardName 未在 CardFactory 註冊？）");
+            AddByNames(testDeckByName, "testDeckByName");
+            Debug.Log($"[DeckManager] 使用測試牌組（{mainDeck.drawPile.Count} 張）");
         }
-        foreach (var id in deckByName)
+        else
+        {
+            foreach (var prefab in MainDeck)
+            {
+                var display = prefab != null ? prefab.GetComponent<CardDisplay>() : null;
+                var data = display != null ? CardFactory.CreateCard(display.cardName) : null;
+                if (data != null) mainDeck.drawPile.Add(data);
+                else Debug.LogError($"MainDeck 內的 {prefab?.name} 無法建立卡牌資料（CardDisplay.cardName 未在 CardFactory 註冊？）");
+            }
+            AddByNames(deckByName, "deckByName");
+        }
+        currentDeck = mainDeck;
+    }
+
+    private void AddByNames(List<string> names, string listName)
+    {
+        foreach (var id in names)
         {
             if (string.IsNullOrWhiteSpace(id)) continue;
             var data = CardFactory.CreateCard(id.Trim());
             if (data != null) mainDeck.drawPile.Add(data);
-            else Debug.LogError($"deckByName：找不到卡牌「{id}」（請用 CardFactory 註冊的英文 key）");
+            else Debug.LogError($"{listName}：找不到卡牌「{id}」（請用 CardFactory 註冊的英文 key）");
         }
-        currentDeck = mainDeck;
     }
 
     void Start()

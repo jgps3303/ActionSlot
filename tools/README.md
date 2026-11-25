@@ -15,6 +15,7 @@
 |---|---|
 | `id` | 卡牌 ID（＝類別名＝CardFactory key），英文 |
 | `element` | 屬性：`basic` / `fire` / `water` / `wind` |
+| `art` | 卡圖檔名（放 `Assets/Resources/CardArt/`，不含副檔名）。**空白＝用 id 找圖**；找不到圖就顯示純色卡面。多張卡可填同一個名字共用圖 |
 | `type` | `ATTACK` / `SKILL` / `POWER` / `MATERIAL` |
 | `target` | `SELF` / `ENEMY` / `ALL_ENEMY` / `ALLY` / `ALL_ALLY` / `NONE` |
 | `rarity` | `BASIC` / `NORMAL` / `RARE` / `EPIC` |

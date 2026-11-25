@@ -90,6 +90,13 @@ def main():
             except ValueError: err(f'{cid}：{col}「{v}」不是數字')
         if r['cost'] == '': err(f'{cid}：cost 不能空白')
 
+    # --- 卡圖（art 有填才檢查；空白＝用 id，沒圖就是純色卡面，不算錯）---
+    art_dir = os.path.join(ROOT, 'Assets', 'Resources', 'CardArt')
+    for r in cards:
+        a = r.get('art', '').strip()
+        if a and not glob.glob(os.path.join(art_dir, a + '.*')):
+            warn(f'{r["id"]}：art「{a}」在 Assets/Resources/CardArt/ 找不到圖檔')
+
     # --- 程式用到的欄位，表格不能空白（空白＝0，效果會直接失效）---
     FIELD_COL = {'baseDamage': 'damage', 'baseGuard': 'guard', 'baseDraw': 'draw', 'baseMagicNumber2': 'magic2',
                  'baseMagicNumber': 'magic', 'baseAdvance2': 'advance2', 'baseAdvance': 'advance', 'baseDuration': 'duration'}

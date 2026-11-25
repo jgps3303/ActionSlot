@@ -17,7 +17,7 @@ public static class CardDatabase
 
     public class Row
     {
-        public string id, element;
+        public string id, element, art;   // art 空白＝用 id 找圖
         public CardType type;
         public CardTarget target;
         public CardRarity rarity;
@@ -52,6 +52,7 @@ public static class CardDatabase
         }
         d.row = r;
         d.element = r.element;
+        d.artKey = string.IsNullOrEmpty(r.art) ? r.id : r.art;
         d.cardType = r.type; d.cardTarget = r.target; d.cardRarity = r.rarity;
         d.actionType = r.action; d.specialType = r.special; d.tags = r.tags;
         d.cost = r.cost; d.baseDamage = r.damage; d.baseAttackTime = r.hits; d.baseGuard = r.guard;
@@ -97,7 +98,7 @@ public static class CardDatabase
             var cells = table[i];
             if (cells.Count == 0 || string.IsNullOrWhiteSpace(cells[0])) continue;
             var get = MakeGetter(header, cells);
-            var r = new Row { id = get("id").Trim(), element = get("element").Trim() };
+            var r = new Row { id = get("id").Trim(), element = get("element").Trim(), art = get("art").Trim() };
             string where = $"Cards.csv 第 {i + 1} 列（{r.id}）";
             r.type = ParseEnum(get("type"), CardType.SKILL, where, "type");
             r.target = ParseEnum(get("target"), CardTarget.NONE, where, "target");

@@ -1382,6 +1382,31 @@ MonoBehaviour:
   - Guard
   - Guard
   - OverDrawShoot
+  useTestDeck: 1
+  testDeckByName:
+  - Hook
+  - ElfPrank
+  - SmokeGrenade
+  - DirectAttack
+  - DirectAttack
+  - Campfire
+  - Strong
+  - BasicShoot
+  - BasicShoot
+  - Mist
+  - Forging
+  - FireShoot
+  - Ignite
+  - Magma
+  - Cyclone
+  - PrairieFire
+  - WindBomb
+  - Stumble
+  - SummonWaterFighter
+  - SummonWaterGuardian
+  - Warming
+  - GreenMelody
+  - WindSong
   currentDeck:
     hand: []
   consumable: []

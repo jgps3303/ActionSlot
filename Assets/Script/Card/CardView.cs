@@ -102,6 +102,20 @@ public class CardView : MonoBehaviour
         view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -72), new Vector2(-12, -48), 14, FontStyle.Normal, TextAnchor.MiddleLeft);
         view.typeText.color = new Color(1, 1, 1, 0.7f);
         view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -78), 16, FontStyle.Normal, TextAnchor.UpperLeft);
+        // 卡圖（Resources/CardArt/<artKey>）：有圖才顯示，說明區縮到下半部；沒圖維持純色卡面
+        var sprite = LoadArt(data);
+        if (sprite != null)
+        {
+            var art = Child("Art", rt, new Vector2(0, 0.38f), new Vector2(1, 1), new Vector2(10, 0), new Vector2(-10, -78));
+            var artImg = art.gameObject.AddComponent<Image>();
+            artImg.sprite = sprite;
+            artImg.preserveAspect = true;
+            artImg.raycastTarget = false;
+            var descRt = view.descText.rectTransform;
+            descRt.anchorMax = new Vector2(1, 0.38f);
+            descRt.offsetMax = new Vector2(-12, -4);
+            art.SetSiblingIndex(view.descText.transform.GetSiblingIndex());
+        }
         view.descText.resizeTextForBestFit = true;
         view.descText.resizeTextMinSize = 10;
         view.descText.resizeTextMaxSize = 16;
@@ -125,6 +139,13 @@ public class CardView : MonoBehaviour
 
         view.Refresh(force: true);
         return go;
+    }
+
+    /// <summary>讀卡圖：Resources/CardArt/&lt;artKey&gt;（png/jpg，匯入類型需為 Sprite）。找不到回傳 null。</summary>
+    static Sprite LoadArt(CardData data)
+    {
+        string key = string.IsNullOrEmpty(data.artKey) ? data.cardName : data.artKey;
+        return string.IsNullOrEmpty(key) ? null : Resources.Load<Sprite>("CardArt/" + key);
     }
 
     void LateUpdate()

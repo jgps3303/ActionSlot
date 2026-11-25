@@ -24,6 +24,7 @@ public class CardData
     public float baseAdvance, baseAdvance2;   // 時間軸百分比（推/拉條）
     public int baseDuration;                  // 效果持續回合數
     public string element;                    // basic / fire / water / wind
+    public string artKey;                     // 卡圖：Resources/CardArt/<artKey>（表格 art 欄，空白＝卡牌 id）
 
     /// <summary>來源表格列（CardDatabase.Apply 設定；升級值從這裡讀）。</summary>
     public CardDatabase.Row row;
