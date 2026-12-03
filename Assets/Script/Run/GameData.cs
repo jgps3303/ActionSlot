@@ -32,6 +32,10 @@ public static class GameData
     static Dictionary<string, TileTypeRow> tileTypes;
     static Dictionary<string, Dictionary<CardRarity, float>> rewardPools;
     static Dictionary<string, string> rewards;
+    static Dictionary<string, string> shop;
+
+    /// <summary>商店設定（Shop.csv：key → value）。</summary>
+    public static string Shop(string key, string fallback = "") { Load(); return shop.TryGetValue(key, out var v) && v != "" ? v : fallback; }
 
     /// <summary>獎勵池：稀有度 → 權重（RewardPools.csv）。</summary>
     public static Dictionary<CardRarity, float> RewardPool(string id) { Load(); return rewardPools.TryGetValue(id, out var p) ? p : null; }
@@ -81,6 +85,7 @@ public static class GameData
         tileTypes = new Dictionary<string, TileTypeRow>();
         rewardPools = new Dictionary<string, Dictionary<CardRarity, float>>();
         rewards = new Dictionary<string, string>();
+        shop = new Dictionary<string, string>();
         templates = new List<BoardTemplateRow>();
         encounters = new List<EncounterRow>();
         decks = new List<(string, string, int)>();
@@ -127,6 +132,7 @@ public static class GameData
             rewardPools[r["pool"]] = w;
         }
         foreach (var r in Rows("Rewards")) rewards[r["id"]] = r["commands"];
+        foreach (var r in Rows("Shop")) shop[r["key"]] = r["value"];
         foreach (var r in Rows("Decks"))
             decks.Add((r["deck"], r["card"], Int(r["count"], 1)));
     }

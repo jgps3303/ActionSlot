@@ -183,6 +183,58 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         picked?.Invoke(result);
     }
 
+    /// <summary>
+    /// 商店畫面：上排行動卡（價格、售出、打折），下排服務（移除一張卡、骰面 +1），右上金錢。
+    /// 回傳玩家點了什麼：卡＝0..n-1、移除＝-2、骰面＝-3、離開＝-1。買不起的變灰。
+    /// </summary>
+    public IEnumerator ShowShop(RunState S, ShopStock stock, string notes, Action<int> picked)
+    {
+        bool done = false; int result = -1;
+        var panel = Panel(T("shop.title", "商店"));
+        var gold = Label(Rect(panel, "Gold", new Vector2(1, 1), new Vector2(-200, -70), new Vector2(340, 60)), 36, TextAnchor.MiddleRight);
+        gold.color = new Color32(255, 215, 90, 255);
+        gold.text = Loc.Format("shop.gold", "金錢 {n}", ("n", S.gold));
+        if (!string.IsNullOrEmpty(notes))
+        {
+            var nt = Label(Rect(panel, "Notes", new Vector2(0.5f, 1), new Vector2(0, -130), new Vector2(1400, 44)), 26, TextAnchor.MiddleCenter);
+            nt.color = new Color32(160, 230, 160, 255);
+            nt.text = notes;
+        }
+        float step = CardView.Width + 60;
+        for (int i = 0; i < stock.cards.Count; i++)
+        {
+            int k = i;
+            var item = stock.cards[i];
+            var pos = new Vector2((i - (stock.cards.Count - 1) / 2f) * step, 130);
+            var label = Label(Rect(panel, "Price", new Vector2(0.5f, 0.5f), pos + new Vector2(0, -CardView.Height / 2 - 30), new Vector2(200, 40)), 28, TextAnchor.MiddleCenter);
+            if (item.sold) { label.text = T("shop.sold", "已售出"); label.color = new Color(1, 1, 1, 0.4f); continue; }
+            var card = CardView.CreateDisplay(item.card, panel);
+            var crt = (RectTransform)card.transform;
+            crt.anchorMin = crt.anchorMax = new Vector2(0.5f, 0.5f);
+            crt.anchoredPosition = pos;
+            bool afford = S.gold >= item.price;
+            label.text = (item.onSale ? "<color=#FF8080>" + T("shop.sale", "特價") + "</color> " : "") + item.price;
+            label.color = afford ? new Color32(255, 215, 90, 255) : new Color32(200, 80, 80, 255);
+            if (afford) Clickable(card, () => { result = k; done = true; });
+            else card.GetComponent<Image>().color = new Color(0.5f, 0.5f, 0.5f);
+        }
+        ServiceButton(panel, new Vector2(-260, -300), Loc.Format("shop.remove", "移除一張行動卡（{n}）", ("n", stock.removePrice)),
+            !stock.removeUsed && S.gold >= stock.removePrice && S.deck.Count > 0, () => { result = -2; done = true; });
+        ServiceButton(panel, new Vector2(260, -300), Loc.Format("shop.diceFace", "骰面點數 +1（{n}）", ("n", stock.dicePrice)),
+            !stock.diceUsed && S.gold >= stock.dicePrice && S.dice.Count > 0, () => { result = -3; done = true; });
+        Button(panel, T("shop.leave", "離開商店"), new Vector2(0, -440), () => { result = -1; done = true; });
+        yield return new WaitUntil(() => done);
+        Destroy(panel.gameObject);
+        picked?.Invoke(result);
+    }
+
+    static void ServiceButton(RectTransform parent, Vector2 pos, string text, bool enabled, Action onClick)
+    {
+        var b = Button(parent, text, pos, onClick, new Vector2(460, 80));
+        b.interactable = enabled;
+        if (!enabled) b.GetComponentInChildren<Text>().color = new Color(1, 1, 1, 0.35f);
+    }
+
     /// <summary>文字選項（休息：回復／鍛造…）。回傳選到的索引。</summary>
     public IEnumerator PickOption(string title, IList<string> options, Action<int> picked)
     {

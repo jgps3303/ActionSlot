@@ -381,7 +381,13 @@ public class MapScreen : MonoBehaviour
                 yield return PlayEvent(ev, tile);
                 yield break;
             }
-            case "shop": S.lastMessage = Loc.Get("map.shopTodo", "商店（M4 製作中）"); break;
+            case "shop":
+            {
+                var notes = new List<string>();
+                yield return ShopRunner.Run(S, RunChoiceUI.Get(), notes);
+                S.lastMessage = Loc.Get("shop.title", "商店") + (notes.Count > 0 ? "：" + string.Join("、", notes) : "");
+                break;
+            }
             default: S.lastMessage = Loc.Get("map.backToStart", "回到起點"); break;
         }
         if (!string.IsNullOrEmpty(moveNote)) S.lastMessage = moveNote + "　" + S.lastMessage;

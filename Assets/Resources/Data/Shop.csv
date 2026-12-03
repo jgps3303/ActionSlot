@@ -1,0 +1,10 @@
+﻿key,value,note
+cards,5,販賣幾張行動卡
+card_pool,shop,抽卡用的獎勵池（RewardPools.csv）
+price_NORMAL,45~55,普通卡價格
+price_RARE,70~85,稀有卡價格
+price_EPIC,140~160,史詩卡價格
+sale,50,其中一張打折（%，0＝不打折）
+remove,75,移除一張卡（每次商店限一次）
+remove_step,25,每移除過一次，之後移除價格 +N
+dice_face,70,骰面點數 +1（每次商店限一次）

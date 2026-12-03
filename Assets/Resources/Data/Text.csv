@@ -1,4 +1,12 @@
 ﻿key,zh-TW,en
+shop.title,商店,Shop
+shop.gold,金錢 {n},Gold {n}
+shop.sold,已售出,Sold
+shop.sale,特價,Sale
+shop.remove,移除一張行動卡（{n}）,Remove a card ({n})
+shop.diceFace,骰面點數 +1（{n}）,Die face +1 ({n})
+shop.leave,離開商店,Leave
+shop.bought,購買 {c},Bought {c}
 event.leave,離開,Leave
 event.success,成功！,Success!
 event.fail,失敗……,Failed...

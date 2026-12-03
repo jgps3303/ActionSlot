@@ -32,6 +32,7 @@ public class RunState
     public List<DiceManager.DiceFace> dice = new List<DiceManager.DiceFace>();
     public List<string> relics = new List<string>();
     public List<string> seenEvents = new List<string>();   // 出現過的事件（once、避免連續重複）
+    public int shopRemovals;                               // 在商店移除過幾次（移除價格遞增）
 
     // 棋盤（M2）
     public string boardTemplate;

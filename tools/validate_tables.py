@@ -318,6 +318,10 @@ def main():
             'event_ids': {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(ROOT, 'Assets', 'Resources', 'Events', '*.txt'))}}
     for r in read_csv('Rewards.csv'): check_commands(r['commands'], f'Rewards.csv：{r["id"]}', ectx)
     n_events = check_events(ectx)
+    for r in read_csv('Shop.csv'):
+        if r['key'] == 'card_pool':
+            if r['value'] not in ectx['pools']: err(f'Shop.csv：card_pool「{r["value"]}」不在 RewardPools.csv')
+        elif not re.fullmatch(NUM, r['value']): err(f'Shop.csv：{r["key"]} 的值「{r["value"]}」應為數字或範圍（例 45~55）')
 
     # --- 其他語言：有翻譯時佔位符必須和 zh-TW 一致；統計完成度 ---
     langs = [c for c in (texts[0].keys() if texts else []) if c not in ('key', 'zh-TW')]
