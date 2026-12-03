@@ -304,13 +304,27 @@ public class MapScreen : MonoBehaviour
         var notes = new List<string>();
         if (used != null && faces != null)
             foreach (var k in used)
-                foreach (var en in MapEnchants(faces[k]))
+            {
+                var list = MapEnchants(faces[k]).ToList();
+                Debug.Log($"[MapEnchant] 骰子 {k}：骰面 #{faces[k]}（{S.dice[faces[k]].point} 點），地圖附魔 {list.Count} 個" +
+                          (list.Count > 0 ? "：" + string.Join("、", list.Select(e => e.mapCommand)) : ""));
+                foreach (var en in list)
                 {
+                    int goldBefore = S.gold;
                     var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = null };
                     yield return RunCommands.Run(en.mapCommand, ctx);
                     steps += ctx.extraSteps;
                     notes.AddRange(ctx.notes);
+                    Debug.Log($"[MapEnchant] 執行「{en.mapCommand}」：金錢 {goldBefore} → {S.gold}，步數 +{ctx.extraSteps}");
+                    // 觸發提示：那顆骰子跳一下＋浮出結果文字
+                    if (k < dice3d.Count && dice3d[k] != null)
+                    {
+                        dice3d[k].transform.DOPunchScale(Vector3.one * dieSize * 0.4f, 0.35f);
+                        FloatText(dice3d[k].transform.position, string.Join("、", ctx.notes));
+                    }
+                    yield return new WaitForSeconds(0.45f);
                 }
+            }
         moveNote = notes.Count > 0 ? Loc.Get("map.enchant", "地圖附魔：") + string.Join("、", notes) : null;
         if (moveNote != null) S.lastMessage = moveNote;
         S.rollsLeft--;
@@ -334,6 +348,22 @@ public class MapScreen : MonoBehaviour
         yield return Land();
         moving = false;
         Refresh();
+    }
+
+    /// <summary>在世界座標位置上方浮出文字（往上飄、淡出）。</summary>
+    void FloatText(Vector3 worldPos, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        Vector2 screen = cam.WorldToScreenPoint(worldPos);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var local);
+        var rt = Rect(root, "FloatText", new Vector2(0.5f, 0.5f), local + new Vector2(0, 60), new Vector2(500, 50));
+        var t = Label(rt, 34, TextAnchor.MiddleCenter, FontStyle.Bold);
+        t.color = new Color32(255, 215, 90, 255);
+        t.raycastTarget = false;
+        t.gameObject.AddComponent<Outline>().effectColor = Color.black;
+        t.text = text;
+        rt.DOAnchorPosY(rt.anchoredPosition.y + 80, 1.2f).SetEase(Ease.OutQuad);
+        t.DOFade(0, 1.2f).SetEase(Ease.InQuad).OnComplete(() => { if (rt != null) Destroy(rt.gameObject); });
     }
 
     IEnumerable<DiceManager.enchant> MapEnchants(int faceIndex) =>
