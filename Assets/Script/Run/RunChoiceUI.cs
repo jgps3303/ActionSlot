@@ -243,7 +243,9 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         for (int i = 0; i < options.Count; i++)
         {
             int k = i;
-            Button(panel, options[i], new Vector2(0, 80 - i * 110), () => { result = k; done = true; }, new Vector2(620, 90));
+            float stepY = Mathf.Min(110f, 820f / Mathf.Max(1, options.Count));   // 選項多時壓縮間距，全部留在畫面內
+            float h = Mathf.Min(90f, stepY - 12f);
+            Button(panel, options[i], new Vector2(0, (options.Count - 1) / 2f * stepY - i * stepY - 20), () => { result = k; done = true; }, new Vector2(820, h));
         }
         yield return new WaitUntil(() => done);
         Destroy(panel.gameObject);
