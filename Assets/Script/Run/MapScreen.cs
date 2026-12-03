@@ -183,7 +183,8 @@ public class MapScreen : MonoBehaviour
         diceRoot = new GameObject("Dice").transform;
         var center = board.WorldBounds().center;
         diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
-        float gap = 0.85f, x0 = -(n - 1) * gap / 2f;
+        const float dieSize = 0.58f;
+        float gap = dieSize * 2.1f, x0 = -(n - 1) * gap / 2f;   // 斜放的骰子螢幕寬約 1.6 倍邊長，留間距避免重疊
         // 投擲落點：散在棋盤上、彼此不重疊
         var rng = new System.Random(Time.frameCount);
         var ext = board.WorldBounds().extents;
@@ -201,7 +202,7 @@ public class MapScreen : MonoBehaviour
         int landedCount = 0;
         for (int k = 0; k < n; k++)
         {
-            var d = MapDice3D.Create(diceRoot, k, S.dice, 0.58f);
+            var d = MapDice3D.Create(diceRoot, k, S.dice, dieSize);
             d.transform.localPosition = new Vector3(x0 + k * gap, 0, 0);
             int face = S.pendingRollFaces[k];
             if (animate)
