@@ -149,6 +149,7 @@ public class MapScreen : MonoBehaviour
     readonly List<int> selected = new List<int>();          // 已選的骰子（索引，依點選順序）
     readonly List<MapDice3D> dice3d = new List<MapDice3D>();
     Transform diceRoot;
+    const float dieSize = 0.41f;   // 地圖骰子邊長（原 0.58 的 70%）；間距與選取放大都依此計算
     Button confirmButton;
     Text confirmText, diceHint;
 
@@ -183,7 +184,7 @@ public class MapScreen : MonoBehaviour
         diceRoot = new GameObject("Dice").transform;
         var center = board.WorldBounds().center;
         diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
-        const float dieSize = 0.41f;   // 原 0.58 的 70%
+
         float gap = dieSize * 2.1f, x0 = -(n - 1) * gap / 2f;   // 斜放的骰子螢幕寬約 1.6 倍邊長，留間距避免重疊
         // 投擲落點：散在棋盤上、彼此不重疊
         var rng = new System.Random(Time.frameCount);
@@ -245,7 +246,7 @@ public class MapScreen : MonoBehaviour
             dice3d[k].SetTint(order < 0 ? new Color(0.72f, 0.72f, 0.76f)                    // 未選：灰
                               : order < S.mapUseMax ? new Color(1f, 0.85f, 0.35f)            // 已選：金
                               : new Color(1f, 0.35f, 0.35f));                                // 超過上限：紅
-            dice3d[k].transform.DOScale(order >= 0 ? 1.1f : 0.95f, 0.12f);
+            dice3d[k].transform.DOScale(dieSize * (order >= 0 ? 1.1f : 0.95f), 0.12f);   // 相對骰子大小（不可寫絕對值）
         }
         diceHint.text = Loc.Format("map.pickDice", "點選要使用的骰子（{min}～{max} 顆，再點取消）",
                                    ("min", S.mapUseMin), ("max", S.mapUseMax));
