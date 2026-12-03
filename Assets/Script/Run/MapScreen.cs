@@ -183,7 +183,7 @@ public class MapScreen : MonoBehaviour
         diceRoot = new GameObject("Dice").transform;
         var center = board.WorldBounds().center;
         diceRoot.position = new Vector3(center.x, center.y + 0.2f, -2f);
-        const float dieSize = 0.58f;
+        const float dieSize = 0.41f;   // 原 0.58 的 70%
         float gap = dieSize * 2.1f, x0 = -(n - 1) * gap / 2f;   // 斜放的骰子螢幕寬約 1.6 倍邊長，留間距避免重疊
         // 投擲落點：散在棋盤上、彼此不重疊
         var rng = new System.Random(Time.frameCount);
