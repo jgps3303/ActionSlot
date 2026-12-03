@@ -47,6 +47,9 @@ public static class GameData
     public static TileTypeRow TileType(string id) { Load(); return tileTypes.TryGetValue(id, out var t) ? t : null; }
 
     /// <summary>該大關的棋盤模板；沒有就用最接近的較低大關。</summary>
+    /// <summary>指定 id 的模板（測試冒險用 test）。</summary>
+    public static BoardTemplateRow TemplateById(string id) { Load(); return templates.FirstOrDefault(t => t.id == id); }
+
     public static BoardTemplateRow Template(int act)
     {
         Load();

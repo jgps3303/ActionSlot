@@ -65,7 +65,7 @@ public static class BoardGenerator
     }
 
     /// <summary>經過起點時重排：起點、錨定格、不參與重排的種類維持原位，其餘格子的種類重新分配位置。</summary>
-    public static void Reshuffle(List<TileState> board, IDictionary<string, TileTypeRow> types, Random rng, List<string> warnings)
+    public static void Reshuffle(List<TileState> board, IDictionary<string, TileTypeRow> types, Random rng, List<string> warnings, string filler = "monster")
     {
         var slots = new List<int>();
         var pieces = new List<TileState>();
@@ -79,20 +79,10 @@ public static class BoardGenerator
             board[i] = null;
         }
         // 未錨定的格子是「重新生成」：保留種類，事件綁定與造訪次數清空
-        var typesToPlace = pieces.Select(p => p.type).ToList();
+        // 和 Generate 一樣：填充種類（模板的 filler）不走間隔規則，最後填回剩下的空位
+        var typesToPlace = pieces.Select(p => p.type).Where(t => t != filler).ToList();
         Place(board, slots, typesToPlace, types, rng, warnings, "reshuffle");
-        // Place 只放「有規則」的種類；其餘（含怪物）依序填回剩下的空位
-        var leftovers = new Queue<string>(RemainingAfterPlace(typesToPlace, board, slots));
-        foreach (var i in slots) if (board[i] == null) board[i] = new TileState { type = leftovers.Count > 0 ? leftovers.Dequeue() : "monster" };
-    }
-
-    // Place() 放完後，還沒被放上棋盤的種類（Place 會放全部 pieces；此函式用於重排時計算剩餘）
-    static IEnumerable<string> RemainingAfterPlace(List<string> wanted, List<TileState> board, List<int> slots)
-    {
-        var placed = slots.Where(i => board[i] != null).Select(i => board[i].type).ToList();
-        var rest = new List<string>(wanted);
-        foreach (var p in placed) rest.Remove(p);
-        return rest;
+        foreach (var i in slots) if (board[i] == null) board[i] = new TileState { type = filler };
     }
 
     /// <summary>

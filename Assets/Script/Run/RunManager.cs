@@ -31,6 +31,9 @@ public class RunManager : MonoBehaviour
         State = RunState.NewRun(seed ?? System.Environment.TickCount, deckId);
         if (deckId == "test")
         {
+            // 測試棋盤：全部事件＋商店（BoardTemplates.csv 的 test），方便看跑完一圈的輪換
+            State.templateOverride = "test";
+            State.StartAct();
             // 測試用骰面附魔（正式內容由 M4 事件提供）：上＝2 點＋地圖附魔加金錢；下＝戰鬥附魔力量
             State.dice[0].point = 2;
             State.dice[0].enchants.Add(new DiceManager.enchant { scope = DiceManager.EnchantScope.Map, mapCommand = "money(10)" });

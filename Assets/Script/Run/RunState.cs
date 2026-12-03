@@ -36,6 +36,7 @@ public class RunState
 
     // 棋盤（M2）
     public string boardTemplate;
+    public string templateOverride;   // 有值＝每一大關都用這個模板（測試冒險：test＝全事件＋商店）
     public List<TileState> board = new List<TileState>();
     public int lap;
     /// <summary>已擲出、尚未選擇的 3 顆骰點數（存起來避免重新整理畫面就能重擲）。</summary>
@@ -51,7 +52,7 @@ public class RunState
     /// <summary>開始一個大關：依模板生成棋盤、回到起點、補滿擲骰次數。</summary>
     public void StartAct()
     {
-        var t = GameData.Template(act);
+        var t = (string.IsNullOrEmpty(templateOverride) ? null : GameData.TemplateById(templateOverride)) ?? GameData.Template(act);
         if (t == null) { UnityEngine.Debug.LogError("[RunState] BoardTemplates.csv 沒有任何模板"); return; }
         var warnings = new List<string>();
         board = BoardGenerator.Generate(t, GameData.TileTypes, NextRng(), warnings);
@@ -67,7 +68,8 @@ public class RunState
     public void ReshuffleBoard()
     {
         var warnings = new List<string>();
-        BoardGenerator.Reshuffle(board, GameData.TileTypes, NextRng(), warnings);
+        var t = GameData.TemplateById(boardTemplate);
+        BoardGenerator.Reshuffle(board, GameData.TileTypes, NextRng(), warnings, t != null ? t.filler : "monster");
         foreach (var w in warnings) UnityEngine.Debug.LogWarning("[Board] " + w);
     }
 
