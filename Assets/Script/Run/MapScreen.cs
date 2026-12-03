@@ -358,6 +358,8 @@ public class MapScreen : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out var local);
         var rt = Rect(root, "FloatText", new Vector2(0.5f, 0.5f), local + new Vector2(0, 60), new Vector2(500, 50));
         var t = Label(rt, 34, TextAnchor.MiddleCenter, FontStyle.Bold);
+        Stretch(t.rectTransform);
+        t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
         t.color = new Color32(255, 215, 90, 255);
         t.raycastTarget = false;
         t.gameObject.AddComponent<Outline>().effectColor = Color.black;
