@@ -11,6 +11,8 @@ public interface IRunUI
     IEnumerator PickCard(string title, List<CardData> options, Action<CardData> picked);
     /// <summary>從牌組選一張（filter 篩選；upgradePreview＝顯示升級前後；picked(null)＝取消）。</summary>
     IEnumerator PickFromDeck(string title, Func<CardSave, bool> filter, bool upgradePreview, Action<CardSave> picked);
+    /// <summary>點骰子展開六面，選一面（picked(-1)＝取消）。preview＝要加上的效果說明。</summary>
+    IEnumerator PickDiceFace(string title, string preview, List<DiceManager.DiceFace> faces, Action<int> picked);
 }
 
 /// <summary>執行指令時的狀態。</summary>
@@ -22,6 +24,9 @@ public class CommandContext
     public readonly List<string> notes = new List<string>();   // 結果訊息（給玩家看）
     public int extraSteps;                                    // move(n) 累計（只在地圖擲骰時有意義）
     public bool cancelled;                                     // 玩家取消了需要選擇的指令（例如休息時取消升級）
+    public TileState tile;                                     // 觸發的格子（事件：anchor／visits 用）
+    public string eventId;                                     // 執行中的事件
+    public string battle;                                      // battle(...) 要求開戰（事件結束後進戰鬥）
 }
 
 /// <summary>
@@ -32,7 +37,7 @@ public class CommandContext
 public static class RunCommands
 {
     public static readonly string[] Known =
-        { "money", "hp", "maxhp", "heal", "card.reward", "card.add", "card.remove", "card.upgrade", "dice.face", "dice.enchant", "move", "battle", "relic" };
+        { "money", "hp", "maxhp", "heal", "card.reward", "card.add", "card.remove", "card.upgrade", "dice.face", "dice.enchant", "move", "battle", "relic", "anchor", "unanchor" };
 
     public struct Command { public string name; public List<string> args; }
 
@@ -94,6 +99,7 @@ public static class RunCommands
         var S = ctx.S;
         foreach (var c in cmds)
         {
+            if (ctx.cancelled || S.gameOver) yield break;   // 玩家取消選擇（後面的代價不扣）或已死亡
             string A(int i) => i < c.args.Count ? c.args[i] : "";
             switch (c.name)
             {
@@ -188,16 +194,21 @@ public static class RunCommands
                 }
                 case "dice.face":
                 {
-                    int face = A(0) == "random" || A(0) == "" ? ctx.rng.Next(S.dice.Count) : Mathf.Clamp(Value(A(0), ctx.rng), 0, S.dice.Count - 1);
                     int n = Value(A(1), ctx.rng);
+                    int face = -1;
+                    if (A(0) == "choose" && ctx.ui != null)
+                    {
+                        yield return ctx.ui.PickDiceFace(Loc.Get("ui.pickFace", "選擇骰面"), Loc.Format("cmd.diceFacePreview", "點數 {n}", ("n", Signed(n))), S.dice, x => face = x);
+                        if (face < 0) { ctx.cancelled = true; break; }
+                    }
+                    else face = A(0) == "random" || A(0) == "choose" || A(0) == "" ? ctx.rng.Next(S.dice.Count) : Mathf.Clamp(Value(A(0), ctx.rng), 0, S.dice.Count - 1);
                     S.dice[face].point = Mathf.Max(0, S.dice[face].point + n);
                     ctx.notes.Add(Loc.Format("cmd.diceFace", "骰面點數 {n}（現在 {p}）", ("n", Signed(n)), ("p", S.dice[face].point)));
                     break;
                 }
                 case "dice.enchant":
                 {
-                    // dice.enchant(map, 指令) ／ dice.enchant(battle, 效果, 值, 回合)；加在隨機一個骰面
-                    var face = S.dice[ctx.rng.Next(S.dice.Count)];
+                    // dice.enchant(map, 指令) ／ dice.enchant(battle, 效果, 值, 回合)；有選擇視窗就讓玩家選面，否則隨機
                     var en = new DiceManager.enchant();
                     if (A(0) == "map") { en.scope = DiceManager.EnchantScope.Map; en.mapCommand = A(1); }
                     else
@@ -207,8 +218,15 @@ public static class RunCommands
                         en.value = Value(A(2), ctx.rng);
                         en.duration = c.args.Count > 3 ? Value(A(3), ctx.rng) : 1;
                     }
-                    face.enchants.Add(en);
-                    ctx.notes.Add(Loc.Get("cmd.diceEnchant", "骰面獲得附魔"));
+                    int fi = -1;
+                    if (ctx.ui != null)
+                    {
+                        yield return ctx.ui.PickDiceFace(Loc.Get("ui.pickEnchant", "選擇要附魔的骰面"), DescribeEnchant(en), S.dice, x => fi = x);
+                        if (fi < 0) { ctx.cancelled = true; break; }
+                    }
+                    else fi = ctx.rng.Next(S.dice.Count);
+                    S.dice[fi].enchants.Add(en);
+                    ctx.notes.Add(Loc.Format("cmd.diceEnchant", "骰面 {p} 獲得附魔：{e}", ("p", S.dice[fi].point), ("e", DescribeEnchant(en))));
                     break;
                 }
                 case "move":
@@ -218,12 +236,34 @@ public static class RunCommands
                     ctx.notes.Add(Loc.Format("cmd.move", "步數 {n}", ("n", Signed(n))));
                     break;
                 }
-                case "battle":
+                case "battle":   // battle(normal|elite|boss|遭遇id)：事件結束後開戰
+                    ctx.battle = A(0) == "" ? "normal" : A(0);
+                    break;
+                case "anchor":   // anchor() 錨定這格（之後停在這格再觸發本事件）／anchor(事件id) 改觸發指定事件
+                    if (ctx.tile != null)
+                    {
+                        ctx.tile.anchored = true;
+                        ctx.tile.eventId = A(0) == "" ? ctx.eventId : A(0);
+                        ctx.notes.Add(Loc.Get("cmd.anchor", "這一格被錨定了"));
+                    }
+                    break;
+                case "unanchor": // 解除錨定（經過起點時會重新排列）
+                    if (ctx.tile != null) { ctx.tile.anchored = false; ctx.tile.eventId = null; }
+                    break;
                 case "relic":
-                    Debug.Log($"[RunCommands] {c.name} 尚未實作（battle＝M4、relic＝M5）");
+                    Debug.Log("[RunCommands] relic 尚未實作（M5）");
                     break;
             }
         }
+    }
+
+    /// <summary>骰面附魔的說明文字（UI 與提示共用）。</summary>
+    public static string DescribeEnchant(DiceManager.enchant en)
+    {
+        if (en.scope == DiceManager.EnchantScope.Map)
+            return Loc.Format("dice.enchantMap", "地圖擲到：{c}", ("c", en.mapCommand));
+        string name = Loc.Get($"effect.{en.effectId}.name", en.effectId.ToString());
+        return Loc.Format("dice.enchantBattle", "戰鬥擲到：{e} {v}（{d} 回合）", ("e", name), ("v", en.value), ("d", en.duration));
     }
 
     static string CardName(string id, bool upgraded)

@@ -1,0 +1,14 @@
+event: hermit_smith
+title: 隱居的鐵匠
+weight: 8
+
+== start
+山洞裡傳來叮噹聲，一位老鐵匠頭也不抬地說：「要打什麼？」
+
+* 請他升級一張行動卡（失去 5 HP）
+  do: card.upgrade(choose); hp(-5)
+* 請他熔掉一張行動卡（50 金錢）
+  require: money >= 50
+  do: card.remove(choose); money(-50)
+* 離開
+  end

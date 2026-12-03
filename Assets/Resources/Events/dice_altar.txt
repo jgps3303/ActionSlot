@@ -1,0 +1,16 @@
+event: dice_altar
+title: 骰子祭壇
+weight: 8
+
+== start
+石台上刻滿了骰面的圖樣。祭司低聲說：「把你的骰子交給命運吧。」
+
+* 祈求財運：選一個骰面，地圖擲到時獲得 5 金錢（最大 HP -3）
+  do: dice.enchant(map, money(5)); maxhp(-3)
+* 祈求力量：選一個骰面，戰鬥擲到時獲得 1 層力量（失去 6 HP）
+  do: dice.enchant(battle, Strength, 1, 1); hp(-6)
+* 打磨骰面：選一個骰面點數 +1（40 金錢）
+  require: money >= 40
+  do: dice.face(choose, +1); money(-40)
+* 離開
+  end

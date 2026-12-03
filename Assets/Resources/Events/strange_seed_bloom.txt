@@ -1,0 +1,17 @@
+event: strange_seed_bloom
+title: 盛開的樹
+random: no
+
+== start
+你種下的種子已經長成一棵結滿果實的小樹。
+
+* 摘下果實（回復 50% HP，稀有行動卡三選一）
+  do: heal(50%); card.reward(rare); unanchor()
+  goto: done
+* 讓它繼續長（下次再來）
+  end
+
+== done
+小樹化成光點消散了，只留下淡淡的香氣。
+* 離開
+  end

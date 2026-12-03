@@ -31,6 +31,7 @@ public class RunState
     /// <summary>骰子（地圖與戰鬥共用同一顆）。戰鬥時 DiceManager 直接使用這份清單，骰面強化會保留。</summary>
     public List<DiceManager.DiceFace> dice = new List<DiceManager.DiceFace>();
     public List<string> relics = new List<string>();
+    public List<string> seenEvents = new List<string>();   // 出現過的事件（once、避免連續重複）
 
     // 棋盤（M2）
     public string boardTemplate;

@@ -1,0 +1,15 @@
+event: ambush
+title: 埋伏
+weight: 6
+
+== start
+草叢裡竄出一群史萊姆，擋住了去路。
+
+* 迎戰（菁英戰鬥）
+  do: battle(elite)
+* 丟下 50 金錢引開牠們
+  require: money >= 50
+  do: money(-50)
+* 拔腿就跑（{chance}% 成功，失敗會受傷並被迫戰鬥）
+  chance: 50
+  fail: hp(-5); battle(normal)

@@ -1,0 +1,29 @@
+event: wishing_well
+title: 許願池
+weight: 10
+
+== start
+森林深處有一口長滿青苔的許願池，池底隱約閃著金光。
+水面倒映著你的臉——還有你錢袋的形狀。
+
+* 投下 30 金錢許願（稀有以上的行動卡三選一）
+  require: money >= 30
+  do: money(-30); card.reward(treasure)
+  goto: wish
+* 伸手撈池底的東西（失去 {3|4|5|6|7} HP，{chance}% 成功）
+  do: hp(-3|-4|-5|-6|-7)
+  chance: 20|35|50|70|100
+  success: money(60~90)
+  goto: got
+* 離開
+  end
+
+== wish
+池水泛起漣漪，彷彿有什麼聽見了你的願望。
+* 離開
+  end
+
+== got
+你撈起一個沉甸甸的錢袋。池水恢復了平靜。
+* 離開
+  end

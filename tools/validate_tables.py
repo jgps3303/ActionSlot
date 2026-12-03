@@ -71,6 +71,104 @@ def cs_enum(name):
     return {re.sub(r'\s*=.*', '', x).strip() for x in re.sub(r'//.*', '', m.group(1)).split(',') if x.strip()}
 
 
+# ---------- 效果指令（RunCommands.cs）與事件腳本（EventScript.cs） ----------
+COMMANDS = {'money', 'hp', 'maxhp', 'heal', 'card.reward', 'card.add', 'card.remove', 'card.upgrade', 'dice.face',
+            'dice.enchant', 'move', 'battle', 'relic', 'anchor', 'unanchor'}
+NUM = r'[+-]?\d+(~\d+)?%?(\|[+-]?\d+(~\d+)?%?)*'
+
+
+def split_top(s, sep):
+    out, depth, cur = [], 0, ''
+    for ch in s:
+        if ch == '(': depth += 1
+        elif ch == ')': depth -= 1
+        if ch == sep and depth == 0: out.append(cur); cur = ''
+        else: cur += ch
+    out.append(cur)
+    return [x.strip() for x in out if x.strip()]
+
+
+def check_commands(script, where, ctx):
+    """ctx：card_ids、pools、effects、encounters、event_ids"""
+    for part in split_top(script or '', ';'):
+        m = re.fullmatch(r'([a-z.]+)\s*(?:\((.*)\))?', part, re.S)
+        if not m: err(f'{where}：指令「{part}」格式錯誤（應為 名稱(參數)）'); continue
+        name, args = m.group(1), split_top(m.group(2) or '', ',')
+        if name not in COMMANDS: err(f'{where}：未知指令「{name}」'); continue
+        a = lambda i: args[i] if i < len(args) else ''
+        if name in ('money', 'hp', 'maxhp', 'move') and not re.fullmatch(NUM, a(0)): err(f'{where}：{name} 的數值「{a(0)}」格式錯誤')
+        if name == 'heal' and not re.fullmatch(NUM, a(0)): err(f'{where}：heal 的數值「{a(0)}」格式錯誤')
+        if name == 'card.reward' and a(0) not in ctx['pools'] and a(0).upper() not in ('NORMAL', 'RARE', 'EPIC'):
+            err(f'{where}：card.reward 的池「{a(0)}」不在 RewardPools.csv（也不是稀有度）')
+        if name == 'card.add' and a(0) not in ctx['card_ids']: err(f'{where}：card.add 的卡「{a(0)}」不存在')
+        if name in ('card.remove', 'card.upgrade') and a(0) not in ('', 'choose', 'random') and a(0) not in ctx['card_ids']:
+            err(f'{where}：{name} 的參數「{a(0)}」應為 choose/random/卡牌id')
+        if name == 'dice.face' and (a(0) not in ('', 'choose', 'random') and not a(0).isdigit() or not re.fullmatch(NUM, a(1))):
+            err(f'{where}：dice.face 寫法為 dice.face(choose|random|面, +n)')
+        if name == 'dice.enchant':
+            if a(0) == 'map': check_commands(a(1), where + '（地圖附魔）', ctx)
+            elif a(0) == 'battle':
+                if a(1) not in ctx['effects']: err(f'{where}：dice.enchant 的效果「{a(1)}」不在 EffectId')
+            else: err(f'{where}：dice.enchant 第一個參數應為 map 或 battle')
+        if name == 'battle' and a(0) not in ('', 'normal', 'elite', 'boss') and a(0) not in ctx['encounters']:
+            err(f'{where}：battle 的「{a(0)}」不是 normal/elite/boss 或遭遇 id')
+        if name == 'anchor' and a(0) and a(0) not in ctx['event_ids']: err(f'{where}：anchor 的事件「{a(0)}」不存在')
+
+
+EV_HEADER = {'event', 'title', 'image', 'acts', 'weight', 'once', 'random'}
+EV_OPTION = {'require', 'do', 'chance', 'success', 'fail', 'goto', 'failgoto'}
+COND = r'(money|hp|maxhp|lap|visits|act)\s*(>=|<=|==|!=|>|<)\s*-?\d+|!?has\(\s*\w+\s*\)'
+
+
+def check_events(ctx):
+    folder = os.path.join(ROOT, 'Assets', 'Resources', 'Events')
+    files = sorted(glob.glob(os.path.join(folder, '*.txt')))
+    for path in files:
+        eid = os.path.splitext(os.path.basename(path))[0]
+        W = f'Events/{eid}.txt'
+        stages, gotos, stage, opt, head = {}, [], None, None, {}
+        for n, raw in enumerate(open(path, encoding='utf-8-sig').read().split('\n'), 1):
+            line = raw.strip()
+            if line.startswith('#') or line.startswith('//'): continue
+            if line.startswith('=='):
+                stage = line[2:].strip()
+                if stage in stages: err(f'{W} 第 {n} 行：階段「{stage}」重複')
+                stages[stage] = 0; opt = None; continue
+            if stage is None:
+                if not line: continue
+                m = re.fullmatch(r'([a-z]+)\s*:\s*(.*)', line)
+                if not m or m.group(1) not in EV_HEADER: err(f'{W} 第 {n} 行：無法辨識的檔頭「{line}」'); continue
+                head[m.group(1)] = re.sub(r'\s+#.*$', '', m.group(2)).strip(); continue
+            if line.startswith('*'):
+                opt = n; stages[stage] += 1
+                text = line[1:]
+                for t in re.findall(r'\{([^{}]*)\}', text):
+                    if t != 'chance' and not re.fullmatch(NUM, t): err(f'{W} 第 {n} 行：選項文字的 {{{t}}} 只能是 {{chance}} 或 {{3|4|5}}')
+                continue
+            if opt is None or not line: continue
+            if line == 'end': continue
+            m = re.fullmatch(r'([a-z]+)\s*:\s*(.*)', line)
+            if not m or m.group(1) not in EV_OPTION: err(f'{W} 第 {n} 行：選項裡無法辨識「{line}」'); continue
+            k, v = m.group(1), re.sub(r'\s+#.*$', '', m.group(2)).strip()
+            if k in ('do', 'success', 'fail'): check_commands(v, f'{W} 第 {n} 行', ctx)
+            elif k == 'require':
+                for c in split_top(v, ';'):
+                    if not re.fullmatch(COND, c): err(f'{W} 第 {n} 行：條件「{c}」看不懂（見 Events/README.md）')
+                    m2 = re.fullmatch(r'!?has\(\s*(\w+)\s*\)', c)
+                    if m2 and m2.group(1) not in ctx['card_ids']: err(f'{W} 第 {n} 行：has 的卡「{m2.group(1)}」不存在')
+            elif k == 'chance' and not re.fullmatch(NUM, v): err(f'{W} 第 {n} 行：chance「{v}」格式錯誤')
+            elif k in ('goto', 'failgoto'): gotos.append((n, v))
+        if head.get('event', eid) != eid: err(f'{W}：event: {head["event"]} 和檔名不一致')
+        if 'title' not in head: warn(f'{W}：沒有 title')
+        if 'start' not in stages: err(f'{W}：缺少 == start 階段')
+        for st, cnt in stages.items():
+            if cnt == 0: err(f'{W}：階段「{st}」沒有任何選項（玩家會卡住）')
+        for n, g in gotos:
+            if g != 'end' and g not in stages: err(f'{W} 第 {n} 行：goto 的階段「{g}」不存在')
+        if head.get('image') and not asset_exists(head['image'], 'EventArt'): warn(f'{W}：找不到圖 {head["image"]}')
+    return len(files)
+
+
 def main():
     cards = read_csv('Cards.csv')
     texts = read_csv('Text.csv')
@@ -213,6 +311,14 @@ def main():
         if total > size - 1: err(f'BoardTemplates.csv：{r["id"]} 指定格子共 {total} 個，超過 {size - 1} 格')
     if btmpl and not any(r['act'] == '1' for r in btmpl): warn('BoardTemplates.csv：沒有第 1 大關的模板')
 
+    # --- 獎勵指令與事件腳本 ---
+    effects = set(effect_ids)
+    ectx = {'card_ids': set(by_id), 'pools': {r['pool'] for r in read_csv('RewardPools.csv')}, 'effects': effects,
+            'encounters': {r['id'] for r in read_csv('Encounters.csv')},
+            'event_ids': {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(ROOT, 'Assets', 'Resources', 'Events', '*.txt'))}}
+    for r in read_csv('Rewards.csv'): check_commands(r['commands'], f'Rewards.csv：{r["id"]}', ectx)
+    n_events = check_events(ectx)
+
     # --- 其他語言：有翻譯時佔位符必須和 zh-TW 一致；統計完成度 ---
     langs = [c for c in (texts[0].keys() if texts else []) if c not in ('key', 'zh-TW')]
     coverage = {}
@@ -229,7 +335,7 @@ def main():
     # --- 輸出 ---
     for m in errors: print('ERROR', m)
     for m in warns: print('WARN ', m)
-    print(f'\n{len(cards)} 張卡、{len(texts)} 條文本：{len(errors)} 個錯誤、{len(warns)} 個警告')
+    print(f'\n{len(cards)} 張卡、{len(texts)} 條文本、{n_events} 個事件：{len(errors)} 個錯誤、{len(warns)} 個警告')
     for lang, done in coverage.items():
         print(f'翻譯 {lang}：{done}/{len(texts)} 條（未翻譯的顯示 zh-TW）')
     sys.exit(1 if errors else 0)

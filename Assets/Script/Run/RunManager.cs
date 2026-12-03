@@ -46,7 +46,10 @@ public class RunManager : MonoBehaviour
     public void StartBattle(string tier)
     {
         if (State == null || State.gameOver) return;
-        var enc = GameData.PickEncounter(State.act, tier, State.NextRng(), State.pendingEncounter);
+        // 也可以直接給遭遇 id（事件的 battle(遭遇id)）
+        var fixedEnc = GameData.Encounter(tier);
+        if (fixedEnc != null) tier = fixedEnc.tier;
+        var enc = fixedEnc ?? GameData.PickEncounter(State.act, tier, State.NextRng(), State.pendingEncounter);
         if (enc == null) return;
         State.pendingEncounter = enc.id;
         State.pendingTier = tier;

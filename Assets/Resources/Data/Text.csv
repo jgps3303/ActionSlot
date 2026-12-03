@@ -1,4 +1,14 @@
 ﻿key,zh-TW,en
+event.leave,離開,Leave
+event.success,成功！,Success!
+event.fail,失敗……,Failed...
+ui.pickFace,選擇骰面,Choose a die face
+ui.pickEnchant,選擇要附魔的骰面,Choose a face to enchant
+cmd.diceFacePreview,點數 {n},Points {n}
+cmd.anchor,這一格被錨定了,This tile is now anchored
+dice.enchantMap,地圖擲到：{c},Map roll: {c}
+dice.enchantBattle,戰鬥擲到：{e} {v}（{d} 回合）,Battle roll: {e} {v} ({d} turns)
+map.noEvent,（沒有可用的事件）,(No event available)
 ui.skip,跳過,Skip
 ui.back,返回,Back
 ui.confirm,確認,Confirm
@@ -15,7 +25,7 @@ cmd.cardAdd,獲得 {c},Gained {c}
 cmd.cardUpgrade,升級 {c},Upgraded {c}
 cmd.cardRemove,移除 {c},Removed {c}
 cmd.diceFace,骰面點數 {n}（現在 {p}）,Die face {n} (now {p})
-cmd.diceEnchant,骰面獲得附魔,A die face was enchanted
+cmd.diceEnchant,骰面 {p} 獲得附魔：{e},Face {p} enchanted: {e}
 cmd.move,步數 {n},Steps {n}
 ui.pickReward,選擇一張卡加入牌組,Choose a card to add
 ui.pickUpgrade,選擇要升級的卡,Choose a card to upgrade

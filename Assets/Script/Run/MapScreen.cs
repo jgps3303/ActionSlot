@@ -374,12 +374,44 @@ public class MapScreen : MonoBehaviour
                 }
                 break;
             }
-            case "event": S.lastMessage = Loc.Get("map.eventTodo", "事件（M4 製作中）"); break;
+            case "event":
+            {
+                var ev = EventDB.Get(tile.eventId) ?? EventDB.Pick(S, S.NextRng());
+                if (ev == null) { S.lastMessage = Loc.Get("map.noEvent", "（沒有可用的事件）"); break; }
+                yield return PlayEvent(ev, tile);
+                yield break;
+            }
             case "shop": S.lastMessage = Loc.Get("map.shopTodo", "商店（M4 製作中）"); break;
             default: S.lastMessage = Loc.Get("map.backToStart", "回到起點"); break;
         }
         if (!string.IsNullOrEmpty(moveNote)) S.lastMessage = moveNote + "　" + S.lastMessage;
         moveNote = null;
+        Refresh();
+    }
+
+    /// <summary>執行事件；結束後顯示結果，若事件要求開戰就進戰鬥。</summary>
+    IEnumerator PlayEvent(EventDef ev, TileState tile)
+    {
+        var result = new EventRunner.Result();
+        yield return EventRunner.Run(ev, S, tile, RunChoiceUI.Get(), result);
+        board.Refresh(S.board);   // 錨定狀態可能改變
+        S.lastMessage = (ev.title ?? ev.id) + (result.notes.Count > 0 ? "：" + string.Join("、", result.notes) : "");
+        if (!string.IsNullOrEmpty(moveNote)) S.lastMessage = moveNote + "　" + S.lastMessage;
+        moveNote = null;
+        Refresh();
+        if (result.battle != null && !S.gameOver) RunManager.Instance.StartBattle(result.battle);
+    }
+
+    /// <summary>F8：選一個事件直接觸發（測試用，用目前所在的格子）。</summary>
+    IEnumerator DebugEvent()
+    {
+        moving = true;
+        Refresh();
+        var list = EventDB.All.OrderBy(e => e.id).ToList();
+        int pick = -1;
+        yield return RunChoiceUI.Get().PickOption("[Debug] 觸發事件", list.Select(e => $"{e.id}　{e.title}").Concat(new[] { Loc.Get("ui.back", "返回") }).ToList(), x => pick = x);
+        if (pick >= 0 && pick < list.Count) yield return PlayEvent(list[pick], S.board[S.boardPos]);
+        moving = false;
         Refresh();
     }
 
@@ -389,6 +421,7 @@ public class MapScreen : MonoBehaviour
         if (deckPanel != null && deckPanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)))
             deckPanel.SetActive(false);
         if (Input.GetKeyDown(KeyCode.F9)) { Loc.Cycle(); Reload(); }
+        if (Input.GetKeyDown(KeyCode.F8) && !moving && !S.gameOver && (S.pendingRoll == null || S.pendingRoll.Count == 0)) StartCoroutine(DebugEvent());
 
         bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         if (!overUI && dice3d.Count > 0 && Input.GetMouseButtonDown(0) &&

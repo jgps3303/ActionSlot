@@ -47,11 +47,13 @@
 - 寶箱：較多金錢＋一次三選一（稀有以上）；遺物做好後改
 - 休息：回 30% HP 或升級一張卡（二選一）
 
-## 事件腳本（M4，格式已確認）
+## 事件腳本（M4 已實作，完整格式見 `Assets/Resources/Events/README.md`）
 
 - **一個事件一個檔**（Assets/Resources/Events/），文字直接寫中文；其他語言放對應翻譯檔，沒翻的顯示中文
 - 以「AI 好讀好寫」為優先、變數簡單：只支援固定條件（金錢、HP、圈數、造訪次數、有某張卡），不做自訂變數與運算式
-- 結構：`event:` `title:` `image:` `anchor:` `revisit:` `acts:` `weight:` → `== 階段` 描述 → `* 選項` 文字＋ `require:` / `do:` / `goto:` / `end`
+- 結構：`event:` `title:` `image:` `acts:` `weight:` `once:` `random:` → `== 階段` 描述 → `* 選項` 文字＋ `require:` / `do:` / `chance:` / `success:` / `fail:` / `goto:` / `failgoto:` / `end`
+- 錨定改用指令 `anchor()` / `anchor(後續事件id)` / `unanchor()`（由選項決定要不要錨定）；後續事件設 `random: no`
+- 翻譯檔放 `Resources/EventsLoc/<語言>/<id>.txt`；地圖按 F8 可直接觸發任一事件測試
 - 指令與寶箱、休息、商店、遺物、地圖附魔共用（M3 實作），寫法 `名稱(參數)`，`;` 串接，`30~50` 為隨機範圍：
   `money(n)` `hp(n)` `maxhp(n)` `heal(n|n%)` `card.reward(池[,張數])` `card.add(id)` `card.remove(choose|random|id)`
   `card.upgrade(choose|random|id)` `dice.face(random|面, +n)` `dice.enchant(map, 指令)` `dice.enchant(battle, 效果, 值, 回合)`

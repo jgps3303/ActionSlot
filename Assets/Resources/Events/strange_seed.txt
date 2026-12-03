@@ -1,0 +1,20 @@
+event: strange_seed
+title: 奇異的種子
+once: yes
+weight: 6
+
+== start
+路邊有一顆發著微光的種子，摸起來是溫的。
+
+* 種下它（這一格會被錨定，之後再停到這裡……）
+  do: anchor(strange_seed_bloom)
+  goto: planted
+* 吞下它（最大 HP +4）
+  do: maxhp(+4); heal(4)
+* 離開
+  end
+
+== planted
+你把種子埋進土裡。地面輕輕震動了一下。
+* 離開
+  end

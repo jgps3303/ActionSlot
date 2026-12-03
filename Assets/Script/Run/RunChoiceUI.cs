@@ -105,6 +105,84 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         picked?.Invoke(result);
     }
 
+    /// <summary>事件視窗：標題、圖（可無）、描述、上一步結果、選項（不可選的變灰）。</summary>
+    public IEnumerator ShowEvent(string title, string image, string text, string notes, IList<EventChoice> choices, Action<int> picked)
+    {
+        bool done = false; int result = -1;
+        var panel = Panel("");
+        var box = Rect(panel, "Box", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 860));
+        box.gameObject.AddComponent<Image>().color = new Color32(28, 32, 46, 250);
+        var tt = Label(Rect(box, "Title", new Vector2(0.5f, 1), new Vector2(0, -50), new Vector2(1200, 60)), 40, TextAnchor.MiddleCenter);
+        tt.text = title;
+        float textLeft = -600, textWidth = 1200;
+        var sprite = string.IsNullOrEmpty(image) ? null : CardDatabase.LoadSprite(image, "EventArt");
+        if (sprite != null)
+        {
+            var img = Rect(box, "Image", new Vector2(0.5f, 1), new Vector2(-380, -300), new Vector2(460, 360)).gameObject.AddComponent<Image>();
+            img.sprite = sprite; img.preserveAspect = true; img.raycastTarget = false;
+            textLeft = -120; textWidth = 720;
+        }
+        var body = Rect(box, "Text", new Vector2(0.5f, 1), new Vector2(textLeft + textWidth / 2, -110), new Vector2(textWidth, 400));
+        body.pivot = new Vector2(0.5f, 1);
+        var bt = Label(body, 28, TextAnchor.UpperLeft);
+        bt.fontStyle = FontStyle.Normal; bt.lineSpacing = 1.15f;
+        bt.text = text;
+        if (!string.IsNullOrEmpty(notes))
+        {
+            var nt = Label(Rect(box, "Notes", new Vector2(0.5f, 1), new Vector2(0, -530), new Vector2(1200, 44)), 26, TextAnchor.MiddleCenter);
+            nt.color = new Color32(255, 215, 90, 255);
+            nt.text = notes;
+        }
+        for (int i = 0; i < choices.Count; i++)
+        {
+            int k = i;
+            var b = Button(box, choices[i].text, Vector2.zero, () => { result = k; done = true; }, new Vector2(1100, 66));
+            var brt = (RectTransform)b.transform;
+            brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 1);
+            brt.anchoredPosition = new Vector2(0, -600 - i * 76);
+            b.interactable = choices[i].enabled;
+            if (!choices[i].enabled) b.GetComponentInChildren<Text>().color = new Color(1, 1, 1, 0.35f);
+        }
+        yield return new WaitUntil(() => done);
+        Destroy(panel.gameObject);
+        picked?.Invoke(result);
+    }
+
+    /// <summary>骰面展開圖（十字形六面）：點一面選取，可返回（-1）。</summary>
+    public IEnumerator PickDiceFace(string title, string preview, List<DiceManager.DiceFace> faces, Action<int> picked)
+    {
+        bool done = false; int result = -1;
+        var panel = Panel(title);
+        if (!string.IsNullOrEmpty(preview))
+        {
+            var pv = Label(Rect(panel, "Preview", new Vector2(0.5f, 1), new Vector2(0, -135), new Vector2(1400, 50)), 30, TextAnchor.MiddleCenter);
+            pv.color = new Color32(255, 215, 90, 255);
+            pv.text = preview;
+        }
+        // 展開圖：第 0 面在中央上方，1~4 橫排，5 在中央下方
+        var net = new[] { new Vector2(0, 1), new Vector2(-1, 0), new Vector2(0, 0), new Vector2(1, 0), new Vector2(2, 0), new Vector2(0, -1) };
+        const float cell = 190;
+        for (int i = 0; i < faces.Count && i < net.Length; i++)
+        {
+            int k = i;
+            var f = faces[i];
+            var pos = (net[i] - new Vector2(0.5f, 0)) * (cell + 10) + new Vector2(0, 10);
+            var b = Button(panel, "", pos, () => { result = k; done = true; }, new Vector2(cell, cell));
+            b.GetComponent<Image>().color = new Color32(232, 228, 215, 255);
+            var txt = b.GetComponentInChildren<Text>();
+            txt.color = new Color32(40, 40, 46, 255);
+            txt.fontSize = 22;
+            txt.GetComponent<Outline>().enabled = false;
+            var lines = new List<string> { $"<size=64>{f.point}</size>" };
+            foreach (var en in f.enchants) lines.Add("◆ " + RunCommands.DescribeEnchant(en));
+            txt.text = string.Join("\n", lines);
+        }
+        Button(panel, T("ui.back", "返回"), new Vector2(0, -440), () => done = true);
+        yield return new WaitUntil(() => done);
+        Destroy(panel.gameObject);
+        picked?.Invoke(result);
+    }
+
     /// <summary>文字選項（休息：回復／鍛造…）。回傳選到的索引。</summary>
     public IEnumerator PickOption(string title, IList<string> options, Action<int> picked)
     {
@@ -167,7 +245,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         b.onClick.AddListener(() => onClick());
     }
 
-    static void Button(RectTransform parent, string text, Vector2 pos, Action onClick, Vector2? size = null)
+    static Button Button(RectTransform parent, string text, Vector2 pos, Action onClick, Vector2? size = null)
     {
         var rt = Rect(parent, "Button", new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(260, 70));
         var img = rt.gameObject.AddComponent<Image>(); img.color = new Color32(60, 70, 95, 255);
@@ -177,6 +255,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         var t = Label(rt, 28, TextAnchor.MiddleCenter);
         t.text = text;
         t.raycastTarget = false;
+        return b;
     }
 
     static RectTransform Rect(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
