@@ -155,10 +155,21 @@ public static class Alchemy
         return result;
     }
 
-    // 會被強化的數值指令（次數類的 draw、slot 不放大）
-    static readonly HashSet<string> Scalable = new HashSet<string> { "guard", "damage_all", "heal", "advance" };
+    // 會被強化的數值指令（slot 行動槽、effect 層數不放大；lose_hp 是代價不放大）
+    static readonly HashSet<string> Scalable = new HashSet<string> { "guard", "damage_all", "heal", "advance", "draw" };
 
-    /// <summary>把指令裡的數值乘上 (1+power%)，傷害再乘 (1+damage%)，四捨五入。</summary>
+    /// <summary>
+    /// 把指令裡的數值乘上 (1+power%)，傷害再乘 (1+damage%)，**無條件進位**（使用者定案：2×1.1＝3）。
+    /// 用整數運算避免浮點誤差（10×1.1 用浮點會變 11.0000001 → 進位成 12）；負數（推遲）以絕對值進位。
+    /// </summary>
+    public static int ScaleValue(int value, int power, int damage)
+    {
+        long num = (long)Math.Abs(value) * (100 + power) * (100 + damage);
+        long scaled = (num + 9999) / 10000;   // 除以 100×100 並無條件進位
+        return (int)(value < 0 ? -scaled : scaled);
+    }
+
+    /// <summary>把指令裡的數值依 power/damage 放大（見 ScaleValue）。</summary>
     public static string Scale(string script, int power, int damage)
     {
         if (power == 0 && damage == 0) return script;
@@ -171,9 +182,8 @@ public static class Alchemy
                 outCmds.Add(c.args.Count > 0 ? $"{c.name}({string.Join(", ", c.args)})" : c.name);
                 continue;
             }
-            float v = RunCommands.Value(c.args[0], rng) * (1 + power / 100f);
-            if (c.name == "damage_all") v *= 1 + damage / 100f;
-            var args = new List<string>(c.args) { [0] = Mathf.RoundToInt(v).ToString() };
+            int v = ScaleValue(RunCommands.Value(c.args[0], rng), power, c.name == "damage_all" ? damage : 0);
+            var args = new List<string>(c.args) { [0] = v.ToString() };
             outCmds.Add($"{c.name}({string.Join(", ", args)})");
         }
         return string.Join("; ", outCmds);
