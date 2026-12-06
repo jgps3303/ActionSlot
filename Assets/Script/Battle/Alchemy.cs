@@ -156,10 +156,10 @@ public static class Alchemy
     }
 
     // 強化規則（使用者定案 2026-12-06）：
-    //   無條件進位：guard、damage_all、heal、advance、draw（第 1 個參數）
-    //   無條件捨去（要真的跨過下一個整數才增加）：slot（第 1 個參數）、effect 的層數（第 2 個參數）
+    //   無條件進位：guard、damage_all、heal、advance（第 1 個參數）
+    //   無條件捨去（要真的跨過下一個整數才增加）：draw、slot（第 1 個參數）、effect 的層數（第 2 個參數）
     //   不放大：lose_hp（代價）、effect 的回合數
-    static readonly HashSet<string> RoundUp = new HashSet<string> { "guard", "damage_all", "heal", "advance", "draw" };
+    static readonly HashSet<string> RoundUp = new HashSet<string> { "guard", "damage_all", "heal", "advance" };
 
     /// <summary>
     /// 數值 ×(1+power%)×(1+damage%)；roundUp＝無條件進位，否則無條件捨去。
@@ -181,7 +181,7 @@ public static class Alchemy
         foreach (var c in RunCommands.Parse(script))
         {
             var args = new List<string>(c.args);
-            int index = RoundUp.Contains(c.name) || c.name == "slot" ? 0 : c.name == "effect" ? 1 : -1;
+            int index = RoundUp.Contains(c.name) || c.name == "slot" || c.name == "draw" ? 0 : c.name == "effect" ? 1 : -1;
             if (index >= 0 && index < args.Count && !args[index].EndsWith("%"))
             {
                 int v = RunCommands.Value(args[index], rng);
