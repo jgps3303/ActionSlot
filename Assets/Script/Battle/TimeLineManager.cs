@@ -67,6 +67,7 @@ public class TimeLineManager : MonoBehaviour
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
         InitializeCharacters();
         BattleHUD.Ensure(TimeLineRect);   // 測試用 HUD：HP/格擋/buff、牌堆預覽
+        BattleRelics.Begin();             // 冒險中：遺物列＋ battle_start 觸發
     }
 
     void InitializeCharacters()
@@ -429,6 +430,7 @@ public class TimeLineManager : MonoBehaviour
         {
             DM?.StartTurn();
             diceManager.Roll();
+            BattleRelics.Fire("turn_start");
         }
         else if (actor.CompareTag("Enemy"))
         {
@@ -582,6 +584,7 @@ public class TimeLineManager : MonoBehaviour
             // 戰鬥獎勵（Rewards.csv：battle_normal / battle_elite / battle_boss）
             S.hp = Mathf.Max(0, hp);
             var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = RunChoiceUI.Get() };
+            yield return Relics.RunTrigger("battle_end", ctx);   // 遺物：戰鬥結束（加錢、加掉落…）
             yield return RunCommands.Run(GameData.Reward("battle_" + S.pendingTier), ctx);
             hp = S.hp;
             if (ctx.notes.Count > 0) note = string.Join("、", ctx.notes);

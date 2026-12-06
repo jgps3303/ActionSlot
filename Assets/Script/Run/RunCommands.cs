@@ -13,6 +13,8 @@ public interface IRunUI
     IEnumerator PickFromDeck(string title, Func<CardSave, bool> filter, bool upgradePreview, Action<CardSave> picked);
     /// <summary>點骰子展開六面，選一面（picked(-1)＝取消）。preview＝要加上的效果說明。</summary>
     IEnumerator PickDiceFace(string title, string preview, List<DiceManager.DiceFace> faces, Action<int> picked);
+    /// <summary>遺物 N 選一（picked(null)＝跳過）。</summary>
+    IEnumerator PickRelic(string title, List<RelicRow> options, Action<RelicRow> picked);
 }
 
 /// <summary>執行指令時的狀態。</summary>
@@ -37,7 +39,7 @@ public class CommandContext
 public static class RunCommands
 {
     public static readonly string[] Known =
-        { "money", "hp", "maxhp", "heal", "card.reward", "card.add", "card.remove", "card.upgrade", "dice.face", "dice.enchant", "move", "battle", "relic", "anchor", "unanchor" };
+        { "money", "hp", "maxhp", "heal", "card.reward", "card.add", "card.remove", "card.upgrade", "dice.face", "dice.enchant", "move", "battle", "relic", "anchor", "unanchor", "stat" };
 
     public struct Command { public string name; public List<string> args; }
 
@@ -137,7 +139,7 @@ public static class RunCommands
                 }
                 case "card.reward":
                 {
-                    int count = c.args.Count > 1 ? Mathf.Max(1, Value(A(1), ctx.rng)) : 3;
+                    int count = (c.args.Count > 1 ? Mathf.Max(1, Value(A(1), ctx.rng)) : 3) + Relics.Stat("card_choices");
                     var options = RewardOptions(A(0), count, ctx.rng);
                     if (options.Count == 0) break;
                     CardData picked = null;
@@ -250,8 +252,30 @@ public static class RunCommands
                 case "unanchor": // 解除錨定（經過起點時會重新排列）
                     if (ctx.tile != null) { ctx.tile.anchored = false; ctx.tile.eventId = null; }
                     break;
-                case "relic":
-                    Debug.Log("[RunCommands] relic 尚未實作（M5）");
+                case "relic":   // relic(random|common|rare|boss|shop|遺物id[, choose])：choose＝三選一，否則直接給
+                {
+                    string pool = A(0) == "" ? "random" : A(0);
+                    var direct = Relics.Row(pool);
+                    if (direct != null) { yield return Relics.Gain(direct, ctx); break; }
+                    bool choose = A(1) == "choose" && ctx.ui != null;
+                    var options = Relics.Options(pool, choose ? 3 : 1, ctx.rng);
+                    if (options.Count == 0)
+                    {
+                        // 遺物都拿光了：改給金錢
+                        S.gold += 50;
+                        ctx.notes.Add(Loc.Format("cmd.money", "金錢 {n}", ("n", "+50")));
+                        break;
+                    }
+                    RelicRow picked = options[0];
+                    if (choose)
+                    {
+                        picked = null;
+                        yield return ctx.ui.PickRelic(Loc.Get("ui.pickRelic", "選擇一個遺物"), options, x => picked = x);
+                    }
+                    if (picked != null) yield return Relics.Gain(picked, ctx);
+                    break;
+                }
+                case "stat":   // 只用在 passive 遺物（由程式讀取），直接執行無作用
                     break;
             }
         }

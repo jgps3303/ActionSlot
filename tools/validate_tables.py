@@ -113,6 +113,11 @@ def check_commands(script, where, ctx):
         if name == 'battle' and a(0) not in ('', 'normal', 'elite', 'boss') and a(0) not in ctx['encounters']:
             err(f'{where}：battle 的「{a(0)}」不是 normal/elite/boss 或遭遇 id')
         if name == 'anchor' and a(0) and a(0) not in ctx['event_ids']: err(f'{where}：anchor 的事件「{a(0)}」不存在')
+        if name == 'relic':
+            if a(0) and a(0) not in ('random', 'common', 'rare', 'boss', 'shop', 'event') and a(0) not in ctx.get('relic_ids', set()):
+                err(f'{where}：relic 的「{a(0)}」不是遺物池（random/common/rare/boss/shop）也不是遺物 id')
+            if a(1) and a(1) != 'choose': err(f'{where}：relic 第二個參數只能是 choose')
+        if name == 'stat': err(f'{where}：stat(...) 只能用在 passive 遺物')
 
 
 EV_HEADER = {'event', 'title', 'image', 'acts', 'weight', 'once', 'random'}
@@ -167,6 +172,54 @@ def check_events(ctx):
             if g != 'end' and g not in stages: err(f'{W} 第 {n} 行：goto 的階段「{g}」不存在')
         if head.get('image') and not asset_exists(head['image'], 'EventArt'): warn(f'{W}：找不到圖 {head["image"]}')
     return len(files)
+
+
+# ---------- 遺物（Relics.cs / BattleRelics.cs） ----------
+RUN_TRIGGERS = {'pickup', 'battle_end', 'pass_start', 'rest'}
+BATTLE_TRIGGERS = {'battle_start', 'turn_start', 'card_played', 'hp_below_half'}
+RELIC_STATS = {'draw', 'map_dice', 'shop_discount', 'card_choices', 'burn_bonus'}
+BATTLE_COMMANDS = {'guard', 'draw', 'heal', 'slot', 'effect', 'damage_all', 'advance'}
+RELIC_RARITIES = {'common', 'rare', 'boss', 'shop', 'event'}
+
+
+def check_battle_commands(script, where, ctx):
+    for part in split_top(script or '', ';'):
+        m = re.fullmatch(r'([a-z_.]+)\s*(?:\((.*)\))?', part, re.S)
+        if not m or m.group(1) not in BATTLE_COMMANDS:
+            err(f'{where}：「{part}」不是戰鬥指令（可用：{"、".join(sorted(BATTLE_COMMANDS))}）'); continue
+        name, args = m.group(1), split_top(m.group(2) or '', ',')
+        a = lambda i: args[i] if i < len(args) else ''
+        if name == 'effect':
+            if a(0) not in ctx['effects']: err(f'{where}：effect 的效果「{a(0)}」不在 EffectId')
+            if a(3) and a(3) not in ('self', 'enemies'): err(f'{where}：effect 第 4 個參數應為 self 或 enemies')
+        elif not re.fullmatch(NUM, a(0)): err(f'{where}：{name} 的數值「{a(0)}」格式錯誤')
+
+
+def check_relics(ctx, tmap):
+    rows = read_csv('Relics.csv')
+    seen = set()
+    for r in rows:
+        rid = r['id']; W = f'Relics.csv：{rid}'
+        if rid in seen: err(f'{W} 重複')
+        seen.add(rid)
+        if r['rarity'] not in RELIC_RARITIES: err(f'{W} 的 rarity「{r["rarity"]}」應為 {"/".join(sorted(RELIC_RARITIES))}')
+        trig = r['trigger']
+        if trig in RUN_TRIGGERS: check_commands(r['effect'], W, ctx)
+        elif trig in BATTLE_TRIGGERS: check_battle_commands(r['effect'], W, ctx)
+        elif trig == 'passive':
+            for part in split_top(r['effect'], ';'):
+                m = re.fullmatch(r'stat\(\s*(\w+)\s*,\s*([+-]?\d+)\s*\)', part)
+                if not m: err(f'{W}：passive 的效果要寫 stat(名稱, 數值)，而不是「{part}」')
+                elif m.group(1) not in RELIC_STATS: err(f'{W}：stat「{m.group(1)}」程式沒有讀（可用：{"、".join(sorted(RELIC_STATS))}）')
+        else: err(f'{W} 的 trigger「{trig}」不存在')
+        for col in ('per_battle', 'counter', 'charges'):
+            if r.get(col) and not re.fullmatch(r'\d+', r[col]): err(f'{W} 的 {col}「{r[col]}」應為非負整數')
+        if r.get('color') and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']): err(f'{W} 的顏色格式錯誤')
+        for k in ('name', 'desc'):
+            if f'relic.{rid}.{k}' not in tmap: warn(f'Text.csv：缺少 relic.{rid}.{k}')
+    boss = sum(1 for r in rows if r['rarity'] == 'boss')
+    if 0 < boss < 3: warn(f'Relics.csv：頭目遺物只有 {boss} 個，王戰三選一會不足 3 個')
+    return {r['id'] for r in rows}
 
 
 def main():
@@ -316,8 +369,10 @@ def main():
     ectx = {'card_ids': set(by_id), 'pools': {r['pool'] for r in read_csv('RewardPools.csv')}, 'effects': effects,
             'encounters': {r['id'] for r in read_csv('Encounters.csv')},
             'event_ids': {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(ROOT, 'Assets', 'Resources', 'Events', '*.txt'))}}
+    ectx['relic_ids'] = {r['id'] for r in read_csv('Relics.csv')}
     for r in read_csv('Rewards.csv'): check_commands(r['commands'], f'Rewards.csv：{r["id"]}', ectx)
     n_events = check_events(ectx)
+    check_relics(ectx, tmap)
     for r in read_csv('Shop.csv'):
         if r['key'] == 'card_pool':
             if r['value'] not in ectx['pools']: err(f'Shop.csv：card_pool「{r["value"]}」不在 RewardPools.csv')

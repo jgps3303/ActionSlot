@@ -12,7 +12,9 @@ public class ActionBarManager : MonoBehaviour
     public int CurrentSlot;
     public int ExtraSlot;
     public int turnExtraSlot;
-    public int TotalSlot => MaxSlot + ExtraSlot + turnExtraSlot;
+    /// <summary>回合開始時給的臨時行動槽（下回合行動槽、遺物）。和 turnExtraSlot 分開：按「清空行動槽」不會被清掉；出牌結算完才歸零。</summary>
+    public int turnBonusSlot;
+    public int TotalSlot => MaxSlot + ExtraSlot + turnExtraSlot + turnBonusSlot;
     /// <summary>出牌結算中（期間手牌不可再入槽）。</summary>
     public bool IsExecuting { get; private set; }
     /// <summary>正在指定目標的卡（非 null 時，其他卡與確認鈕都不可操作）。</summary>
@@ -157,12 +159,14 @@ public class ActionBarManager : MonoBehaviour
             EnemyManager e = GetEnemyTarget(action);
             SummonData s = GetSummonTarget(action);
             yield return StartCoroutine(action.PlayCard(p, e, s));
+            BattleRelics.Fire("card_played");
             action.cardData.isPrelude = false;
             action.cardData.isFinale = false;
         }
         ActionSlot.Clear();
         CurrentSlot = 0;
         turnExtraSlot = 0;
+        turnBonusSlot = 0;
         finaleCard = null;
         enemyTargetMap.Clear();
         summonTargetMap.Clear();

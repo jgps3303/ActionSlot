@@ -1,4 +1,4 @@
-# 地圖系統規劃（2026-11-25，狀態：M1～M3 完成；M4 待實測）
+# 地圖系統規劃（2026-11-25，狀態：M1～M4 完成；M5 待實測）
 
 > 大富翁式繞圈地圖 × roguelike 房間。每個大關有固定擲骰次數，用完打王，贏了進下一大關。
 > 本檔是設計決定的唯一來源；改設計就改這裡。
@@ -64,6 +64,15 @@
   `* 伸手進去（失去 {hp} HP，{chance}% 機率）` / `repeat: hp(-3|-4|-5|-6); chance(25|40|60|100)` /
   `success: relic(random); goto 拿到了`（失敗就留在本階段、次數+1；超出列表用最後一個值）——M4 實作時定案
 
+## 遺物框架（M5）
+
+- 表格 `Relics.csv`：`trigger` 決定何時觸發、`effect` 寫指令；數值型直接寫表，機制型之後再加 trigger / stat / 程式
+- 冒險端 trigger（RunCommands 指令）：`pickup` 撿到時、`battle_end` 戰鬥勝利後、`pass_start` 經過起點、`rest` 休息處
+- 戰鬥端 trigger（BattleCommands：guard/draw/heal/slot/effect/damage_all/advance）：`battle_start`、`turn_start`、`card_played`、`hp_below_half`
+- `passive`：`stat(名稱, 值)`，程式在對應處讀 `Relics.Stat`（draw、map_dice、shop_discount、card_choices、burn_bonus）
+- 限制：`per_battle` 每場上限、`counter` 每 N 次觸發一次（跨戰鬥累計）、`charges` 整局次數（用完變灰）
+- 來源：菁英 `relic(random)`、王 `relic(boss, choose)`、寶箱 `money + relic(random)`、商店一格、事件 `relic(...)`
+
 ## 資料表（延續卡牌的做法：CSV + Text.csv + validate_tables）
 
 | 表 | 內容 | 階段 |
@@ -86,7 +95,7 @@
 | **M2 棋盤** ✅ | 格子種類表、模板生成、錨定、經過起點重排、擲 3 選用、落點預覽、次數用完打王；**2.5D 斜視角棋盤**（世界座標＋等角投影、深度排序、攝影機）；骰面附魔加「適用範圍」並支援地圖附魔觸發點 | 完整一個大關循環 |
 | **M3 獎勵** ✅ | 戰鬥後三選一加卡＋金錢（勝利後在戰鬥場景彈出，可跳過）、寶箱（金錢＋稀有以上三選一）、休息（回復 30%／升級一張，升級有前後對照）；共用指令系統 RunCommands＋選擇視窗 RunChoiceUI | 牌組成長 |
 | **M4 事件** ✅ | 事件腳本（一事件一檔、條件、機率重複選項、錨定/故地重遊、開戰、骰面展開選擇、F8 測試）＋ 商店（Shop.csv：賣卡含特價、移除卡價格遞增、骰面 +1） | 格子種類齊全 |
-| **M5 遺物** | 遺物表、觸發點（戰鬥開始、擲骰、經過起點…） | 遺物生效 |
+| **M5 遺物** ✅ | Relics.csv（trigger＋effect 指令）；觸發：pickup／battle_start／turn_start／card_played／hp_below_half／battle_end／pass_start／rest／passive（stat）；per_battle、counter、charges；菁英掉落、王三選一、寶箱、商店；遺物列 UI；F7 測試 | 遺物生效 |
 | **M6 完整一局** | 多大關、難度曲線、存讀檔 | 完整一局 |
 
 ## 技術注意

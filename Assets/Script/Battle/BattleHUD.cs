@@ -93,7 +93,7 @@ public class BattleHUD : MonoBehaviour
         {
             int total = abm.TotalSlot, used = abm.CurrentSlot;
             string boxes = new string('■', Mathf.Clamp(used, 0, 20)) + new string('□', Mathf.Clamp(total - used, 0, 20));
-            string extra = abm.ExtraSlot + abm.turnExtraSlot > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", abm.ExtraSlot + abm.turnExtraSlot)) : "";
+            string extra = abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot)) : "";
             string roll = dice != null && dice.lastRollFaces.Count > 0
                 ? $"\n<size=16>{T("ui.dice")} " + string.Join("+", dice.lastRollFaces.Select(f => f.point)) + $" = {dice.totalPoint}</size>" : "";
             slotText.text = $"{T("ui.slots")} <color=#FFD54F>{boxes}</color> {used}/{total}{extra}{roll}";

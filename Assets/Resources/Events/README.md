@@ -48,6 +48,6 @@ random: no                   # 選填：不進隨機池（只能由 anchor(事�
 | `battle(normal\|elite\|boss\|遭遇id)` | 事件結束後開戰（打完正常拿戰鬥獎勵） |
 | `anchor()` `anchor(事件id)` | 錨定這一格：經過起點不重排，再停到這格會觸發本事件／指定事件 |
 | `unanchor()` | 解除錨定 |
-| `relic(…)` | 遺物（M5） |
+| `relic(random\|common\|rare\|boss\|shop)` `relic(池, choose)` `relic(遺物id)` | 獲得遺物：隨機一個／三選一／指定（Relics.csv） |
 
 **需要玩家選擇的指令放在最前面**：玩家按「返回」時，後面的代價不會扣，並留在本階段。

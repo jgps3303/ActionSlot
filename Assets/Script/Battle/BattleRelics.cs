@@ -1,0 +1,109 @@
+﻿using System;
+using System.Linq;
+using UnityEngine;
+
+/// <summary>
+/// 戰鬥中的遺物觸發（只在冒險中生效）：battle_start、turn_start、card_played、hp_below_half。
+/// TimeLineManager.Start 呼叫 Begin()；其餘時機由 TimeLineManager / ActionBarManager 呼叫對應方法。
+/// </summary>
+public class BattleRelics : MonoBehaviour
+{
+    public static BattleRelics Instance { get; private set; }
+    PlayerData player;
+    bool belowHalf;   // 已經低於一半（回到一半以上才會再觸發）
+
+    public static void Begin()
+    {
+        if (!RunManager.Active || Instance != null) return;
+        Instance = new GameObject("BattleRelics").AddComponent<BattleRelics>();
+        Instance.player = FindAnyObjectByType<PlayerData>();
+        Relics.ResetBattle();
+        RelicBar.Ensure(RelicBar.Place.Battle);
+    }
+
+    // battle_start 延到第一個 Update：PlayerData.Start 會 Health.Init（格擋歸零），兩者 Start 順序不固定
+    bool started;
+
+    void OnDestroy() { if (Instance == this) Instance = null; }
+
+    /// <summary>觸發某時機的所有遺物。</summary>
+    public static void Fire(string trigger)
+    {
+        if (Instance == null) return;
+        foreach (var (st, row) in Relics.With(trigger))
+            if (Relics.TryConsume(st, row))
+                BattleCommands.Run(row.effect, Instance.player);
+    }
+
+    void Update()
+    {
+        if (!started) { started = true; Fire("battle_start"); }
+        if (player == null || player.health == null) return;
+        bool below = player.health.HP > 0 && player.health.HP * 2 <= player.health.MaxHP;
+        if (below && !belowHalf) Fire("hp_below_half");
+        belowHalf = below;
+    }
+}
+
+/// <summary>
+/// 戰鬥中的效果指令（遺物用；寫法同 RunCommands：名稱(參數); …）。
+/// guard(n) 格擋值、draw(n) 抽牌、heal(n|n%) 回復、slot(n) 臨時行動槽（玩家回合中＝本回合，否則＝下回合）、
+/// effect(效果, 值[, 回合[, self|enemies]]) 上 buff/debuff、damage_all(n) 對所有敵人造成傷害、advance(n) 自身提前 n%。
+/// </summary>
+public static class BattleCommands
+{
+    public static readonly string[] Known = { "guard", "draw", "heal", "slot", "effect", "damage_all", "advance" };
+
+    public static void Run(string script, PlayerData p)
+    {
+        if (p == null) return;
+        var rng = new System.Random();
+        foreach (var c in RunCommands.Parse(script))
+        {
+            string A(int i) => i < c.args.Count ? c.args[i] : "";
+            int V(int i) => RunCommands.Value(A(i), rng);
+            switch (c.name)
+            {
+                case "guard": p.health.GainGuard(V(0)); break;
+                case "draw": FindAnyDeck()?.AddCard(V(0)); break;
+                case "heal":
+                {
+                    string a = A(0);
+                    int n = a.EndsWith("%") ? Mathf.CeilToInt(p.health.MaxHP * RunCommands.Value(a.TrimEnd('%'), rng) / 100f) : V(0);
+                    p.health.Heal(n);
+                    break;
+                }
+                case "slot":
+                {
+                    var tl = TimeLineManager.Instance;
+                    var abm = UnityEngine.Object.FindAnyObjectByType<ActionBarManager>();
+                    if (tl != null && tl.CurrentActor == p.gameObject && abm != null) abm.turnBonusSlot += V(0);
+                    else p.effects.Apply(EffectController.EffectId.NextTurnSlot, V(0));
+                    break;
+                }
+                case "effect":
+                {
+                    if (!Enum.TryParse(A(0), out EffectController.EffectId id)) { Debug.LogWarning($"[BattleCommands] 效果「{A(0)}」不存在"); break; }
+                    float value = V(1);
+                    int duration = c.args.Count > 2 && A(2) != "" ? V(2) : -1;
+                    if (A(3) == "enemies")
+                        foreach (var u in Unit.All.Where(u => u.CompareTag("Enemy") && !u.IsDead).ToList()) u.effects.Apply(id, value, duration);
+                    else p.effects.Apply(id, value, duration);
+                    break;
+                }
+                case "damage_all":
+                    foreach (var u in Unit.All.Where(u => u.CompareTag("Enemy") && !u.IsDead).ToList()) u.health.TakeDamage(V(0), p.gameObject);
+                    break;
+                case "advance":
+                    TimeLineManager.Instance?.AdvanceOwner(p.gameObject, V(0));
+                    break;
+                default:
+                    Debug.LogWarning($"[BattleCommands] 戰鬥中不支援指令「{c.name}」");
+                    break;
+            }
+        }
+    }
+
+    static DeckManager deck;
+    static DeckManager FindAnyDeck() => deck != null ? deck : (deck = UnityEngine.Object.FindAnyObjectByType<DeckManager>());
+}

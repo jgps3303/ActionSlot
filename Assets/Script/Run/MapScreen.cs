@@ -127,6 +127,7 @@ public class MapScreen : MonoBehaviour
         tooltip.gameObject.SetActive(false);
 
         BuildDeckPanel();
+        RelicBar.Ensure(RelicBar.Place.Map);
     }
 
     void Refresh()
@@ -157,7 +158,7 @@ public class MapScreen : MonoBehaviour
     {
         if (moving || S.gameOver || S.rollsLeft <= 0) return;
         var rng = S.NextRng();
-        int n = Mathf.Max(1, S.mapDiceRolled);
+        int n = Mathf.Max(1, S.mapDiceRolled + Relics.Stat("map_dice"));   // 遺物：多擲骰子
         S.pendingRollFaces = Enumerable.Range(0, n).Select(_ => rng.Next(S.dice.Count)).ToList();
         S.pendingRoll = S.pendingRollFaces.Select(i => S.dice[i].point).ToList();
         ShowDice(animate: true);
@@ -341,6 +342,9 @@ public class MapScreen : MonoBehaviour
                 S.ReshuffleBoard();
                 board.Refresh(S.board, pulse: true);
                 S.lastMessage = Loc.Get("map.passStart", "經過起點：未錨定的格子重新排列");
+                var pctx = new CommandContext { S = S, rng = S.NextRng(), ui = RunChoiceUI.Get() };
+                yield return Relics.RunTrigger("pass_start", pctx);   // 遺物：經過起點
+                if (pctx.notes.Count > 0) S.lastMessage += "　" + string.Join("、", pctx.notes);
                 Refresh();
                 yield return new WaitForSeconds(0.4f);
             }
@@ -401,6 +405,7 @@ public class MapScreen : MonoBehaviour
                     var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = ui };
                     yield return RunCommands.Run(GameData.Reward(pick == 0 ? "rest_heal" : "rest_smith"), ctx);
                     if (ctx.cancelled) continue;
+                    yield return Relics.RunTrigger("rest", ctx);   // 遺物：休息處
                     S.lastMessage = Loc.Get("map.restDone", "休息處") + "：" + string.Join("、", ctx.notes);
                     break;
                 }
@@ -453,12 +458,32 @@ public class MapScreen : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>F7：選一個遺物直接獲得（測試用）。</summary>
+    IEnumerator DebugRelic()
+    {
+        moving = true;
+        Refresh();
+        var list = Relics.All.Where(r => !Relics.Has(r.id)).OrderBy(r => r.rarity).ThenBy(r => r.id).ToList();
+        int pick = -1;
+        yield return RunChoiceUI.Get().PickOption("[Debug] 獲得遺物",
+            list.Select(r => $"{r.Name}（{r.rarity}／{r.trigger}）").Concat(new[] { Loc.Get("ui.back", "返回") }).ToList(), x => pick = x);
+        if (pick >= 0 && pick < list.Count)
+        {
+            var ctx = new CommandContext { S = S, rng = S.NextRng(), ui = RunChoiceUI.Get() };
+            yield return Relics.Gain(list[pick], ctx);
+            S.lastMessage = string.Join("、", ctx.notes);
+        }
+        moving = false;
+        Refresh();
+    }
+
     // ---------- 格子滑鼠提示 ----------
     void Update()
     {
         if (deckPanel != null && deckPanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)))
             deckPanel.SetActive(false);
         if (Input.GetKeyDown(KeyCode.F9)) { Loc.Cycle(); Reload(); }
+        if (Input.GetKeyDown(KeyCode.F7) && !moving && !S.gameOver && (S.pendingRoll == null || S.pendingRoll.Count == 0)) StartCoroutine(DebugRelic());
         if (Input.GetKeyDown(KeyCode.F8) && !moving && !S.gameOver && (S.pendingRoll == null || S.pendingRoll.Count == 0)) StartCoroutine(DebugEvent());
 
         bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();

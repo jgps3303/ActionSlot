@@ -60,7 +60,7 @@ public class PlayerData : Unit
         for (int i = 0; i < bow; i++)
         DM?.AddCardByNameSuffix("Shoot", forcedCost: 0);
         int NextTurnEnergy = Mathf.RoundToInt(effects.Total(EffectController.EffectId.NextTurnSlot));
-        actionBarManager.turnExtraSlot += NextTurnEnergy;
+        actionBarManager.turnBonusSlot += NextTurnEnergy;   // 不放 turnExtraSlot：那個會被「清空行動槽」歸零
         effects.Remove(EffectController.EffectId.NextTurnSlot);
         int nextStrength = Mathf.RoundToInt(effects.Total(EffectController.EffectId.NextTurnStrength));
         if (nextStrength != 0)

@@ -141,7 +141,7 @@ public static class GameData
     }
 
     /// <summary>讀 CSV 成「欄名 → 值」的列（沿用 CardDatabase 的 CSV 解析）。</summary>
-    static IEnumerable<Dictionary<string, string>> Rows(string name)
+    public static IEnumerable<Dictionary<string, string>> Rows(string name)
     {
         var asset = Resources.Load<TextAsset>("Data/" + name);
         if (asset == null) { Debug.LogError($"[GameData] 找不到 Resources/Data/{name}.csv"); yield break; }

@@ -1,4 +1,53 @@
 ﻿key,zh-TW,en
+cmd.relic,獲得遺物 {r},Gained relic {r}
+ui.pickRelic,選擇一個遺物,Choose a relic
+shop.relic,遺物：{r}（{n}）,Relic: {r} ({n})
+relic.counter,計數 {n}/{m},Counter {n}/{m}
+relic.charges,剩餘 {n} 次,{n} uses left
+relic.perBattle,每場戰鬥 {n} 次,{n} per battle
+relic.rarity.common,普通,Common
+relic.rarity.rare,稀有,Rare
+relic.rarity.boss,頭目,Boss
+relic.rarity.shop,商店,Shop
+relic.rarity.event,事件,Event
+relic.HeartyCore.name,堅韌之心,Hearty Core
+relic.HeartyCore.desc,撿到時：最大 HP +8，並回復 8 HP。,On pickup: +8 Max HP and heal 8.
+relic.CoinPouch.name,錢袋,Coin Pouch
+relic.CoinPouch.desc,撿到時：獲得 100 金錢。,On pickup: gain 100 gold.
+relic.BronzeCharm.name,青銅護符,Bronze Charm
+relic.BronzeCharm.desc,戰鬥開始時：獲得 6 點格擋值。,At battle start: gain 6 guard.
+relic.WarDrum.name,戰鼓,War Drum
+relic.WarDrum.desc,戰鬥開始時：獲得 1 層力量（本場戰鬥）。,At battle start: gain 1 Strength.
+relic.Tailwind.name,順風羽毛,Tailwind Feather
+relic.Tailwind.desc,戰鬥開始時：自身提前 25%。,At battle start: advance yourself 25%.
+relic.HandWarmer.name,暖手爐,Hand Warmer
+relic.HandWarmer.desc,每回合開始時：獲得 2 點格擋值。,At turn start: gain 2 guard.
+relic.FirstAid.name,急救包,First Aid Kit
+relic.FirstAid.desc,HP 降到一半以下時：回復 8 HP（整局限 3 次）。,When HP falls below half: heal 8 (3 uses per run).
+relic.LuckyCat.name,招財貓,Lucky Cat
+relic.LuckyCat.desc,戰鬥勝利後：額外獲得 10~15 金錢。,After winning a battle: gain 10-15 extra gold.
+relic.TravelerMap.name,旅人地圖,Traveler's Map
+relic.TravelerMap.desc,經過起點時：回復 6 HP。,When passing Start: heal 6.
+relic.CampKettle.name,營火水壺,Camp Kettle
+relic.CampKettle.desc,在休息處休息或鍛造後：最大 HP +2。,After using a Rest Site: +2 Max HP.
+relic.Metronome.name,節拍器,Metronome
+relic.Metronome.desc,每 3 個回合：回合開始時獲得 1 臨時行動槽。,Every 3 turns: gain 1 temporary action slot at turn start.
+relic.Quill.name,羽毛筆,Quill
+relic.Quill.desc,每打出 8 張行動卡：抽 1 張行動卡。,Every 8 cards played: draw 1 card.
+relic.PhoenixFeather.name,不死鳥之羽,Phoenix Feather
+relic.PhoenixFeather.desc,HP 降到一半以下時：回復 12 HP（每場戰鬥 1 次）。,When HP falls below half: heal 12 (once per battle).
+relic.Ember.name,不滅餘燼,Undying Ember
+relic.Ember.desc,敵人的灼傷結算時，多受 1 點傷害。,Enemies take 1 extra damage when Burn ticks.
+relic.Magnifier.name,放大鏡,Magnifier
+relic.Magnifier.desc,行動卡獎勵多 1 張可選。,Card rewards offer 1 more choice.
+relic.BigPocket.name,大口袋,Big Pocket
+relic.BigPocket.desc,每回合多抽 1 張行動卡。,Draw 1 extra card each turn.
+relic.LuckyDie.name,幸運骰,Lucky Die
+relic.LuckyDie.desc,在地圖上多擲 1 顆骰子（可選用的顆數不變）。,Roll 1 extra die on the map (same number usable).
+relic.Overclock.name,超頻核心,Overclock Core
+relic.Overclock.desc,每回合開始時：獲得 1 臨時行動槽。,At turn start: gain 1 temporary action slot.
+relic.Coupon.name,折價券,Coupon
+relic.Coupon.desc,商店所有商品打 8 折。,Everything in shops costs 20% less.
 shop.title,商店,Shop
 shop.gold,金錢 {n},Gold {n}
 shop.sold,已售出,Sold

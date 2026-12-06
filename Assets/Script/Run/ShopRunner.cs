@@ -9,6 +9,7 @@ public class ShopStock
     public List<Item> cards = new List<Item>();
     public int removePrice, dicePrice;
     public bool removeUsed, diceUsed;   // 服務每次商店限一次
+    public RelicRow relic; public int relicPrice; public bool relicSold;
 }
 
 /// <summary>商店流程：生成貨架（Shop.csv）→ 顯示 → 購買 → 重畫，直到離開。</summary>
@@ -29,6 +30,22 @@ public static class ShopRunner
         }
         stock.removePrice = RunCommands.Value(GameData.Shop("remove", "75"), rng) + S.shopRemovals * RunCommands.Value(GameData.Shop("remove_step", "25"), rng);
         stock.dicePrice = RunCommands.Value(GameData.Shop("dice_face", "70"), rng);
+        // 遺物一個：普通／稀有／商店限定
+        var relics = Relics.Options("random", 1, rng);
+        if (rng.Next(100) < 35) { var shopOnly = Relics.Options("shop", 1, rng); if (shopOnly.Count > 0) relics = shopOnly; }
+        if (relics.Count > 0)
+        {
+            stock.relic = relics[0];
+            stock.relicPrice = RunCommands.Value(GameData.Shop("relic_" + stock.relic.rarity, "150"), rng);
+        }
+        // 折扣（遺物 shop_discount）
+        int off = Mathf.Clamp(Relics.Stat("shop_discount"), 0, 90);
+        if (off > 0)
+        {
+            int D(int p) => Mathf.Max(1, Mathf.RoundToInt(p * (100 - off) / 100f));
+            foreach (var it in stock.cards) it.price = D(it.price);
+            stock.removePrice = D(stock.removePrice); stock.dicePrice = D(stock.dicePrice); stock.relicPrice = D(stock.relicPrice);
+        }
         return stock;
     }
 
@@ -59,6 +76,12 @@ public static class ShopRunner
                 S.gold -= stock.removePrice;
                 S.shopRemovals++;
                 stock.removeUsed = true;
+            }
+            else if (pick == -4 && stock.relic != null && !stock.relicSold && S.gold >= stock.relicPrice)
+            {
+                S.gold -= stock.relicPrice;
+                stock.relicSold = true;
+                yield return Relics.Gain(stock.relic, ctx);
             }
             else if (pick == -3 && !stock.diceUsed && S.gold >= stock.dicePrice)
             {

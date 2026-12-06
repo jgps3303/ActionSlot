@@ -218,10 +218,22 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
             if (afford) Clickable(card, () => { result = k; done = true; });
             else card.GetComponent<Image>().color = new Color(0.5f, 0.5f, 0.5f);
         }
-        ServiceButton(panel, new Vector2(-260, -300), Loc.Format("shop.remove", "移除一張行動卡（{n}）", ("n", stock.removePrice)),
+        ServiceButton(panel, new Vector2(-500, -300), Loc.Format("shop.remove", "移除一張行動卡（{n}）", ("n", stock.removePrice)),
             !stock.removeUsed && S.gold >= stock.removePrice && S.deck.Count > 0, () => { result = -2; done = true; });
-        ServiceButton(panel, new Vector2(260, -300), Loc.Format("shop.diceFace", "骰面點數 +1（{n}）", ("n", stock.dicePrice)),
+        ServiceButton(panel, new Vector2(0, -300), Loc.Format("shop.diceFace", "骰面點數 +1（{n}）", ("n", stock.dicePrice)),
             !stock.diceUsed && S.gold >= stock.dicePrice && S.dice.Count > 0, () => { result = -3; done = true; });
+        if (stock.relic != null)
+        {
+            ServiceButton(panel, new Vector2(500, -300),
+                stock.relicSold ? T("shop.sold", "已售出") : Loc.Format("shop.relic", "遺物：{r}（{n}）", ("r", stock.relic.Name), ("n", stock.relicPrice)),
+                !stock.relicSold && S.gold >= stock.relicPrice, () => { result = -4; done = true; });
+            if (!stock.relicSold)
+            {
+                var d = Label(Rect(panel, "RelicDesc", new Vector2(0.5f, 0.5f), new Vector2(500, -370), new Vector2(460, 60)), 20, TextAnchor.UpperCenter);
+                d.fontStyle = FontStyle.Normal;
+                d.text = stock.relic.Desc;
+            }
+        }
         Button(panel, T("shop.leave", "離開商店"), new Vector2(0, -440), () => { result = -1; done = true; });
         yield return new WaitUntil(() => done);
         Destroy(panel.gameObject);
@@ -233,6 +245,29 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         var b = Button(parent, text, pos, onClick, new Vector2(460, 80));
         b.interactable = enabled;
         if (!enabled) b.GetComponentInChildren<Text>().color = new Color(1, 1, 1, 0.35f);
+    }
+
+    /// <summary>遺物 N 選一（名稱、稀有度、說明），可跳過。</summary>
+    public IEnumerator PickRelic(string title, List<RelicRow> options, Action<RelicRow> picked)
+    {
+        bool done = false; RelicRow result = null;
+        var panel = Panel(title);
+        float step = 440;
+        for (int i = 0; i < options.Count; i++)
+        {
+            var r = options[i];
+            var b = Button(panel, "", new Vector2((i - (options.Count - 1) / 2f) * step, 30), () => { result = r; done = true; }, new Vector2(400, 420));
+            b.GetComponent<Image>().color = ColorUtility.TryParseHtmlString(r.color, out var col) ? Color.Lerp(col, new Color(0.1f, 0.1f, 0.14f), 0.55f) : new Color32(60, 70, 95, 255);
+            var txt = b.GetComponentInChildren<Text>();
+            txt.alignment = TextAnchor.UpperCenter;
+            txt.rectTransform.offsetMin = new Vector2(24, 20); txt.rectTransform.offsetMax = new Vector2(-24, -24);
+            txt.text = $"<size=36>{r.Name}</size>\n<size=20>{Loc.Get("relic.rarity." + r.rarity, r.rarity)}</size>\n\n<size=26>{r.Desc}</size>";
+            txt.fontStyle = FontStyle.Normal;
+        }
+        Button(panel, T("ui.skip", "跳過"), new Vector2(0, -400), () => done = true);
+        yield return new WaitUntil(() => done);
+        Destroy(panel.gameObject);
+        picked?.Invoke(result);
     }
 
     /// <summary>文字選項（休息：回復／鍛造…）。回傳選到的索引。</summary>

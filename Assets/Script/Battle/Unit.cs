@@ -80,6 +80,7 @@ public abstract class Unit : MonoBehaviour, ISpeedProvider, ITurnHooks
     {
         if (effects == null || !effects.Has(EffectController.EffectId.Burn)) return;
         int burnDamage = Mathf.RoundToInt(effects.Total(EffectController.EffectId.Burn));
+        if (burnDamage > 0 && CompareTag("Enemy")) burnDamage += Relics.Stat("burn_bonus");   // 遺物：敵人灼傷加傷
         if (burnDamage > 0) health.TakeDotDamage(burnDamage);
 
         if (effects.Has(EffectController.EffectId.Ignite))

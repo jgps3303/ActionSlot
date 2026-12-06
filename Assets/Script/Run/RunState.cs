@@ -30,7 +30,7 @@ public class RunState
     public List<CardSave> deck = new List<CardSave>();
     /// <summary>骰子（地圖與戰鬥共用同一顆）。戰鬥時 DiceManager 直接使用這份清單，骰面強化會保留。</summary>
     public List<DiceManager.DiceFace> dice = new List<DiceManager.DiceFace>();
-    public List<string> relics = new List<string>();
+    public List<RelicState> relics = new List<RelicState>();
     public List<string> seenEvents = new List<string>();   // 出現過的事件（once、避免連續重複）
     public int shopRemovals;                               // 在商店移除過幾次（移除價格遞增）
 

@@ -1,0 +1,20 @@
+﻿id,rarity,trigger,effect,per_battle,counter,charges,color
+HeartyCore,common,pickup,maxhp(+8); heal(8),,,,#C04848
+CoinPouch,common,pickup,money(100),,,,#D4A017
+BronzeCharm,common,battle_start,guard(6),,,,#B87333
+WarDrum,common,battle_start,"effect(Strength, 1)",,,,#A0522D
+Tailwind,common,battle_start,advance(25),,,,#6FB7D6
+HandWarmer,common,turn_start,guard(2),,,,#E07A3C
+FirstAid,common,hp_below_half,heal(8),,,3,#E05A5A
+LuckyCat,common,battle_end,money(10~15),,,,#F2C14E
+TravelerMap,common,pass_start,heal(6),,,,#7BA05B
+CampKettle,common,rest,maxhp(+2),,,,#5E8C6A
+Metronome,rare,turn_start,slot(1),,3,,#8E6CC0
+Quill,rare,card_played,draw(1),,8,,#4A6FA5
+PhoenixFeather,rare,hp_below_half,heal(12),1,,,#FF7043
+Ember,rare,passive,"stat(burn_bonus, 1)",,,,#D84315
+Magnifier,rare,passive,"stat(card_choices, 1)",,,,#90A4AE
+BigPocket,boss,passive,"stat(draw, 1)",,,,#6D4C41
+LuckyDie,boss,passive,"stat(map_dice, 1)",,,,#FFD54F
+Overclock,boss,turn_start,slot(1),,,,#26C6DA
+Coupon,shop,passive,"stat(shop_discount, 20)",,,,#66BB6A

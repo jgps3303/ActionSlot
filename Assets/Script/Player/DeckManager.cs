@@ -189,7 +189,7 @@ public class DeckManager : MonoBehaviour
     {
         ResolveNextTurnCreateHand();
         DrawInnateCardsOnce();
-        AddCard(HAND_LIMIT + extraTurnDraw + extraDraw);
+        AddCard(HAND_LIMIT + extraTurnDraw + extraDraw + Relics.Stat("draw"));   // 遺物：每回合多抽
         extraTurnDraw = 0;
         int throwCount = extraTurnThrow + extraThrow;
         if (throwCount > 0)
