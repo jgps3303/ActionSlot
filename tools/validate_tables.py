@@ -238,6 +238,47 @@ def check_relics(ctx, tmap):
     return {r['id'] for r in rows}
 
 
+CHARACTER_FOLDERS = ['Bard', 'Alchemist']   # Assets/Script/Card/<角色>/ 底下放卡牌類別
+
+
+def card_class_files():
+    return [p for c in CHARACTER_FOLDERS for p in glob.glob(os.path.join(SCRIPT, 'Card', c, '**', '*.cs'), recursive=True)]
+
+
+# ---------- 鍊金術士（Alchemy.cs） ----------
+def check_alchemy(cards, ctx, tmap):
+    elements = {r['id']: r for r in read_csv('AlchemyElements.csv')}
+    traits = {r['id']: r for r in read_csv('AlchemyTraits.csv')}
+    for eid, r in elements.items():
+        check_battle_commands(r['effect'], f'AlchemyElements.csv：{eid}', ctx)
+        if f'alchemy.element.{eid}.name' not in tmap: warn(f'Text.csv：缺少 alchemy.element.{eid}.name')
+    for tid, r in traits.items():
+        for col in ('power', 'damage', 'self_damage'):
+            if not re.fullmatch(r'-?\d+', r[col] or '0'): err(f'AlchemyTraits.csv：{tid} 的 {col}「{r[col]}」應為整數')
+        if tid != 'Stone' and f'alchemy.trait.{tid}.name' not in tmap: warn(f'Text.csv：缺少 alchemy.trait.{tid}.name')
+    if 'Stone' not in traits: warn('AlchemyTraits.csv：沒有 Stone 列（賢者之石不會有強化）')
+    ids = sorted(elements)
+    seen = set()
+    for r in read_csv('AlchemyCombos.csv'):
+        key = ''.join(sorted(r['combo']))
+        W = f'AlchemyCombos.csv：{r["combo"]}'
+        if len(key) != 3 or any(ch not in elements for ch in key): err(f'{W} 應為 3 個元素（{"/".join(ids)}）'); continue
+        if key in seen: err(f'{W} 和其他列是同一個組合（不看順序）')
+        seen.add(key)
+        check_battle_commands(r['effect'], W, ctx)
+    import itertools
+    for combo in itertools.combinations_with_replacement(ids, 3):
+        if ''.join(combo) not in seen: warn(f'AlchemyCombos.csv：缺少組合 {"".join(combo)}（湊齊時只會觸發素材效果）')
+    for c in cards:
+        for col in ('alchemy', 'up_alchemy'):
+            for part in filter(None, (x.strip() for x in (c.get(col) or '').split('|'))):
+                bits = [b.strip() for b in part.split('+')]
+                if bits[0] == 'Stone' and len(bits) == 1: continue
+                if bits[0] not in elements: err(f'Cards.csv：{c["id"]} 的 {col}「{part}」元素不在 AlchemyElements.csv')
+                for t in bits[1:]:
+                    if t not in traits or t == 'Stone': err(f'Cards.csv：{c["id"]} 的 {col}「{part}」詞條「{t}」不在 AlchemyTraits.csv')
+
+
 def main():
     cards = read_csv('Cards.csv')
     texts = read_csv('Text.csv')
@@ -246,7 +287,7 @@ def main():
     tag_names = cs_enum('CardTag') - {'None'}
 
     factory = set(re.findall(r'\{\s*"(\w+)"', open(os.path.join(SCRIPT, 'Card', 'CardFactory.cs'), encoding='utf-8-sig').read()))
-    classes = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(SCRIPT, 'Card', 'Bard', '**', '*.cs'), recursive=True)}
+    classes = {os.path.basename(p)[:-3] for p in card_class_files()}
 
     # --- Cards.csv ---
     ids = [r['id'] for r in cards]
@@ -297,7 +338,7 @@ def main():
     # --- 程式用到的欄位，表格不能空白（空白＝0，效果會直接失效）---
     FIELD_COL = {'baseDamage': 'damage', 'baseGuard': 'guard', 'baseDraw': 'draw', 'baseMagicNumber2': 'magic2',
                  'baseMagicNumber': 'magic', 'baseAdvance2': 'advance2', 'baseAdvance': 'advance', 'baseDuration': 'duration'}
-    for path in glob.glob(os.path.join(SCRIPT, 'Card', 'Bard', '**', '*.cs'), recursive=True):
+    for path in card_class_files():
         cid = os.path.basename(path)[:-3]
         if cid not in by_id: continue
         src = re.sub(r'//[^\n]*', '', open(path, encoding='utf-8-sig').read())
@@ -389,6 +430,7 @@ def main():
     for r in read_csv('Rewards.csv'): check_commands(r['commands'], f'Rewards.csv：{r["id"]}', ectx)
     n_events = check_events(ectx)
     check_relics(ectx, tmap)
+    check_alchemy(cards, ectx, tmap)
     for r in read_csv('Shop.csv'):
         if r['key'] == 'card_pool':
             if r['value'] not in ectx['pools']: err(f'Shop.csv：card_pool「{r["value"]}」不在 RewardPools.csv')

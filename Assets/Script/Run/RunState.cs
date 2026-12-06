@@ -1,3 +1,4 @@
+﻿using System.Linq;
 using System;
 using System.Collections.Generic;
 
@@ -31,6 +32,7 @@ public class RunState
     /// <summary>骰子（地圖與戰鬥共用同一顆）。戰鬥時 DiceManager 直接使用這份清單，骰面強化會保留。</summary>
     public List<DiceManager.DiceFace> dice = new List<DiceManager.DiceFace>();
     public List<RelicState> relics = new List<RelicState>();
+    public CardClass character = CardClass.BARD;   // 角色（NewRun 依起始牌組決定）
     public List<string> seenEvents = new List<string>();   // 出現過的事件（once、避免連續重複）
     public int shopRemovals;                               // 在商店移除過幾次（移除價格遞增）
 
@@ -89,6 +91,9 @@ public class RunState
             for (int i = 0; i < count; i++) s.deck.Add(new CardSave { id = card });
         foreach (DiceManager.FaceName f in Enum.GetValues(typeof(DiceManager.FaceName)))
             s.dice.Add(new DiceManager.DiceFace { faceName = f, point = 1 });
+        // 角色＝起始牌組裡最多的職業（獎勵、商店只出這個角色的卡）
+        var classes = s.deck.Select(c => CardFactory.CreateCard(c.id)).Where(d => d != null).GroupBy(d => d.cardClass).OrderByDescending(g => g.Count()).ToList();
+        if (classes.Count > 0) s.character = classes[0].Key;
         s.StartAct();
         return s;
     }

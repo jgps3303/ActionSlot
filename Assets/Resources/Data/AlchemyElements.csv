@@ -1,0 +1,4 @@
+﻿id,color,effect,note
+A,#C94A4A,damage_all(3),攻擊：對所有敵人造成 3 傷害
+B,#4A7FC9,guard(3),防禦：獲得 3 點格擋值
+C,#3FA97A,advance(13),速度：自身提前 13%

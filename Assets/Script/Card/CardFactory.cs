@@ -45,6 +45,13 @@ public static class CardFactory
         { "FrozenShoot", ()=> new FrozenShoot() },
         { "GreenMelody", ()=> new GreenMelody() },
         { "Guard", ()=> new Guard() },
+        // 鍊金術士
+        { "Transmute", ()=> new Transmute() },
+        { "AlcStrike", ()=> new AlcStrike() },
+        { "AlcGuard", ()=> new AlcGuard() },
+        { "Catalyst", ()=> new Catalyst() },
+        { "VolatileFlask", ()=> new VolatileFlask() },
+        { "PhilosopherStone", ()=> new PhilosopherStone() },
         { "Hiding", ()=> new Hiding() },
         { "Hook", ()=> new Hook() },
         { "Hurricane", ()=> new Hurricane() },

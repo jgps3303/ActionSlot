@@ -160,6 +160,7 @@ public class ActionBarManager : MonoBehaviour
             SummonData s = GetSummonTarget(action);
             yield return StartCoroutine(action.PlayCard(p, e, s));
             BattleRelics.Fire("card_played");
+            Alchemy.OnCardPlayed(action.cardData);   // 鍊金術士：打出後獲得素材
             action.cardData.isPrelude = false;
             action.cardData.isFinale = false;
         }

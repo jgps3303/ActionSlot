@@ -17,7 +17,8 @@ public static class CardDatabase
 
     public class Row
     {
-        public string id, element, art, frame, background;   // 外觀：art 空白＝用 id 找圖；frame/background 空白＝套 CardStyle
+        public string id, element, art, frame, background;
+        public string alchemy, upAlchemy;   // 鍊金素材（Alchemy.cs）   // 外觀：art 空白＝用 id 找圖；frame/background 空白＝套 CardStyle
         public CardType type;
         public CardTarget target;
         public CardRarity rarity;
@@ -55,6 +56,7 @@ public static class CardDatabase
         }
         d.row = r;
         d.element = r.element;
+        d.alchemy = r.alchemy;
         d.artKey = string.IsNullOrEmpty(r.art) ? r.id : r.art;
         d.frameKey = r.frame;
         d.backgroundKey = r.background;
@@ -113,6 +115,8 @@ public static class CardDatabase
             r.action = ParseEnum(get("action"), ActionType.NORMAL, where, "action");
             r.special = ParseEnum(get("special"), SpecialType.NONE, where, "special");
             r.tags = ParseTags(get("tags"), where, "tags");
+            r.alchemy = get("alchemy").Trim();
+            r.upAlchemy = get("up_alchemy").Trim();
             r.upTags = ParseTags(get("up_tags"), where, "up_tags");
             r.cost = Int(get("cost"), 0, where, "cost");
             r.damage = Int(get("damage"), 0, where, "damage");

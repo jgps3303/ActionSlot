@@ -25,6 +25,7 @@ public class CardData
     public float baseAdvance, baseAdvance2;   // 時間軸百分比（推/拉條）
     public int baseDuration;                  // 效果持續回合數
     public string element;                    // basic / fire / water / wind
+    public string alchemy;                    // 鍊金術士：打出後給的素材（A、A+Active、A|B、Stone），見 Alchemy.cs
     public string artKey;                     // 卡圖：Resources/CardArt/<artKey>（表格 art 欄，空白＝卡牌 id）
     public string frameKey, backgroundKey;    // 單張卡覆寫外框/底的素材路徑（空白＝套 CardStyle）
 
@@ -99,6 +100,7 @@ public class CardData
         baseAdvance2 += row.upAdvance2;
         baseDuration += row.upDuration;
         tags |= row.upTags;
+        if (!string.IsNullOrWhiteSpace(row.upAlchemy)) alchemy = row.upAlchemy;   // 升級後的素材（整串取代）
     }
 
     // ---------- 說明文字 ----------
@@ -226,6 +228,7 @@ public class CardData
             lines.AddRange(d.preludes);
             if (d.body != "") lines.Add(d.body);
             lines.AddRange(d.finales);
+            if (!string.IsNullOrWhiteSpace(alchemy)) lines.Add(Alchemy.DescribeGrant(alchemy));   // 鍊金素材
             return string.Join("\n", lines);
         }
     }

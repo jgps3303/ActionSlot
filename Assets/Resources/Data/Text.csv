@@ -1,4 +1,45 @@
 ﻿key,zh-TW,en
+card.Transmute.name,練成,Transmute
+card.Transmute.desc,[固有] [保留] 觸發一次練成,Innate. Retain. Transmute once.
+card.AlcStrike.name,投擲燒瓶,Flask Toss
+card.AlcStrike.desc,造成{damage}點傷害,Deal {damage} damage.
+card.AlcGuard.name,防護藥瓶,Guard Vial
+card.AlcGuard.desc,獲得{guard}點格擋值,Gain {guard} guard.
+card.Catalyst.name,催化劑,Catalyst
+card.Catalyst.desc,抽{draw}張行動卡,Draw {draw} card(s).
+card.VolatileFlask.name,揮發燒瓶,Volatile Flask
+card.VolatileFlask.desc,對所有敵人造成{damage}點傷害,Deal {damage} damage to all enemies.
+card.PhilosopherStone.name,賢者之石,Philosopher's Stone
+card.PhilosopherStone.desc,[消耗] 下一次練成數值大幅提升,Exhaust. Your next Transmute is greatly empowered.
+alchemy.element.A.name,A,A
+alchemy.element.B.name,B,B
+alchemy.element.C.name,C,C
+alchemy.trait.Active.name,活性,Active
+alchemy.trait.Unstable.name,不穩定,Unstable
+alchemy.stone,賢者之石,Philosopher's Stone
+alchemy.stoneShort,"賢者
+之石",Stone
+alchemy.grant,素材：{m},Material: {m}
+alchemy.title,練成素材,Materials
+alchemy.empty,沒有素材，練成失敗,No materials to transmute
+alchemy.result,練成：{n} 個素材,Transmuted {n} material(s)
+alchemy.resultCombo,練成：{c},Transmute: {c}
+alchemy.previewCombo,組合：{c},Combo: {c}
+alchemy.previewCount,素材 {n}/3（不足 3 個只觸發素材效果）,Materials {n}/3 (combo needs 3)
+alchemy.previewEmpty,打出帶有素材的行動卡來收集,Play cards with materials to collect them
+alchemy.previewDamage,傷害 +{n}%,Damage +{n}%
+alchemy.previewSelf,自傷 {n},Self-damage {n}
+map.alchemistRun,鍊金術士,Alchemist
+alchemy.combo.AAA.name,AAA,AAA
+alchemy.combo.BBB.name,BBB,BBB
+alchemy.combo.CCC.name,CCC,CCC
+alchemy.combo.AAB.name,AAB,AAB
+alchemy.combo.AAC.name,AAC,AAC
+alchemy.combo.ABB.name,ABB,ABB
+alchemy.combo.BBC.name,BBC,BBC
+alchemy.combo.ACC.name,ACC,ACC
+alchemy.combo.BCC.name,BCC,BCC
+alchemy.combo.ABC.name,ABC,ABC
 relic.HeavyChain.name,沉重鎖鏈,Heavy Chain
 relic.HeavyChain.desc,每回合行動槽的前 2 張行動卡佔用格數為 0；其餘行動卡佔用格數 +1。,The first 2 cards in your action slots each turn take 0 slots; all other cards take 1 more.
 relic.SandsOfTime.name,時之沙,Sands of Time

@@ -11,3 +11,9 @@ test,Strong,1
 test,Guard,2
 test,Mist,1
 test,Aiming,1
+alchemist,Transmute,1
+alchemist,AlcStrike,4
+alchemist,AlcGuard,4
+alchemist,VolatileFlask,1
+alchemist,Catalyst,1
+alchemist,PhilosopherStone,1

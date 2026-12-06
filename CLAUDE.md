@@ -77,12 +77,16 @@
 1. `Assets/Resources/Data/Cards.csv` 加一列（欄位見 `tools/README.md`；advance 填正數、up_cost_to 是設定值）。
 2. `Assets/Resources/Data/Text.csv` 加 `card.<id>.name` / `.desc`（/ `.upgrade`）；說明用佔位符
    `{damage}{hits}{guard}{draw}{magic}{magic2}{advance}{advance2}{duration}{cost}`，遵守下方術語表。
-3. 在 `Assets/Script/Card/Bard/<Basic|Fire|Water|Wind>/<Id>.cs` 建類別（繼承 CardData，建構子只設
+3. 在 `Assets/Script/Card/<角色>/…/<Id>.cs` 建類別（Bard 分 Basic/Fire/Water/Wind；Alchemist 直接放；繼承 CardData，建構子只設
    `cardName` 與 `cardClass`），**只寫特殊行為**；數字一律讀 `baseMagicNumber` 等欄位，不要寫死。
    純傷害/格擋/抽牌的卡用基底 `Use()` 即可。升級數值寫在表格 up_* 欄，不用覆寫 `Upgrade()`。
 4. `Assets/Script/Card/CardFactory.cs` 註冊 `{ "<Id>", ()=> new <Id>() }`。
 5. 驗收：`python tools/validate_tables.py` 0 錯誤（會檢查 id↔Factory、佔位符、程式用到的欄位不可空白、術語）
    ＋ `dotnet build` 0 error。測試時把卡名加進 DeckManager 的 `deckByName`。
+
+- 鍊金術士（2026-12-06 核心機制）：`Assets/Script/Battle/Alchemy.cs`（素材槽、練成、詞條、賢者之石）＋ `AlchemyPanel.cs`；
+  卡牌 `alchemy` 欄給素材（打出後由 `ActionBarManager` 呼叫 `Alchemy.OnCardPlayed`）；元素/組合/詞條數值在 `AlchemyElements/Combos/Traits.csv`。
+  冒險角色 `RunState.character` 由起始牌組決定，獎勵/商店只出該角色的卡。
 
 ## 已知風險區（改這些要加倍小心）
 

@@ -1,0 +1,11 @@
+﻿combo,effect,note
+AAA,damage_all(12),暫定
+BBB,guard(12),暫定
+CCC,advance(40),暫定
+AAB,damage_all(6); guard(4),暫定
+AAC,"damage_all(6); effect(Strength, 1, 1)",暫定：臨時力量
+ABB,guard(6); damage_all(4),暫定
+BBC,guard(6); slot(1),暫定：臨時行動槽
+ACC,advance(20); damage_all(4),暫定
+BCC,advance(20); guard(4),暫定
+ABC,draw(2),暫定

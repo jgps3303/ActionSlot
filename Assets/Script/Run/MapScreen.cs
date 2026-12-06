@@ -107,6 +107,7 @@ public class MapScreen : MonoBehaviour
         Button(root, Loc.Get("map.viewDeck", "查看牌組"), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(220, 64), ShowDeck);
         Button(root, Loc.Get("map.newRun", "新冒險"), new Vector2(1, 1), new Vector2(-24, -100), new Vector2(220, 64), () => { RunManager.Instance.NewRun(); Reload(); });
         Button(root, Loc.Get("map.testRun", "測試冒險"), new Vector2(1, 1), new Vector2(-24, -176), new Vector2(220, 64), () => { RunManager.Instance.NewRun(deckId: "test"); Reload(); });
+        Button(root, Loc.Get("map.alchemistRun", "鍊金術士"), new Vector2(1, 1), new Vector2(-24, -252), new Vector2(220, 64), () => { RunManager.Instance.NewRun(deckId: "alchemist"); Reload(); });
 
         // 下方：擲骰 / 選項 / 挑戰頭目
         rollsText = Label(Rect(root, "Rolls", new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(600, 40)), 26, TextAnchor.MiddleCenter, FontStyle.Bold);

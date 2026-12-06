@@ -68,6 +68,8 @@ public class TimeLineManager : MonoBehaviour
         InitializeCharacters();
         BattleHUD.Ensure(TimeLineRect);   // 測試用 HUD：HP/格擋/buff、牌堆預覽
         BattleRelics.Begin();             // 冒險中：遺物列＋ battle_start 觸發
+        Alchemy.ResetBattle();            // 鍊金術士：素材槽清空
+        AlchemyPanel.Ensure();            // 有鍊金術士的卡才會顯示
     }
 
     void InitializeCharacters()

@@ -1,0 +1,4 @@
+﻿id,power,damage,self_damage,color,note
+Active,10,0,0,#8BC34A,活性：整次練成數值 +10%
+Unstable,0,50,2,#FF7043,不穩定：練成傷害 +50%，但自己失去 2 HP
+Stone,100,0,0,#E6BE3C,賢者之石參與時：整次練成數值 +100%（不是素材詞條）

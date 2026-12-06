@@ -299,6 +299,13 @@ public static class RunCommands
     }
 
     // ---------- 卡牌獎勵 ----------
+    static readonly Dictionary<string, CardClass> classCache = new Dictionary<string, CardClass>();
+    static CardClass ClassOf(string id)
+    {
+        if (!classCache.TryGetValue(id, out var c)) classCache[id] = c = CardFactory.CreateCard(id)?.cardClass ?? CardClass.BARD;
+        return c;
+    }
+
     /// <summary>依獎勵池（RewardPools.csv）的稀有度權重抽 count 張不重複的卡。池名找不到時，可直接寫稀有度（normal/rare/epic）。</summary>
     public static List<CardData> RewardOptions(string poolId, int count, System.Random rng)
     {
@@ -308,10 +315,12 @@ public static class RunCommands
         if (weights == null) { Debug.LogWarning($"[RunCommands] 獎勵池「{poolId}」不存在"); return new List<CardData>(); }
 
         var byRarity = new Dictionary<CardRarity, List<string>>();
+        var character = RunManager.Active ? RunManager.Instance.State.character : CardClass.BARD;
         foreach (var id in CardFactory.GetAllCardIds())
         {
             if (!CardDatabase.TryGet(id, out var row)) continue;
             if (row.rarity == CardRarity.BASIC || (row.tags & CardTag.NoReward) != 0) continue;
+            if (ClassOf(id) != character) continue;   // 只出這個角色的卡
             if (!byRarity.TryGetValue(row.rarity, out var l)) byRarity[row.rarity] = l = new List<string>();
             l.Add(id);
         }

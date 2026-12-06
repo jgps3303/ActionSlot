@@ -33,6 +33,8 @@
 | `up_cost_to` | 升級後的佔用格數（**設定成**這個值，不是加減） |
 | `up_damage` … `up_duration` | 升級時**加減**多少（空白＝不變） |
 | `up_tags` | 升級時加上的標記 |
+| `alchemy` | 鍊金術士：打出後給的素材。`A`、`A+Active`（詞條）、`A\|B`（多個）、`Stone`（賢者之石）；元素/詞條見 `AlchemyElements.csv`、`AlchemyTraits.csv` |
+| `up_alchemy` | 升級後的素材（整串取代；空白＝不變） |
 
 ## 外觀與素材路徑
 
