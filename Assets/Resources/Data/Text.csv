@@ -1,4 +1,16 @@
 ﻿key,zh-TW,en
+card.Distill.name,蒸餾,Distill
+card.Distill.desc,捨棄最舊的 1 個元素，抽{draw}張行動卡,Discard your oldest element. Draw {draw} card(s).
+card.Refine.name,精煉,Refine
+card.Refine.desc,素材槽中所有元素的基礎值 +{magic},All elements in your slots get +{magic} base value.
+card.Infuse.name,注能,Infuse
+card.Infuse.desc,獲得{guard}點格擋值，最新的元素獲得活性,Gain {guard} guard. Your newest element gains Active.
+relic.WasteConverter.name,廢料轉換器,Waste Converter
+relic.WasteConverter.desc,每捨棄 1 個元素：獲得 2 點格擋值。,Whenever you discard an element: gain 2 guard.
+relic.Crucible.name,坩堝,Crucible
+relic.Crucible.desc,元素 A 練成時的基礎值 +1。,Element A has +1 base value when transmuted.
+relic.AlchemistGlove.name,鍊金手套,Alchemist's Glove
+relic.AlchemistGlove.desc,每次練成後：獲得 3 點格擋值。,After each Transmute: gain 3 guard.
 card.Transmute.name,練成,Transmute
 card.Transmute.desc,[固有] [保留] 觸發一次練成,Innate. Retain. Transmute once.
 card.AlcStrike.name,投擲燒瓶,Flask Toss

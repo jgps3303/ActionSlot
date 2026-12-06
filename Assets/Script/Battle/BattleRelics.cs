@@ -54,7 +54,8 @@ public class BattleRelics : MonoBehaviour
 /// </summary>
 public static class BattleCommands
 {
-    public static readonly string[] Known = { "guard", "draw", "heal", "slot", "effect", "damage_all", "lose_hp", "advance", "start" };
+    public static readonly string[] Known = { "guard", "draw", "heal", "slot", "effect", "damage_all", "lose_hp", "advance", "start",
+        "element_add", "element_discard", "element_base", "element_trait", "alchemy_base", "transmute" };
 
     static System.Collections.Generic.IEnumerable<Unit> Targets(PlayerData p, string who)
     {
@@ -115,6 +116,14 @@ public static class BattleCommands
                     break;
                 case "start":
                     foreach (var u in Targets(p, A(1))) TimeLineManager.Instance?.SetStartProgress(u.gameObject, V(0));
+                    break;
+                case "element_add":
+                case "element_discard":
+                case "element_base":
+                case "element_trait":
+                case "alchemy_base":
+                case "transmute":
+                    Alchemy.Command(c.name, c.args, p, rng);   // 鍊金術士（見 Alchemy.Command）
                     break;
                 default:
                     Debug.LogWarning($"[BattleCommands] 戰鬥中不支援指令「{c.name}」");

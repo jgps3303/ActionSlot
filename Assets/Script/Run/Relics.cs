@@ -8,6 +8,7 @@ using UnityEngine;
 public class RelicRow
 {
     public string id, rarity, trigger, effect, color;
+    public string character;   // 限定角色（BARD／ALCHEMIST；空白＝都會出現）
     public int perBattle;   // 每場戰鬥最多觸發幾次（0＝不限）
     public int counter;     // 每累積 N 次觸發條件才生效一次（0＝每次）
     public int charges;     // 整局可用次數（0＝無限；用完變灰）
@@ -41,7 +42,7 @@ public class RelicState
 public static class Relics
 {
     public static readonly string[] RunTriggers = { "pickup", "battle_end", "pass_start", "rest" };
-    public static readonly string[] BattleTriggers = { "battle_start", "turn_start", "card_played", "hp_below_half" };
+    public static readonly string[] BattleTriggers = { "battle_start", "turn_start", "card_played", "hp_below_half", "element_discarded", "transmute" };
     /// <summary>passive 可用的 stat 名稱（程式有讀的才有效）。</summary>
     public static readonly string[] Stats = { "draw", "map_dice", "shop_discount", "card_choices", "burn_bonus", "card_cost", "free_first" };
 
@@ -65,6 +66,7 @@ public static class Relics
             {
                 id = r["id"], rarity = r["rarity"], trigger = r["trigger"], effect = r["effect"],
                 color = r.TryGetValue("color", out var c) ? c : "", perBattle = I("per_battle"), counter = I("counter"), charges = I("charges"),
+                character = r.TryGetValue("class", out var cl) ? cl : "",
             };
             rows[r["id"]].parts = ParseParts(r["trigger"], r["effect"]);
         }
@@ -123,7 +125,9 @@ public static class Relics
         var result = new List<RelicRow>();
         for (int i = 0; i < count; i++)
         {
-            var left = All.Where(r => weights.ContainsKey(r.rarity) && !owned.Contains(r.id) && !result.Contains(r)).ToList();
+            var who = S != null ? S.character.ToString() : "";
+            var left = All.Where(r => weights.ContainsKey(r.rarity) && !owned.Contains(r.id) && !result.Contains(r)
+                                      && (string.IsNullOrEmpty(r.character) || r.character == who)).ToList();
             if (left.Count == 0) break;
             float total = left.Sum(r => weights[r.rarity]), roll = (float)rng.NextDouble() * total;
             var pick = left[left.Count - 1];

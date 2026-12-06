@@ -85,7 +85,9 @@
    ＋ `dotnet build` 0 error。測試時把卡名加進 DeckManager 的 `deckByName`。
 
 - 鍊金術士（2026-12-06 核心機制）：`Assets/Script/Battle/Alchemy.cs`（素材槽、練成、詞條、賢者之石）＋ `AlchemyPanel.cs`；
-  卡牌 `alchemy` 欄給素材（打出後由 `ActionBarManager` 呼叫 `Alchemy.OnCardPlayed`）；元素/組合/詞條數值在 `AlchemyElements/Combos/Traits.csv`。
+  卡牌 `alchemy` 欄給素材（打出後由 `ActionBarManager` 呼叫 `Alchemy.OnCardPlayed`；`A+Active+2`＝詞條＋基礎值加成）；元素/組合/詞條數值在 `AlchemyElements/Combos/Traits.csv`。
+  周邊接口：戰鬥指令 `element_add/element_discard/element_base/element_trait/alchemy_base/transmute`、詞條 `on_discard`、
+  遺物時機 `element_discarded/transmute`、遺物 `stat(alchemy_base_A, n)`、C# 事件 `Alchemy.Discarded/Transmuted`；遺物表 `class` 欄＝角色限定。
   冒險角色 `RunState.character` 由起始牌組決定，獎勵/商店只出該角色的卡。
 
 ## 已知風險區（改這些要加倍小心）
@@ -109,6 +111,7 @@
 - 防禦＝**N點格擋值**；buff 數量一律用**層**（N層灼傷/易傷/弱點）。
 - 卡牌一律稱**行動卡**／**此行動卡**；棄牌＝**捨棄**；時間軸＝**提前**／**推遲**（寫清楚主詞：自身/目標/所有敵人）。
 - 範圍三分：**所有敵人**／**我方全體**（含玩家）／**所有召喚物**。
+- 鍊金元素（2026-12-06 使用者定案）：被擠掉、或卡牌主動丟掉的元素＝**捨棄**；參與練成用掉的＝**消耗**（不算捨棄，不觸發捨棄效果）。
 - 卡牌關鍵字加中括號：`[消耗][固有][前奏：…][終曲：…][演奏]`；buff 名不加括號。
 - **顯示給玩家的文字一律放 Text.csv、程式用 `Loc.Get` / `Loc.Format` 取**（`Assets/Script/Loc.cs`），不要寫死在程式裡；
   Debug 訊息與 Inspector 說明不在此限。卡名請用 `CardData.DisplayName`、說明用 `Description`（即時查表，切語言會跟著變）。

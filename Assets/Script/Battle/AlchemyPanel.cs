@@ -97,7 +97,8 @@ public class AlchemyPanel : MonoBehaviour
                 var m = Alchemy.Slots[i];
                 var row = Alchemy.Element(m.element);
                 img.color = row != null && ColorUtility.TryParseHtmlString(row.color, out var c) ? c : Color.gray;
-                txt.text = $"<size=30>{Alchemy.ElementName(m.element)}</size>" +
+                int bonus = Alchemy.BaseBonusOf(m);
+                txt.text = $"<size=30>{Alchemy.ElementName(m.element)}</size>" + (bonus != 0 ? $"<size=22>{(bonus > 0 ? "+" : "")}{bonus}</size>" : "") +
                            (m.traits.Count > 0 ? "\n" + string.Join("\n", m.traits.Select(Alchemy.TraitName)) : "");
             }
             else { img.color = new Color(1, 1, 1, 0.08f); txt.text = ""; }

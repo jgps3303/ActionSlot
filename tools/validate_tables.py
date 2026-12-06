@@ -176,9 +176,11 @@ def check_events(ctx):
 
 # ---------- 遺物（Relics.cs / BattleRelics.cs） ----------
 RUN_TRIGGERS = {'pickup', 'battle_end', 'pass_start', 'rest'}
-BATTLE_TRIGGERS = {'battle_start', 'turn_start', 'card_played', 'hp_below_half'}
+BATTLE_TRIGGERS = {'battle_start', 'turn_start', 'card_played', 'hp_below_half', 'element_discarded', 'transmute'}
 RELIC_STATS = {'draw', 'map_dice', 'shop_discount', 'card_choices', 'burn_bonus', 'card_cost', 'free_first'}
-BATTLE_COMMANDS = {'guard', 'draw', 'heal', 'slot', 'effect', 'damage_all', 'lose_hp', 'advance', 'start'}
+BATTLE_COMMANDS = {'guard', 'draw', 'heal', 'slot', 'effect', 'damage_all', 'lose_hp', 'advance', 'start',
+                   'element_add', 'element_discard', 'element_base', 'element_trait', 'alchemy_base', 'transmute'}
+ALCHEMY_TARGETS = {'oldest', 'newest', 'all'}   # 再加上元素 id
 RELIC_RARITIES = {'common', 'rare', 'boss', 'shop', 'event'}
 
 
@@ -195,6 +197,26 @@ def check_battle_commands(script, where, ctx):
             if rest and rest[-1] in ('self', 'enemies'): rest = rest[:-1]
             if not rest or len(rest) > 2 or not all(re.fullmatch(NUM, x) for x in rest):
                 err(f'{where}：effect 寫法為 effect(效果, 值[, 回合][, self|enemies])')
+            continue
+        if name.startswith('element_') or name in ('alchemy_base', 'transmute'):
+            els = ctx.get('alchemy_elements', set()); trs = ctx.get('alchemy_traits', set())
+            tgt = lambda x: x in ALCHEMY_TARGETS or x in els
+            if name == 'element_add':
+                bits = [b.strip() for b in a(0).split('+')]
+                if bits[0] not in els or any(not re.fullmatch(r'[+-]?\d+', b) and b not in trs for b in bits[1:]):
+                    err(f'{where}：element_add「{a(0)}」寫法為 元素+詞條+數字（例 A+Active+2）')
+            elif name == 'element_discard':
+                if a(0) and not tgt(a(0)): err(f'{where}：element_discard 的對象「{a(0)}」應為 oldest/newest/all/元素')
+                if a(1) and not re.fullmatch(NUM, a(1)): err(f'{where}：element_discard 的數量「{a(1)}」格式錯誤')
+            elif name == 'element_base':
+                if not re.fullmatch(NUM, a(0)): err(f'{where}：element_base 的數值「{a(0)}」格式錯誤')
+                if a(1) and not tgt(a(1)): err(f'{where}：element_base 的對象「{a(1)}」應為 oldest/newest/all/元素')
+            elif name == 'element_trait':
+                if a(0) not in trs or a(0) == 'Stone': err(f'{where}：element_trait 的詞條「{a(0)}」不在 AlchemyTraits.csv')
+                if a(1) and not tgt(a(1)): err(f'{where}：element_trait 的對象「{a(1)}」應為 oldest/newest/all/元素')
+            elif name == 'alchemy_base':
+                if a(0) != 'all' and a(0) not in els: err(f'{where}：alchemy_base 的元素「{a(0)}」不存在')
+                if not re.fullmatch(NUM, a(1)): err(f'{where}：alchemy_base 的數值「{a(1)}」格式錯誤')
             continue
         if not re.fullmatch(NUM, a(0)): err(f'{where}：{name} 的數值「{a(0)}」格式錯誤')
         if name in ('advance', 'start') and a(1) not in ('', 'self', 'enemies', 'all'):
@@ -225,12 +247,13 @@ def check_relics(ctx, tmap):
                 for part in split_top(eff, ';'):
                     m = re.fullmatch(r'stat\(\s*(\w+)\s*,\s*([+-]?\d+)\s*\)', part)
                     if not m: err(f'{W}：passive 的效果要寫 stat(名稱, 數值)，而不是「{part}」')
-                    elif m.group(1) not in RELIC_STATS: err(f'{W}：stat「{m.group(1)}」程式沒有讀（可用：{"、".join(sorted(RELIC_STATS))}）')
+                    elif m.group(1) not in RELIC_STATS and not (m.group(1).startswith('alchemy_base_') and m.group(1)[13:] in ctx.get('alchemy_elements', set())): err(f'{W}：stat「{m.group(1)}」程式沒有讀（可用：{"、".join(sorted(RELIC_STATS))}）')
             else: err(f'{W} 的時機「{trig}」不存在')
         ctx.pop('_trigger', None)
         for col in ('per_battle', 'counter', 'charges'):
             if r.get(col) and not re.fullmatch(r'\d+', r[col]): err(f'{W} 的 {col}「{r[col]}」應為非負整數')
         if r.get('color') and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']): err(f'{W} 的顏色格式錯誤')
+        if r.get('class') and r['class'] not in ctx.get('classes', set()): err(f'{W} 的 class「{r["class"]}」不是 CardClass（{"/".join(sorted(ctx.get("classes", [])))}）')
         for k in ('name', 'desc'):
             if f'relic.{rid}.{k}' not in tmap: warn(f'Text.csv：缺少 relic.{rid}.{k}')
     boss = sum(1 for r in rows if r['rarity'] == 'boss')
@@ -253,6 +276,7 @@ def check_alchemy(cards, ctx, tmap):
         check_battle_commands(r['effect'], f'AlchemyElements.csv：{eid}', ctx)
         if f'alchemy.element.{eid}.name' not in tmap: warn(f'Text.csv：缺少 alchemy.element.{eid}.name')
     for tid, r in traits.items():
+        if r.get('on_discard'): check_battle_commands(r['on_discard'], f'AlchemyTraits.csv：{tid} 的 on_discard', ctx)
         for col in ('power', 'damage', 'self_damage'):
             if not re.fullmatch(r'-?\d+', r[col] or '0'): err(f'AlchemyTraits.csv：{tid} 的 {col}「{r[col]}」應為整數')
         if tid != 'Stone' and f'alchemy.trait.{tid}.name' not in tmap: warn(f'Text.csv：缺少 alchemy.trait.{tid}.name')
@@ -276,6 +300,7 @@ def check_alchemy(cards, ctx, tmap):
                 if bits[0] == 'Stone' and len(bits) == 1: continue
                 if bits[0] not in elements: err(f'Cards.csv：{c["id"]} 的 {col}「{part}」元素不在 AlchemyElements.csv')
                 for t in bits[1:]:
+                    if re.fullmatch(r'[+-]?\d+', t): continue   # A+2＝基礎值加成
                     if t not in traits or t == 'Stone': err(f'Cards.csv：{c["id"]} 的 {col}「{part}」詞條「{t}」不在 AlchemyTraits.csv')
 
 
@@ -427,6 +452,9 @@ def main():
             'encounters': {r['id'] for r in read_csv('Encounters.csv')},
             'event_ids': {os.path.splitext(os.path.basename(f))[0] for f in glob.glob(os.path.join(ROOT, 'Assets', 'Resources', 'Events', '*.txt'))}}
     ectx['relic_ids'] = {r['id'] for r in read_csv('Relics.csv')}
+    ectx['alchemy_elements'] = {r['id'] for r in read_csv('AlchemyElements.csv')}
+    ectx['alchemy_traits'] = {r['id'] for r in read_csv('AlchemyTraits.csv')}
+    ectx['classes'] = cs_enum('CardClass')
     for r in read_csv('Rewards.csv'): check_commands(r['commands'], f'Rewards.csv：{r["id"]}', ectx)
     n_events = check_events(ectx)
     check_relics(ectx, tmap)
