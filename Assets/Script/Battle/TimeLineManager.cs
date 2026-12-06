@@ -511,6 +511,13 @@ public class TimeLineManager : MonoBehaviour
             e.progress = ShiftProgress(e.progress, percentage / 100f, e.owner == currentTurnActor);
     }
 
+    /// <summary>開場起點（遺物 start 指令，只在戰鬥開始用）：直接設定進度，可進推遲區（-delayZone～100%），不算「推遲」。</summary>
+    public void SetStartProgress(GameObject owner, float percentage)
+    {
+        var e = Find(owner);
+        if (e != null) e.progress = Mathf.Clamp(percentage / 100f, -delayZone, 1f);
+    }
+
     public void AdvanceIcon(RectTransform icon, float percentage, bool isNextTurn = false)
     {
         var e = entries.Find(x => x.icon == icon);

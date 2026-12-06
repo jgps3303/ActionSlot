@@ -177,8 +177,8 @@ def check_events(ctx):
 # ---------- 遺物（Relics.cs / BattleRelics.cs） ----------
 RUN_TRIGGERS = {'pickup', 'battle_end', 'pass_start', 'rest'}
 BATTLE_TRIGGERS = {'battle_start', 'turn_start', 'card_played', 'hp_below_half'}
-RELIC_STATS = {'draw', 'map_dice', 'shop_discount', 'card_choices', 'burn_bonus'}
-BATTLE_COMMANDS = {'guard', 'draw', 'heal', 'slot', 'effect', 'damage_all', 'advance'}
+RELIC_STATS = {'draw', 'map_dice', 'shop_discount', 'card_choices', 'burn_bonus', 'card_cost', 'free_first'}
+BATTLE_COMMANDS = {'guard', 'draw', 'heal', 'slot', 'effect', 'damage_all', 'lose_hp', 'advance', 'start'}
 RELIC_RARITIES = {'common', 'rare', 'boss', 'shop', 'event'}
 
 
@@ -191,8 +191,16 @@ def check_battle_commands(script, where, ctx):
         a = lambda i: args[i] if i < len(args) else ''
         if name == 'effect':
             if a(0) not in ctx['effects']: err(f'{where}：effect 的效果「{a(0)}」不在 EffectId')
-            if a(3) and a(3) not in ('self', 'enemies'): err(f'{where}：effect 第 4 個參數應為 self 或 enemies')
-        elif not re.fullmatch(NUM, a(0)): err(f'{where}：{name} 的數值「{a(0)}」格式錯誤')
+            rest = args[1:]
+            if rest and rest[-1] in ('self', 'enemies'): rest = rest[:-1]
+            if not rest or len(rest) > 2 or not all(re.fullmatch(NUM, x) for x in rest):
+                err(f'{where}：effect 寫法為 effect(效果, 值[, 回合][, self|enemies])')
+            continue
+        if not re.fullmatch(NUM, a(0)): err(f'{where}：{name} 的數值「{a(0)}」格式錯誤')
+        if name in ('advance', 'start') and a(1) not in ('', 'self', 'enemies', 'all'):
+            err(f'{where}：{name} 的對象「{a(1)}」應為 self/enemies/all')
+        if name == 'start' and ctx.get('_trigger') != 'battle_start':
+            err(f'{where}：start(...) 只能用在 battle_start')
 
 
 def check_relics(ctx, tmap):
@@ -203,15 +211,23 @@ def check_relics(ctx, tmap):
         if rid in seen: err(f'{W} 重複')
         seen.add(rid)
         if r['rarity'] not in RELIC_RARITIES: err(f'{W} 的 rarity「{r["rarity"]}」應為 {"/".join(sorted(RELIC_RARITIES))}')
-        trig = r['trigger']
-        if trig in RUN_TRIGGERS: check_commands(r['effect'], W, ctx)
-        elif trig in BATTLE_TRIGGERS: check_battle_commands(r['effect'], W, ctx)
-        elif trig == 'passive':
-            for part in split_top(r['effect'], ';'):
-                m = re.fullmatch(r'stat\(\s*(\w+)\s*,\s*([+-]?\d+)\s*\)', part)
-                if not m: err(f'{W}：passive 的效果要寫 stat(名稱, 數值)，而不是「{part}」')
-                elif m.group(1) not in RELIC_STATS: err(f'{W}：stat「{m.group(1)}」程式沒有讀（可用：{"、".join(sorted(RELIC_STATS))}）')
-        else: err(f'{W} 的 trigger「{trig}」不存在')
+        # 複合遺物：effect 寫「時機: 指令 / 時機: 指令」（與 Relics.ParseParts 相同規則）
+        segs = split_top(r['effect'], '/')
+        if segs and all(re.fullmatch(r'[a-z_]+\s*:.*', x, re.S) for x in segs):
+            parts = [tuple(x.strip() for x in seg.split(':', 1)) for seg in segs]
+        else:
+            parts = [(r['trigger'], r['effect'])]
+        for trig, eff in parts:
+            ctx['_trigger'] = trig
+            if trig in RUN_TRIGGERS: check_commands(eff, W, ctx)
+            elif trig in BATTLE_TRIGGERS: check_battle_commands(eff, W, ctx)
+            elif trig == 'passive':
+                for part in split_top(eff, ';'):
+                    m = re.fullmatch(r'stat\(\s*(\w+)\s*,\s*([+-]?\d+)\s*\)', part)
+                    if not m: err(f'{W}：passive 的效果要寫 stat(名稱, 數值)，而不是「{part}」')
+                    elif m.group(1) not in RELIC_STATS: err(f'{W}：stat「{m.group(1)}」程式沒有讀（可用：{"、".join(sorted(RELIC_STATS))}）')
+            else: err(f'{W} 的時機「{trig}」不存在')
+        ctx.pop('_trigger', None)
         for col in ('per_battle', 'counter', 'charges'):
             if r.get(col) and not re.fullmatch(r'\d+', r[col]): err(f'{W} 的 {col}「{r[col]}」應為非負整數')
         if r.get('color') and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']): err(f'{W} 的顏色格式錯誤')

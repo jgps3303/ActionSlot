@@ -18,3 +18,7 @@ BigPocket,boss,passive,"stat(draw, 1)",,,,#6D4C41
 LuckyDie,boss,passive,"stat(map_dice, 1)",,,,#FFD54F
 Overclock,boss,turn_start,slot(1),,,,#26C6DA
 Coupon,shop,passive,"stat(shop_discount, 20)",,,,#66BB6A
+HeavyChain,boss,passive,"passive: stat(free_first, 2); stat(card_cost, 1)",,,,#5D6D7E
+SandsOfTime,boss,,"battle_start: start(-30, enemies) / turn_start: lose_hp(1)",,,,#C9A66B
+ImpatientHeart,rare,battle_start,"start(25, enemies); effect(Strength, 2)",,,,#E57373
+VanguardHorn,rare,battle_start,"advance(40); effect(Strength, 1, enemies)",,,,#BCAAA4

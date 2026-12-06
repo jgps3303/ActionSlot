@@ -30,9 +30,9 @@ public class BattleRelics : MonoBehaviour
     public static void Fire(string trigger)
     {
         if (Instance == null) return;
-        foreach (var (st, row) in Relics.With(trigger))
+        foreach (var (st, row, effect) in Relics.With(trigger))
             if (Relics.TryConsume(st, row))
-                BattleCommands.Run(row.effect, Instance.player);
+                BattleCommands.Run(effect, Instance.player);
     }
 
     void Update()
@@ -48,11 +48,20 @@ public class BattleRelics : MonoBehaviour
 /// <summary>
 /// 戰鬥中的效果指令（遺物用；寫法同 RunCommands：名稱(參數); …）。
 /// guard(n) 格擋值、draw(n) 抽牌、heal(n|n%) 回復、slot(n) 臨時行動槽（玩家回合中＝本回合，否則＝下回合）、
-/// effect(效果, 值[, 回合[, self|enemies]]) 上 buff/debuff、damage_all(n) 對所有敵人造成傷害、advance(n) 自身提前 n%。
+/// effect(效果, 值[, 回合[, self|enemies]]) 上 buff/debuff、damage_all(n) 對所有敵人造成傷害、lose_hp(n) 自身失去 HP（無視格擋）、
+/// advance(n[, self|enemies|all]) 提前 n%（負數＝推遲，照推遲規則：別人推的最多到 0%）、
+/// start(n[, self|enemies|all]) 開場起點設為 n%（只在 battle_start 用；可為負數＝從推遲區起跑，不受推遲規則限制）。
 /// </summary>
 public static class BattleCommands
 {
-    public static readonly string[] Known = { "guard", "draw", "heal", "slot", "effect", "damage_all", "advance" };
+    public static readonly string[] Known = { "guard", "draw", "heal", "slot", "effect", "damage_all", "lose_hp", "advance", "start" };
+
+    static System.Collections.Generic.IEnumerable<Unit> Targets(PlayerData p, string who)
+    {
+        if (who == "" || who == "self") { yield return p; yield break; }
+        foreach (var u in Unit.All.ToList())
+            if (!u.IsDead && (u.CompareTag("Enemy") || (who == "all" && (u == p || u.CompareTag("Summon"))))) yield return u;
+    }
 
     public static void Run(string script, PlayerData p)
     {
@@ -85,8 +94,12 @@ public static class BattleCommands
                 {
                     if (!Enum.TryParse(A(0), out EffectController.EffectId id)) { Debug.LogWarning($"[BattleCommands] 效果「{A(0)}」不存在"); break; }
                     float value = V(1);
-                    int duration = c.args.Count > 2 && A(2) != "" ? V(2) : -1;
-                    if (A(3) == "enemies")
+                    // 對象可放最後（可省略回合）：effect(效果, 值, enemies) 或 effect(效果, 值, 回合, enemies)
+                    string last = c.args.Count > 2 ? c.args[c.args.Count - 1] : "";
+                    bool hasWho = last == "enemies" || last == "self";
+                    int numArgs = hasWho ? c.args.Count - 1 : c.args.Count;
+                    int duration = numArgs > 2 ? V(2) : -1;
+                    if (last == "enemies")
                         foreach (var u in Unit.All.Where(u => u.CompareTag("Enemy") && !u.IsDead).ToList()) u.effects.Apply(id, value, duration);
                     else p.effects.Apply(id, value, duration);
                     break;
@@ -94,8 +107,14 @@ public static class BattleCommands
                 case "damage_all":
                     foreach (var u in Unit.All.Where(u => u.CompareTag("Enemy") && !u.IsDead).ToList()) u.health.TakeDamage(V(0), p.gameObject);
                     break;
+                case "lose_hp":
+                    p.health.TakeDotDamage(V(0));
+                    break;
                 case "advance":
-                    TimeLineManager.Instance?.AdvanceOwner(p.gameObject, V(0));
+                    foreach (var u in Targets(p, A(1))) TimeLineManager.Instance?.AdvanceOwner(u.gameObject, V(0));
+                    break;
+                case "start":
+                    foreach (var u in Targets(p, A(1))) TimeLineManager.Instance?.SetStartProgress(u.gameObject, V(0));
                     break;
                 default:
                     Debug.LogWarning($"[BattleCommands] 戰鬥中不支援指令「{c.name}」");

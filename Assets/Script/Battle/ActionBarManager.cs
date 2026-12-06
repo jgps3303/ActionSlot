@@ -218,7 +218,15 @@ public class ActionBarManager : MonoBehaviour
             }
             if (!hasFighter) reduce += 1;
         }
-        int real = card.cost - reduce;
+        // 遺物 free_first：每回合行動槽的前 N 張佔用格數為 0（免費優先於一切格數變動）。
+        // 還在手牌的卡：以「現在放進去會排第幾張」判斷，手牌上顯示的格數就是放進去後的格數。
+        int free = Relics.Stat("free_first");
+        if (free > 0)
+        {
+            int idx = ActionSlot.FindIndex(a => a != null && a.cardData == card);
+            if ((idx >= 0 ? idx : ActionSlot.Count) < free) return 0;
+        }
+        int real = card.cost - reduce + Relics.Stat("card_cost");   // 遺物 card_cost：所有卡佔用格數 ±N
         if (real < 0) real = 0;
         return real;
     }

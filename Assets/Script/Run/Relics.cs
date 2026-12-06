@@ -12,6 +12,12 @@ public class RelicRow
     public int counter;     // 每累積 N 次觸發條件才生效一次（0＝每次）
     public int charges;     // 整局可用次數（0＝無限；用完變灰）
 
+    /// <summary>
+    /// 觸發段：effect 可寫「時機: 指令 / 時機: 指令」做複合遺物（例：battle_start: effect(Strength, 2) / turn_start: lose_hp(1)）；
+    /// 沒寫時機前綴＝單一段，用 trigger 欄。次數限制（per_battle/counter/charges）以整個遺物計。
+    /// </summary>
+    public List<(string trigger, string effect)> parts = new List<(string, string)>();
+
     public string Name => Loc.Get($"relic.{id}.name", id);
     public string Desc => Loc.Get($"relic.{id}.desc", "");
 }
@@ -37,7 +43,7 @@ public static class Relics
     public static readonly string[] RunTriggers = { "pickup", "battle_end", "pass_start", "rest" };
     public static readonly string[] BattleTriggers = { "battle_start", "turn_start", "card_played", "hp_below_half" };
     /// <summary>passive 可用的 stat 名稱（程式有讀的才有效）。</summary>
-    public static readonly string[] Stats = { "draw", "map_dice", "shop_discount", "card_choices", "burn_bonus" };
+    public static readonly string[] Stats = { "draw", "map_dice", "shop_discount", "card_choices", "burn_bonus", "card_cost", "free_first" };
 
     /// <summary>遺物獲得／觸發／次數變化時通知（遺物列刷新、閃一下）。</summary>
     public static event Action Changed;
@@ -60,7 +66,21 @@ public static class Relics
                 id = r["id"], rarity = r["rarity"], trigger = r["trigger"], effect = r["effect"],
                 color = r.TryGetValue("color", out var c) ? c : "", perBattle = I("per_battle"), counter = I("counter"), charges = I("charges"),
             };
+            rows[r["id"]].parts = ParseParts(r["trigger"], r["effect"]);
         }
+    }
+
+    static readonly System.Text.RegularExpressions.Regex PartRx = new System.Text.RegularExpressions.Regex(@"^([a-z_]+)\s*:\s*(.*)$");
+
+    /// <summary>拆「時機: 指令 / 時機: 指令」。</summary>
+    public static List<(string, string)> ParseParts(string trigger, string effect)
+    {
+        var list = new List<(string, string)>();
+        var segs = RunCommands.SplitTop(effect ?? "", '/');
+        if (segs.Count > 0 && segs.All(s => PartRx.IsMatch(s)))
+            foreach (var s in segs) { var m = PartRx.Match(s); list.Add((m.Groups[1].Value, m.Groups[2].Value.Trim())); }
+        else list.Add((trigger, effect ?? ""));
+        return list;
     }
 
     static RunState S => RunManager.Active ? RunManager.Instance.State : null;
@@ -71,16 +91,28 @@ public static class Relics
     public static int Stat(string name)
     {
         if (S == null) return 0;
+        // 快取：GetCardCost 每幀對每張手牌都會問；持有的遺物（狀態物件、數量）沒變就直接回傳
+        if (statOwner != S || statCount != S.relics.Count) { statCache.Clear(); statOwner = S; statCount = S.relics.Count; }
+        if (statCache.TryGetValue(name, out int cached)) return cached;
         int sum = 0;
         foreach (var st in S.relics)
         {
             var row = Row(st.id);
-            if (row == null || row.trigger != "passive") continue;
-            foreach (var c in RunCommands.Parse(row.effect))
-                if (c.name == "stat" && c.args.Count >= 2 && c.args[0] == name && int.TryParse(c.args[1].Replace("+", ""), out int v)) sum += v;
+            if (row == null) continue;
+            foreach (var (trig, eff) in row.parts)
+            {
+                if (trig != "passive") continue;
+                foreach (var c in RunCommands.Parse(eff))
+                    if (c.name == "stat" && c.args.Count >= 2 && c.args[0] == name && int.TryParse(c.args[1].Replace("+", ""), out int v)) sum += v;
+            }
         }
+        statCache[name] = sum;
         return sum;
     }
+
+    static readonly Dictionary<string, int> statCache = new Dictionary<string, int>();
+    static RunState statOwner;
+    static int statCount = -1;
 
     /// <summary>隨機抽遺物（排除已持有）。pool：random（普通＋稀有）、common、rare、boss、shop。</summary>
     public static List<RelicRow> Options(string pool, int count, System.Random rng)
@@ -108,7 +140,8 @@ public static class Relics
         ctx.S.relics.Add(new RelicState { id = row.id, charges = row.charges });
         ctx.notes.Add(Loc.Format("cmd.relic", "獲得遺物 {r}", ("r", row.Name)));
         Changed?.Invoke();
-        if (row.trigger == "pickup") yield return RunCommands.Run(row.effect, ctx);
+        foreach (var (trig, eff) in row.parts)
+            if (trig == "pickup") yield return RunCommands.Run(eff, ctx);
     }
 
     /// <summary>判斷能不能觸發（計數、每場上限、次數），能的話消耗並回傳 true。</summary>
@@ -130,22 +163,24 @@ public static class Relics
     }
 
     /// <summary>可觸發的遺物（持有、trigger 相符）。</summary>
-    public static IEnumerable<(RelicState st, RelicRow row)> With(string trigger)
+    public static IEnumerable<(RelicState st, RelicRow row, string effect)> With(string trigger)
     {
         if (S == null) yield break;
         foreach (var st in S.relics.ToList())
         {
             var row = Row(st.id);
-            if (row != null && row.trigger == trigger) yield return (st, row);
+            if (row == null) continue;
+            foreach (var (trig, eff) in row.parts)
+                if (trig == trigger) yield return (st, row, eff);
         }
     }
 
     /// <summary>冒險端觸發（battle_end / pass_start / rest）：效果用 RunCommands 執行。</summary>
     public static IEnumerator RunTrigger(string trigger, CommandContext ctx)
     {
-        foreach (var (st, row) in With(trigger))
+        foreach (var (st, row, effect) in With(trigger))
             if (TryConsume(st, row))
-                yield return RunCommands.Run(row.effect, ctx);
+                yield return RunCommands.Run(effect, ctx);
     }
 
     /// <summary>新的一場戰鬥：每場次數歸零。</summary>

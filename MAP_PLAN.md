@@ -68,8 +68,11 @@
 
 - 表格 `Relics.csv`：`trigger` 決定何時觸發、`effect` 寫指令；數值型直接寫表，機制型之後再加 trigger / stat / 程式
 - 冒險端 trigger（RunCommands 指令）：`pickup` 撿到時、`battle_end` 戰鬥勝利後、`pass_start` 經過起點、`rest` 休息處
-- 戰鬥端 trigger（BattleCommands：guard/draw/heal/slot/effect/damage_all/advance）：`battle_start`、`turn_start`、`card_played`、`hp_below_half`
-- `passive`：`stat(名稱, 值)`，程式在對應處讀 `Relics.Stat`（draw、map_dice、shop_discount、card_choices、burn_bonus）
+- 戰鬥端 trigger（BattleCommands：guard/draw/heal/slot/effect/damage_all/lose_hp/advance/start）：`battle_start`、`turn_start`、`card_played`、`hp_below_half`
+  - `advance(n, self|enemies|all)` 照推遲規則；`start(n, 對象)` ＝開場起點（只在 battle_start，可設負數從推遲區起跑，**不算推遲**——推遲規則的例外，2026-12-06）
+- **複合遺物**：effect 寫 `時機: 指令 / 時機: 指令`（例 `battle_start: start(-30, enemies) / turn_start: lose_hp(1)`），trigger 欄可空白
+- **佔用格數**：`free_first`（每回合行動槽前 N 張為 0）**優先於一切格數變動**（使用者定案）；`card_cost` 所有卡 ±N，最低 0
+- `passive`：`stat(名稱, 值)`，程式在對應處讀 `Relics.Stat`（draw、map_dice、shop_discount、card_choices、burn_bonus、card_cost、free_first）
 - 限制：`per_battle` 每場上限、`counter` 每 N 次觸發一次（跨戰鬥累計）、`charges` 整局次數（用完變灰）
 - 來源：菁英 `relic(random)`、王 `relic(boss, choose)`、寶箱 `money + relic(random)`、商店一格、事件 `relic(...)`
 

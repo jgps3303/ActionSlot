@@ -1,4 +1,12 @@
 ﻿key,zh-TW,en
+relic.HeavyChain.name,沉重鎖鏈,Heavy Chain
+relic.HeavyChain.desc,每回合行動槽的前 2 張行動卡佔用格數為 0；其餘行動卡佔用格數 +1。,The first 2 cards in your action slots each turn take 0 slots; all other cards take 1 more.
+relic.SandsOfTime.name,時之沙,Sands of Time
+relic.SandsOfTime.desc,戰鬥開始時：所有敵人從 -30% 起跑。每回合開始時：失去 1 HP。,At battle start: all enemies start at -30%. At turn start: lose 1 HP.
+relic.ImpatientHeart.name,急躁之心,Impatient Heart
+relic.ImpatientHeart.desc,戰鬥開始時：所有敵人從 25% 起跑，但你獲得 2 層力量（本場戰鬥）。,"At battle start: all enemies start at 25%, but you gain 2 Strength."
+relic.VanguardHorn.name,先鋒號角,Vanguard Horn
+relic.VanguardHorn.desc,戰鬥開始時：自身提前 40%，但所有敵人獲得 1 層力量。,"At battle start: advance yourself 40%, but all enemies gain 1 Strength."
 cmd.relic,獲得遺物 {r},Gained relic {r}
 ui.pickRelic,選擇一個遺物,Choose a relic
 shop.relic,遺物：{r}（{n}）,Relic: {r} ({n})
