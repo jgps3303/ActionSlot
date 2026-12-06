@@ -155,17 +155,20 @@ public static class Alchemy
         return result;
     }
 
-    // 會被強化的數值指令（slot 行動槽、effect 層數不放大；lose_hp 是代價不放大）
-    static readonly HashSet<string> Scalable = new HashSet<string> { "guard", "damage_all", "heal", "advance", "draw" };
+    // 強化規則（使用者定案 2026-12-06）：
+    //   無條件進位：guard、damage_all、heal、advance、draw（第 1 個參數）
+    //   無條件捨去（要真的跨過下一個整數才增加）：slot（第 1 個參數）、effect 的層數（第 2 個參數）
+    //   不放大：lose_hp（代價）、effect 的回合數
+    static readonly HashSet<string> RoundUp = new HashSet<string> { "guard", "damage_all", "heal", "advance", "draw" };
 
     /// <summary>
-    /// 把指令裡的數值乘上 (1+power%)，傷害再乘 (1+damage%)，**無條件進位**（使用者定案：2×1.1＝3）。
-    /// 用整數運算避免浮點誤差（10×1.1 用浮點會變 11.0000001 → 進位成 12）；負數（推遲）以絕對值進位。
+    /// 數值 ×(1+power%)×(1+damage%)；roundUp＝無條件進位，否則無條件捨去。
+    /// 用整數運算避免浮點誤差（10×1.1 用浮點會變 11.0000001 → 進位成 12）；負數（推遲）以絕對值計算。
     /// </summary>
-    public static int ScaleValue(int value, int power, int damage)
+    public static int ScaleValue(int value, int power, int damage, bool roundUp = true)
     {
         long num = (long)Math.Abs(value) * (100 + power) * (100 + damage);
-        long scaled = (num + 9999) / 10000;   // 除以 100×100 並無條件進位
+        long scaled = roundUp ? (num + 9999) / 10000 : num / 10000;   // 除以 100×100
         return (int)(value < 0 ? -scaled : scaled);
     }
 
@@ -177,14 +180,14 @@ public static class Alchemy
         var outCmds = new List<string>();
         foreach (var c in RunCommands.Parse(script))
         {
-            if (!Scalable.Contains(c.name) || c.args.Count == 0 || c.args[0].EndsWith("%"))
+            var args = new List<string>(c.args);
+            int index = RoundUp.Contains(c.name) || c.name == "slot" ? 0 : c.name == "effect" ? 1 : -1;
+            if (index >= 0 && index < args.Count && !args[index].EndsWith("%"))
             {
-                outCmds.Add(c.args.Count > 0 ? $"{c.name}({string.Join(", ", c.args)})" : c.name);
-                continue;
+                int v = RunCommands.Value(args[index], rng);
+                args[index] = ScaleValue(v, power, c.name == "damage_all" ? damage : 0, RoundUp.Contains(c.name)).ToString();
             }
-            int v = ScaleValue(RunCommands.Value(c.args[0], rng), power, c.name == "damage_all" ? damage : 0);
-            var args = new List<string>(c.args) { [0] = v.ToString() };
-            outCmds.Add($"{c.name}({string.Join(", ", args)})");
+            outCmds.Add(args.Count > 0 ? $"{c.name}({string.Join(", ", args)})" : c.name);
         }
         return string.Join("; ", outCmds);
     }
