@@ -101,10 +101,29 @@ public class TimeLineManager : MonoBehaviour
         RectTransform iconRect = iconObj.GetComponent<RectTransform>();
         iconRect.anchoredPosition = new Vector2(ProgressToX(0f), iconRect.anchoredPosition.y);   // 0% 在推遲區右邊界
 
+        StyleIcon(iconRect, owner, prefab == summonIconPrefab);
         entries.Add(new TimelineEntry { owner = owner, icon = iconRect });
         // 滑鼠移上頭像：顯示名稱、速度、進度
         if (iconObj.TryGetComponent<UnityEngine.UI.Graphic>(out var g)) g.raycastTarget = true;
         iconObj.AddComponent<TimelineIconHover>().Init(this, owner);
+    }
+
+    /// <summary>頭像改成紙片圓章：玩家綠、敵人紅、召喚物藍，中間寫名字第一個字。</summary>
+    static void StyleIcon(RectTransform icon, GameObject owner, bool summon)
+    {
+        Color tint = summon ? PaperUI.Blue : owner.CompareTag("Player") ? PaperUI.Green : PaperUI.Red;
+        if (icon.TryGetComponent<UnityEngine.UI.Image>(out var img)) PaperUI.Disc(img, tint);
+        icon.sizeDelta = new Vector2(64, 64);
+        string name = owner.TryGetComponent<Unit>(out var u) ? u.DisplayName : owner.name;
+        var label = new GameObject("Initial", typeof(RectTransform)).GetComponent<RectTransform>();
+        label.gameObject.layer = icon.gameObject.layer;
+        label.SetParent(icon, false);
+        label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one; label.offsetMin = label.offsetMax = Vector2.zero;
+        var t = label.gameObject.AddComponent<UnityEngine.UI.Text>();
+        t.font = CardView.UIFont; t.fontSize = 30; t.fontStyle = FontStyle.Bold; t.alignment = TextAnchor.MiddleCenter;
+        t.raycastTarget = false;
+        t.text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
+        PaperUI.LightText(t);
     }
 
     TimelineEntry Find(GameObject owner) => entries.Find(e => e.owner == owner);
@@ -141,27 +160,40 @@ public class TimeLineManager : MonoBehaviour
         return TimeLineLength * (Mathf.Clamp(progress, -delayZone, 1f) + delayZone) / span;
     }
 
-    /// <summary>時間軸左側的推遲區（深色）與 0% 分隔線。</summary>
+    /// <summary>時間軸底條（紙片）、推遲區（牛皮紙）、0% 分隔線、25% 刻度。</summary>
     void BuildDelayZone()
     {
+        if (TimeLineRect.TryGetComponent<UnityEngine.UI.Image>(out var barImg)) PaperUI.Panel(barImg, PaperUI.Paper);
+        for (int i = 1; i <= 4; i++)
+        {
+            var tick = new GameObject("Tick" + i * 25, typeof(RectTransform)).GetComponent<RectTransform>();
+            tick.gameObject.layer = TimeLineRect.gameObject.layer;
+            tick.SetParent(TimeLineRect, false);
+            tick.anchorMin = new Vector2(0, 0); tick.anchorMax = new Vector2(0, 1); tick.pivot = new Vector2(0.5f, 0.5f);
+            bool end = i == 4;
+            tick.sizeDelta = new Vector2(end ? 5 : 2, end ? -10 : -30);
+            tick.anchoredPosition = new Vector2(ProgressToX(i * 0.25f) - (end ? 8 : 0), 0);
+            var timg = tick.gameObject.AddComponent<UnityEngine.UI.Image>();
+            timg.color = end ? (Color)PaperUI.Gold : (Color)PaperUI.InkSoft; timg.raycastTarget = false;
+        }
         if (delayZone <= 0f) return;
         float w = ProgressToX(0f);
         var zone = new GameObject("DelayZone", typeof(RectTransform)).GetComponent<RectTransform>();
         zone.gameObject.layer = TimeLineRect.gameObject.layer;
         zone.SetParent(TimeLineRect, false);
         zone.anchorMin = new Vector2(0, 0); zone.anchorMax = new Vector2(0, 1); zone.pivot = new Vector2(0, 0.5f);
-        zone.sizeDelta = new Vector2(w, 0); zone.anchoredPosition = Vector2.zero;
+        zone.sizeDelta = new Vector2(w - 5, -10); zone.anchoredPosition = new Vector2(5, 0);
         var img = zone.gameObject.AddComponent<UnityEngine.UI.Image>();
-        img.color = new Color(0f, 0f, 0f, 0.35f); img.raycastTarget = false;
-        zone.SetAsFirstSibling();
+        PaperUI.Panel(img, new Color32(178, 150, 108, 200), shadow: false, border: false); img.raycastTarget = false;
+        zone.SetSiblingIndex(0);
 
         var line = new GameObject("ZeroLine", typeof(RectTransform)).GetComponent<RectTransform>();
         line.gameObject.layer = zone.gameObject.layer;
         line.SetParent(TimeLineRect, false);
         line.anchorMin = new Vector2(0, 0); line.anchorMax = new Vector2(0, 1); line.pivot = new Vector2(0.5f, 0.5f);
-        line.sizeDelta = new Vector2(4, 8); line.anchoredPosition = new Vector2(w, 0);
+        line.sizeDelta = new Vector2(3, -6); line.anchoredPosition = new Vector2(w, 0);
         var limg = line.gameObject.AddComponent<UnityEngine.UI.Image>();
-        limg.color = new Color(1f, 0.85f, 0.3f, 0.9f); limg.raycastTarget = false;
+        limg.color = PaperUI.Ink; limg.raycastTarget = false;
         line.SetSiblingIndex(1);
 
         var label = new GameObject("Label", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -170,7 +202,8 @@ public class TimeLineManager : MonoBehaviour
         label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one; label.offsetMin = label.offsetMax = Vector2.zero;
         var t = label.gameObject.AddComponent<UnityEngine.UI.Text>();
         t.font = CardView.UIFont; t.fontSize = 18; t.alignment = TextAnchor.LowerCenter; t.raycastTarget = false;
-        t.color = new Color(1, 1, 1, 0.6f);
+        t.color = new Color32(255, 248, 230, 220);
+        t.alignment = TextAnchor.MiddleCenter; t.fontStyle = FontStyle.Bold;
         t.text = Loc.Get("ui.delayZone", "推遲");
     }
 

@@ -67,6 +67,8 @@
   測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。
   **自適應**（2026-12-22）：`BattleLayout.Apply` 開場把 CanvasScaler 設 Expand（畫布不小於 1920×1080）、把場景裡錨在中心的
   按鈕/時間軸改錨到畫面邊緣；手牌區由 `DeckManager.GetHandZone` 依畫布寬扣左右保留寬度計算、貼底。新加的戰鬥 UI 請錨在邊緣，不要錨中心。
+  **HUD 風格統一用 `Assets/Script/Battle/PaperUI.cs`**（紙片 9-slice/圓章 sprite 執行時生成＋色票 Paper/Ink/Red/Green/Blue/Gold；
+  `Panel/Disc/Button/InkText/LightText`），新 HUD 元件不要自己寫底色或黑描邊。
 - 場景單例靠 `FindAnyObjectByType<T>()`：TimeLineManager、DeckManager、
   ActionBarManager、PlayerData 場景中必須各只有一個。
 - 玩家/敵人/召喚物共用基底 `Assets/Script/Battle/Unit.cs`（Health＋EffectController＋速度＋死亡事件）。

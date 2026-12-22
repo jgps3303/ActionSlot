@@ -51,13 +51,13 @@ public class RelicBar : MonoBehaviour
         tip = New("Tip", root);
         tip.pivot = right ? new Vector2(1, 1) : new Vector2(0, 1);
         tip.sizeDelta = new Vector2(420, 10);
-        tip.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.1f, 0.94f);
+        PaperUI.Panel(tip.gameObject.AddComponent<Image>(), PaperUI.Paper);
         var v = tip.gameObject.AddComponent<VerticalLayoutGroup>();
         v.padding = new RectOffset(14, 14, 10, 10);
         v.childControlWidth = v.childControlHeight = true;
         tip.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         tipText = New("Text", tip).gameObject.AddComponent<Text>();
-        tipText.font = CardView.UIFont; tipText.fontSize = 22; tipText.color = Color.white; tipText.supportRichText = true;
+        tipText.font = CardView.UIFont; tipText.fontSize = 22; tipText.color = PaperUI.Ink; tipText.supportRichText = true;
         tipText.raycastTarget = false;
         tip.gameObject.SetActive(false);
 
@@ -89,16 +89,16 @@ public class RelicBar : MonoBehaviour
             var icon = New(st.id, row);
             icon.sizeDelta = new Vector2(Size, Size);
             var img = icon.gameObject.AddComponent<Image>();
-            img.color = ColorUtility.TryParseHtmlString(r.color, out var col) ? col : new Color32(120, 110, 90, 255);
+            PaperUI.Disc(img, ColorUtility.TryParseHtmlString(r.color, out var col) ? col : new Color32(120, 110, 90, 255));
             bool spent = r.charges > 0 && st.charges <= 0;
-            if (spent) img.color = new Color(0.3f, 0.3f, 0.3f, 1f);
-            var name = Label(icon, r.Name.Length > 2 ? r.Name.Substring(0, 2) : r.Name, 20, TextAnchor.MiddleCenter);
-            if (spent) name.color = new Color(1, 1, 1, 0.4f);
+            if (spent) img.color = new Color(0.45f, 0.42f, 0.38f, 1f);
+            var name = PaperUI.LightText(Label(icon, r.Name.Length > 2 ? r.Name.Substring(0, 2) : r.Name, 20, TextAnchor.MiddleCenter));
+            if (spent) name.color = new Color(1, 1, 1, 0.5f);
             string badge = r.charges > 0 ? st.charges.ToString() : r.counter > 0 ? st.counter.ToString() : "";
             if (badge != "")
             {
-                var b = Label(icon, badge, 18, TextAnchor.LowerRight);
-                b.color = new Color32(255, 215, 90, 255);
+                var b = PaperUI.LightText(Label(icon, badge, 18, TextAnchor.LowerRight));
+                b.color = PaperUI.Gold;
             }
             var trig = icon.gameObject.AddComponent<EventTrigger>();
             Add(trig, EventTriggerType.PointerEnter, () => ShowTip(icon, Relics.Tooltip(st, r)));

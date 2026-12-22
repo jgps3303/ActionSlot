@@ -61,9 +61,9 @@ public class BattleHUD : MonoBehaviour
         slot.sizeDelta = new Vector2(360, 76);
         slot.anchoredPosition = new Vector2(24, 84);
         var slotBg = slot.gameObject.AddComponent<Image>();
-        slotBg.color = new Color32(25, 25, 30, 220); slotBg.raycastTarget = false;
+        PaperUI.Panel(slotBg, PaperUI.Paper); slotBg.raycastTarget = false;
         slotText = Label(slot, 22, TextAnchor.MiddleLeft, FontStyle.Bold);
-        slotText.supportRichText = true;
+        slotText.supportRichText = true; PaperUI.InkText(slotText);
         Stretch(slotText.rectTransform, new Vector2(14, 4), new Vector2(-10, -4));
         discardBtnText = PileButton("DiscardPile", new Vector2(1, 0), new Vector2(-24, 24), () => ShowPile(PileKind.Discard));
         exhaustBtnText = PileButton("ExhaustPile", new Vector2(1, 0), new Vector2(-24, 84), () => ShowPile(PileKind.Exhaust));
@@ -175,10 +175,10 @@ public class BattleHUD : MonoBehaviour
             badge.sizeDelta = new Vector2(48, 30);
             badge.anchoredPosition = new Vector2(4, 4);
             var bimg = badge.gameObject.AddComponent<Image>();
-            bimg.color = new Color32(255, 213, 79, 255); bimg.raycastTarget = false;
+            PaperUI.Panel(bimg, PaperUI.Gold); bimg.raycastTarget = false;
             var t = Label(badge, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(t.rectTransform);
-            t.color = Color.black; t.text = "×" + count;
+            PaperUI.InkText(t); t.text = "×" + count;
         }
     }
 
@@ -219,21 +219,21 @@ public class BattleHUD : MonoBehaviour
 
         var box = Child("Box", dim);
         box.sizeDelta = new Vector2(1560, 900);
-        box.gameObject.AddComponent<Image>().color = new Color32(30, 30, 36, 245);
+        PaperUI.Panel(box.gameObject.AddComponent<Image>(), PaperUI.Paper);
         box.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;   // 點盒子內不關閉
 
         pileTitle = Label(box, 32, TextAnchor.UpperLeft, FontStyle.Bold);
-        Stretch(pileTitle.rectTransform, new Vector2(28, 0), new Vector2(-28, -18));
+        Stretch(pileTitle.rectTransform, new Vector2(28, 0), new Vector2(-28, -18)); PaperUI.InkText(pileTitle);
         var hint = Label(box, 16, TextAnchor.UpperRight);
         Stretch(hint.rectTransform, new Vector2(28, 0), new Vector2(-28, -26));
-        hint.color = new Color(1, 1, 1, 0.5f);
+        PaperUI.InkText(hint, PaperUI.InkSoft);
         hint.text = T("ui.closeHint");
 
         // 左：可捲動的卡牌格
         var view = Child("Viewport", box);
         view.anchorMin = new Vector2(0, 0); view.anchorMax = new Vector2(0, 1); view.pivot = new Vector2(0, 0.5f);
         view.offsetMin = new Vector2(24, 24); view.offsetMax = new Vector2(24 + 1100, -72);
-        view.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.03f);
+        PaperUI.Panel(view.gameObject.AddComponent<Image>(), new Color(0.7f, 0.6f, 0.45f, 0.18f), shadow: false, border: false);
         view.gameObject.AddComponent<RectMask2D>();
         pileContent = Child("Content", view);
         pileContent.anchorMin = new Vector2(0, 1); pileContent.anchorMax = new Vector2(1, 1); pileContent.pivot = new Vector2(0.5f, 1);
@@ -252,7 +252,7 @@ public class BattleHUD : MonoBehaviour
 
         pileEmpty = Label(view, 26, TextAnchor.MiddleCenter);
         Stretch(pileEmpty.rectTransform);
-        pileEmpty.color = new Color(1, 1, 1, 0.5f);
+        PaperUI.InkText(pileEmpty, PaperUI.InkSoft);
         pileEmpty.text = T("ui.empty");
 
         // 右：放大預覽
@@ -260,7 +260,7 @@ public class BattleHUD : MonoBehaviour
         previewSlot.anchorMin = new Vector2(1, 0); previewSlot.anchorMax = new Vector2(1, 1); previewSlot.pivot = new Vector2(1, 0.5f);
         previewSlot.offsetMin = new Vector2(-24 - 400, 24); previewSlot.offsetMax = new Vector2(-24, -72);
         var pvBg = previewSlot.gameObject.AddComponent<Image>();
-        pvBg.color = new Color(1, 1, 1, 0.03f); pvBg.raycastTarget = false;
+        PaperUI.Panel(pvBg, new Color(0.7f, 0.6f, 0.45f, 0.18f), shadow: false, border: false); pvBg.raycastTarget = false;
 
         pilePanel = dim.gameObject;
         pilePanel.SetActive(false);
@@ -272,10 +272,12 @@ public class BattleHUD : MonoBehaviour
         rt.anchorMin = rt.anchorMax = rt.pivot = corner;
         rt.sizeDelta = new Vector2(170, 48);
         rt.anchoredPosition = offset;
-        rt.gameObject.AddComponent<Image>().color = new Color32(25, 25, 30, 220);
-        rt.gameObject.AddComponent<Button>().onClick.AddListener(onClick);
+        rt.gameObject.AddComponent<Image>();
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.onClick.AddListener(onClick);
+        PaperUI.Button(btn, PaperUI.Paper);
         var t = Label(rt, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
-        Stretch(t.rectTransform);
+        Stretch(t.rectTransform); PaperUI.InkText(t);
         return t;
     }
 
@@ -290,9 +292,7 @@ public class BattleHUD : MonoBehaviour
         orderPanel = Child("ActionSlotTray", (RectTransform)transform);
         orderPanel.anchorMin = orderPanel.anchorMax = orderPanel.pivot = new Vector2(0.5f, 0);
         var bg = orderPanel.gameObject.AddComponent<Image>();
-        bg.color = Paper; bg.raycastTarget = false;
-        var ol = orderPanel.gameObject.AddComponent<Outline>();
-        ol.effectColor = new Color(0.18f, 0.14f, 0.09f, 0.8f); ol.effectDistance = new Vector2(2, -2);
+        PaperUI.Panel(bg, Paper); bg.raycastTarget = false;
 
         // 左側：「行動槽」＋ 已用/總數
         var label = Child("Label", orderPanel);
@@ -363,9 +363,7 @@ public class BattleHUD : MonoBehaviour
             cell.sizeDelta = new Vector2(CellW, CellH);
             cell.anchoredPosition = new Vector2(x + CellW / 2f, 0);
             var img = cell.gameObject.AddComponent<Image>();
-            img.color = new Color32(120, 98, 64, 55); img.raycastTarget = false;
-            var o = cell.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color32(120, 98, 64, 120); o.effectDistance = new Vector2(1, -1);
+            PaperUI.Panel(img, new Color32(178, 150, 108, 90), shadow: false, border: false); img.raycastTarget = false;
             emptyCells.Add(cell.gameObject);
             x += CellW + CellGap;
         }
@@ -428,10 +426,8 @@ public class BattleHUD : MonoBehaviour
             rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(width, CellH);
             var bg = rt.gameObject.AddComponent<Image>();
-            bg.color = over ? new Color32(255, 214, 208, 255) : new Color32(252, 247, 233, 255);
-            var ol = rt.gameObject.AddComponent<Outline>();
-            ol.effectColor = over ? new Color32(198, 40, 40, 255) : new Color32(46, 36, 22, 200);
-            ol.effectDistance = over ? new Vector2(3, -3) : new Vector2(1.5f, -1.5f);
+            PaperUI.Panel(bg, over ? new Color32(255, 200, 190, 255) : new Color32(255, 252, 242, 255));
+            if (over) { var ol = rt.gameObject.AddComponent<Outline>(); ol.effectColor = PaperUI.Red; ol.effectDistance = new Vector2(3, -3); }
             var item = rt.gameObject.AddComponent<SlotItem>();
             item.card = card; item.hud = hud; item.interactive = interactive;
             rt.gameObject.AddComponent<CanvasGroup>();
@@ -439,9 +435,9 @@ public class BattleHUD : MonoBehaviour
             // 頂端色條＝卡牌類型色
             var stripe = Child("Type", rt);
             stripe.anchorMin = new Vector2(0, 1); stripe.anchorMax = new Vector2(1, 1); stripe.pivot = new Vector2(0.5f, 1);
-            stripe.sizeDelta = new Vector2(0, 7); stripe.anchoredPosition = Vector2.zero;
+            stripe.sizeDelta = new Vector2(-8, 6); stripe.anchoredPosition = new Vector2(0, -4);
             var simg = stripe.gameObject.AddComponent<Image>();
-            simg.color = TypeColor(data.cardType) * new Color(0.8f, 0.8f, 0.8f, 1f); simg.raycastTarget = false;
+            PaperUI.Panel(simg, TypeColor(data.cardType) * new Color(0.8f, 0.8f, 0.8f, 1f), shadow: false, border: false); simg.raycastTarget = false;
 
             // 順序編號（左上角小方塊）
             var num = Child("Order", rt);
@@ -449,7 +445,7 @@ public class BattleHUD : MonoBehaviour
             num.sizeDelta = new Vector2(22, 22);
             num.anchoredPosition = new Vector2(-6, 6);
             var nimg = num.gameObject.AddComponent<Image>();
-            nimg.color = over ? new Color32(198, 40, 40, 255) : new Color32(240, 190, 60, 255);
+            PaperUI.Disc(nimg, over ? PaperUI.Red : PaperUI.Gold, shadow: false);
             nimg.raycastTarget = false;
             var nt = Label(num, 15, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(nt.rectTransform);
@@ -522,8 +518,8 @@ public class BattleHUD : MonoBehaviour
             buttonsFound = true;
             foreach (var b in FindObjectsByType<Button>(FindObjectsSortMode.None))
             {
-                if (b.name == "Reset") resetText = b.GetComponentInChildren<Text>();
-                else if (b.name == "Accept") { acceptButton = b; acceptText = b.GetComponentInChildren<Text>(); }
+                if (b.name == "Reset") { resetText = b.GetComponentInChildren<Text>(); StyleSceneButton(b, resetText, false); }
+                else if (b.name == "Accept") { acceptButton = b; acceptText = b.GetComponentInChildren<Text>(); StyleSceneButton(b, acceptText, true); }
             }
         }
         if (resetText != null) resetText.text = T("ui.reset", "清空行動槽");
@@ -534,6 +530,18 @@ public class BattleHUD : MonoBehaviour
             bool playerTurn = actor != null && actor.CompareTag("Player");
             acceptButton.interactable = playerTurn && abm.ActionSlot.Count > 0 && !abm.IsOverBudget && !abm.IsExecuting && !abm.IsTargeting;
         }
+    }
+
+    /// <summary>場景裡的按鈕改成紙片風格：確認出牌＝綠底白字（主要動作），清空＝紙底墨字。</summary>
+    static void StyleSceneButton(Button b, Text t, bool primary)
+    {
+        PaperUI.Button(b, primary ? PaperUI.Green : PaperUI.Paper);
+        if (t == null) return;
+        if (primary) PaperUI.LightText(t); else PaperUI.InkText(t);
+        t.font = CardView.UIFont; t.fontStyle = FontStyle.Bold;
+        t.resizeTextForBestFit = false;
+        t.fontSize = 34;
+        t.alignment = TextAnchor.MiddleCenter;
     }
 
     // ---------- 時間軸預覽 ----------
@@ -602,9 +610,9 @@ public class BattleHUD : MonoBehaviour
         box.sizeDelta = new Vector2(640, 54);
         box.anchoredPosition = new Vector2(0, -110);
         var bg = box.gameObject.AddComponent<Image>();
-        bg.color = new Color32(160, 30, 30, 235); bg.raycastTarget = false;
+        PaperUI.Panel(bg, PaperUI.Red); bg.raycastTarget = false;
         toastText = Label(box, 24, TextAnchor.MiddleCenter, FontStyle.Bold);
-        Stretch(toastText.rectTransform);
+        Stretch(toastText.rectTransform); PaperUI.LightText(toastText);
         box.gameObject.SetActive(false);
     }
 
@@ -625,10 +633,10 @@ public class BattleHUD : MonoBehaviour
         tooltip.pivot = new Vector2(0, 0);
         tooltip.sizeDelta = new Vector2(220, 64);
         var bg = tooltip.gameObject.AddComponent<Image>();
-        bg.color = new Color32(15, 15, 20, 235);
+        PaperUI.Panel(bg, PaperUI.Paper);
         bg.raycastTarget = false;
         tooltipText = Label(tooltip, 16, TextAnchor.MiddleLeft);
-        Stretch(tooltipText.rectTransform, new Vector2(10, 6), new Vector2(-10, -6));
+        Stretch(tooltipText.rectTransform, new Vector2(12, 6), new Vector2(-12, -6)); PaperUI.InkText(tooltipText);
         tooltip.gameObject.SetActive(false);
     }
 
@@ -670,19 +678,19 @@ public class BattleHUD : MonoBehaviour
             bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1); bar.pivot = new Vector2(0.5f, 1);
             bar.sizeDelta = new Vector2(0, 26);
             var bg = bar.gameObject.AddComponent<Image>();
-            bg.color = new Color(0.08f, 0.08f, 0.1f, 0.85f); bg.raycastTarget = false;
+            PaperUI.Panel(bg, PaperUI.PaperDim); bg.raycastTarget = false;
             // 紅色 HP 填充（左對齊，寬度＝HP 比例）
             v.hpFill = Child("Fill", bar);
             v.hpFill.anchorMin = new Vector2(0, 0); v.hpFill.anchorMax = new Vector2(1, 1);
-            v.hpFill.offsetMin = new Vector2(2, 2); v.hpFill.offsetMax = new Vector2(-2, -2);
-            var fill = v.hpFill.gameObject.AddComponent<Image>(); fill.color = new Color32(200, 55, 55, 255); fill.raycastTarget = false;
+            v.hpFill.offsetMin = new Vector2(4, 4); v.hpFill.offsetMax = new Vector2(-4, -4);
+            var fill = v.hpFill.gameObject.AddComponent<Image>(); PaperUI.Panel(fill, PaperUI.Red, shadow: false, border: false); fill.raycastTarget = false;
             // 格擋值：上方細藍條
             v.guardFill = Child("Guard", bar);
             v.guardFill.anchorMin = new Vector2(0, 1); v.guardFill.anchorMax = new Vector2(1, 1); v.guardFill.pivot = new Vector2(0, 1);
-            v.guardFill.offsetMin = new Vector2(2, -7); v.guardFill.offsetMax = new Vector2(-2, -2);
-            var gimg = v.guardFill.gameObject.AddComponent<Image>(); gimg.color = new Color32(110, 190, 255, 255); gimg.raycastTarget = false;
+            v.guardFill.offsetMin = new Vector2(4, -10); v.guardFill.offsetMax = new Vector2(-4, -4);
+            var gimg = v.guardFill.gameObject.AddComponent<Image>(); PaperUI.Panel(gimg, PaperUI.Blue, shadow: false, border: false); gimg.raycastTarget = false;
             v.hpText = Label(bar, 18, TextAnchor.MiddleCenter, FontStyle.Bold);
-            v.hpText.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            PaperUI.LightText(v.hpText);
             v.hpText.supportRichText = true;
             Stretch(v.hpText.rectTransform);
             v.iconRow = Child("Buffs", rt);

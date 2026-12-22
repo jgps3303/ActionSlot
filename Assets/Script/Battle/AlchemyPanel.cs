@@ -39,8 +39,8 @@ public class AlchemyPanel : MonoBehaviour
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0, 1);
         box.anchoredPosition = new Vector2(24, -24);
         box.sizeDelta = new Vector2(380, 190);
-        box.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.07f, 0.1f, 0.85f);
-        var title = Label(box, 22, TextAnchor.UpperLeft);
+        PaperUI.Panel(box.gameObject.AddComponent<Image>(), PaperUI.Paper);
+        var title = PaperUI.InkText(Label(box, 22, TextAnchor.UpperLeft));
         title.rectTransform.offsetMin = new Vector2(14, 0); title.rectTransform.offsetMax = new Vector2(-14, -8);
         title.text = Loc.Get("alchemy.title", "練成素材");
         for (int i = 0; i < slots.Length; i++)
@@ -49,18 +49,18 @@ public class AlchemyPanel : MonoBehaviour
             slots[i].anchorMin = slots[i].anchorMax = slots[i].pivot = new Vector2(0, 1);
             slots[i].anchoredPosition = new Vector2(14 + i * 92, -42);
             slots[i].sizeDelta = new Vector2(84, 84);
-            slots[i].gameObject.AddComponent<Image>();
-            Label(slots[i], 18, TextAnchor.MiddleCenter);
+            PaperUI.Panel(slots[i].gameObject.AddComponent<Image>(), PaperUI.Kraft);
+            PaperUI.LightText(Label(slots[i], 18, TextAnchor.MiddleCenter));
         }
         stoneSlot = New("Stone", box);
         stoneSlot.anchorMin = stoneSlot.anchorMax = stoneSlot.pivot = new Vector2(0, 1);
         stoneSlot.anchoredPosition = new Vector2(14 + 3 * 92 + 8, -42);
         stoneSlot.sizeDelta = new Vector2(70, 84);
-        stoneSlot.gameObject.AddComponent<Image>();
-        Label(stoneSlot, 16, TextAnchor.MiddleCenter);
+        PaperUI.Panel(stoneSlot.gameObject.AddComponent<Image>(), PaperUI.Kraft);
+        PaperUI.LightText(Label(stoneSlot, 16, TextAnchor.MiddleCenter));
         preview = Label(box, 20, TextAnchor.LowerLeft);
         preview.rectTransform.offsetMin = new Vector2(14, 10); preview.rectTransform.offsetMax = new Vector2(-14, 0);
-        preview.color = new Color32(255, 215, 90, 255);
+        PaperUI.InkText(preview);
 
         Alchemy.Changed += Refresh;
         Loc.LanguageChanged += Refresh;
@@ -98,16 +98,16 @@ public class AlchemyPanel : MonoBehaviour
                 var row = Alchemy.Element(m.element);
                 img.color = row != null && ColorUtility.TryParseHtmlString(row.color, out var c) ? c : Color.gray;
                 int bonus = Alchemy.BaseBonusOf(m);
-                txt.text = $"<size=30>{Alchemy.ElementName(m.element)}</size>" + (bonus != 0 ? $"<size=22>{(bonus > 0 ? "+" : "")}{bonus}</size>" : "") +
+                txt.text = $"<size=26>{Alchemy.ElementName(m.element)}</size>" + (bonus != 0 ? $"<size=20>{(bonus > 0 ? "+" : "")}{bonus}</size>" : "") +
                            (m.traits.Count > 0 ? "\n" + string.Join("\n", m.traits.Select(Alchemy.TraitName)) : "");
             }
-            else { img.color = new Color(1, 1, 1, 0.08f); txt.text = ""; }
+            else { img.color = new Color32(178, 150, 108, 70); txt.text = ""; }
         }
         // 下一個放進來會擠掉最左邊：滿格時最左邊稍微變暗提示
         if (Alchemy.Slots.Count == Alchemy.SlotCount) slots[0].GetComponent<Image>().color *= new Color(0.8f, 0.8f, 0.8f, 1f);
 
         var simg = stoneSlot.GetComponent<Image>();
-        simg.color = Alchemy.Stone ? new Color32(230, 190, 60, 255) : new Color(1, 1, 1, 0.05f);
+        simg.color = Alchemy.Stone ? PaperUI.Gold : new Color32(178, 150, 108, 70);
         stoneSlot.GetComponentInChildren<Text>().text = Alchemy.Stone ? Loc.Get("alchemy.stoneShort", "賢者\n之石") : "";
 
         var (power, damage, self) = Alchemy.Modifiers();

@@ -66,9 +66,7 @@ public static class CardKeywordTips
         box.gameObject.layer = parent.gameObject.layer;
         box.SetParent(parent, false);
         var bg = box.gameObject.AddComponent<Image>();
-        bg.color = Paper; bg.raycastTarget = false;
-        var ol = box.gameObject.AddComponent<Outline>();
-        ol.effectColor = new Color(Ink.r, Ink.g, Ink.b, 0.8f); ol.effectDistance = new Vector2(1.5f, -1.5f);
+        PaperUI.Panel(bg, Paper); bg.raycastTarget = false;
         var vl = box.gameObject.AddComponent<VerticalLayoutGroup>();
         vl.padding = new RectOffset(12, 12, 8, 10); vl.spacing = 3;
         vl.childControlWidth = true; vl.childControlHeight = true; vl.childForceExpandHeight = false;
