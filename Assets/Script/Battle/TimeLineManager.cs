@@ -66,6 +66,10 @@ public class TimeLineManager : MonoBehaviour
         DM = FindAnyObjectByType<DeckManager>();
         actionBarManager = FindAnyObjectByType<ActionBarManager>();
         InitializeCharacters();
+        BattleBackground.Ensure(TimeLineRect);   // 戰鬥背景圖（畫布最底層）
+        BattleLayout.Apply(TimeLineRect);        // 場景 UI 改錨到畫面邊緣（自適應解析度）
+        { var pd = FindAnyObjectByType<PlayerData>(); if (pd != null) UnitArt.Apply(pd.transform as RectTransform, "dragon_card", flip: true); }   // 試做：角色紙卡立牌
+        foreach (var em in FindObjectsByType<EnemyManager>(FindObjectsSortMode.None)) UnitArt.GroundShadow(em.transform as RectTransform);   // 敵人腳下陰影
         BattleHUD.Ensure(TimeLineRect);   // 測試用 HUD：HP/格擋/buff、牌堆預覽
         BattleRelics.Begin();             // 冒險中：遺物列＋ battle_start 觸發
         Alchemy.ResetBattle();            // 鍊金術士：素材槽清空

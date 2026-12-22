@@ -173,16 +173,47 @@ public class DeckManager : MonoBehaviour
         int cardCount = activeCards.Count;
         if (cardCount == 0) return;
 
-        float spacing = Mathf.Min(cardWidth, handWidth / cardCount);
-        float startX = spawnPoint.anchoredPosition.x - (spacing * (cardCount - 1)) / 2;
+        // 手牌區＝畫布實際寬度扣掉左側 HUD、右側按鈕（不寫死 1920，換解析度/比例也排得下；放不下就重疊）
+        GetHandZone(out float zoneMin, out float zoneMax, out float handY);
+        float usable = Mathf.Min(handWidth, zoneMax - zoneMin) - CardView.Width;   // 第一張到最後一張中心的距離上限
+        float spacing = cardCount > 1 ? Mathf.Min(cardWidth, Mathf.Max(0f, usable) / (cardCount - 1)) : 0f;
+        float startX = (zoneMin + zoneMax) / 2f - (spacing * (cardCount - 1)) / 2;
 
         for (int i = 0; i < cardCount; i++)
         {
             RectTransform cardTransform = activeCards[i];
-            Vector3 newPosition = new Vector3(startX + spacing * i, spawnPoint.anchoredPosition.y, 0);
-            cardTransform.DOAnchorPos(newPosition, 0.5f).SetEase(Ease.OutQuad);
-            cardTransform.GetComponent<CardAction>().sortIndex = i;
+            var ca = cardTransform.GetComponent<CardAction>();
+            float y = handY + (ca.IsHovered ? CardAction.HoverLift(handY, HandCanvasHeight) : 0f);
+            ca.handX = startX + spacing * i;
+            ca.moveTween?.Kill();
+            ca.moveTween = cardTransform.DOAnchorPos(new Vector2(ca.handX, y), 0.5f).SetEase(Ease.OutQuad);
+            ca.sortIndex = i;
         }
+    }
+
+    [Header("手牌區（自適應）")]
+    [Tooltip("左側保留寬度（行動槽面板、抽牌堆）")] public float handLeftReserve = 420f;
+    [Tooltip("右側保留寬度（清空/確認按鈕、棄牌堆）")] public float handRightReserve = 420f;   // 跟左邊一樣 → 手牌與行動槽都在畫面正中
+    [Tooltip("手牌底邊離畫面底部的距離")] public float handBottomMargin = 31f;
+
+    /// <summary>根畫布的高度（手牌座標以畫布中心為原點）。</summary>
+    public float HandCanvasHeight
+    {
+        get
+        {
+            var c = GetComponentInParent<Canvas>();
+            return c != null ? ((RectTransform)c.rootCanvas.transform).rect.height : 1080f;
+        }
+    }
+
+    /// <summary>手牌可用的水平範圍與卡片中心高度（畫布中心為原點）。</summary>
+    public void GetHandZone(out float zoneMin, out float zoneMax, out float handY)
+    {
+        var c = GetComponentInParent<Canvas>();
+        var size = c != null ? ((RectTransform)c.rootCanvas.transform).rect.size : new Vector2(1920, 1080);
+        zoneMin = -size.x / 2f + handLeftReserve;
+        zoneMax = size.x / 2f - handRightReserve;
+        handY = -size.y / 2f + handBottomMargin + CardView.Height / 2f;
     }
 
     public void StartTurn()

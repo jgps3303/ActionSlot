@@ -78,6 +78,27 @@ public class CardView : MonoBehaviour
 
     static string TypeLabel(CardType t) => CardDatabase.Text("type." + t, t.ToString());
 
+    // ---------- 紙雕卡框（Resources/CardFrames/frame_<稀有度>.bytes，PNG 改副檔名；卡圖窗已挖空） ----------
+    // 有卡框：卡框疊在卡圖之上、文字之下，文字改深色墨水；沒有卡框：維持純色暫代卡面。
+    static readonly Dictionary<CardRarity, Texture2D> frameCache = new Dictionary<CardRarity, Texture2D>();
+    static readonly Color Ink = new Color32(46, 36, 22, 255);
+    bool paper;
+
+    static Texture2D PaperFrame(CardRarity r)
+    {
+        if (frameCache.TryGetValue(r, out var cached)) return cached;
+        var ta = Resources.Load<TextAsset>("CardFrames/frame_" + r.ToString().ToLower());
+        if (ta == null) ta = Resources.Load<TextAsset>("CardFrames/frame_normal");   // 其他稀有度還沒做：先共用普通框
+        Texture2D tex = null;
+        if (ta != null)
+        {
+            tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+            if (!tex.LoadImage(ta.bytes)) tex = null;
+        }
+        frameCache[r] = tex;
+        return tex;
+    }
+
     /// <summary>卡面外觀（外框、底、屬性、佔用格數、卡名、類型、卡圖、說明）。不含任何互動元件。</summary>
     static Text elementTextPending;
 
@@ -91,17 +112,41 @@ public class CardView : MonoBehaviour
 
         // 外框（稀有度）——唯一接收滑鼠的圖層
         var frame = go.AddComponent<Image>();
-        Paint(frame, data.frameKey, "rarity." + data.cardRarity, RarityColor(data.cardRarity));
         frame.raycastTarget = true;
-
-        // 底（類型）
-        var body = Child("Body", rt, Vector2.zero, Vector2.one, new Vector2(5, 5), new Vector2(-5, -5));
-        var bodyImg = body.gameObject.AddComponent<Image>();
-        Paint(bodyImg, data.backgroundKey, "type." + data.cardType, TypeColor(data.cardType));
-        bodyImg.raycastTarget = false;
+        var paperTex = PaperFrame(data.cardRarity);
+        Sprite artSprite = null;
+        if (paperTex != null)
+        {
+            frame.color = new Color(1, 1, 1, 0);       // 透明但照常接收滑鼠
+            // 卡圖窗：有卡圖放卡圖，沒有就填類型色（攻擊/技能/能力仍一眼可分）
+            var win = Child("Window", rt, new Vector2(0, 0.42f), new Vector2(1, 1), new Vector2(10, 0), new Vector2(-10, -88));
+            var winImg = win.gameObject.AddComponent<Image>();
+            winImg.color = TypeColor(data.cardType);
+            winImg.raycastTarget = false;
+            artSprite = LoadArt(data);
+            if (artSprite != null)
+            {
+                var art = Child("Art", win, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var artImg = art.gameObject.AddComponent<Image>();
+                artImg.sprite = artSprite; artImg.preserveAspect = true; artImg.raycastTarget = false;
+            }
+            var paperRt = Child("PaperFrame", rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var paperImg = paperRt.gameObject.AddComponent<RawImage>();
+            paperImg.texture = paperTex;
+            paperImg.raycastTarget = false;
+        }
+        else
+        {
+            Paint(frame, data.frameKey, "rarity." + data.cardRarity, RarityColor(data.cardRarity));
+            // 底（類型）
+            var body = Child("Body", rt, Vector2.zero, Vector2.one, new Vector2(5, 5), new Vector2(-5, -5));
+            var bodyImg = body.gameObject.AddComponent<Image>();
+            Paint(bodyImg, data.backgroundKey, "type." + data.cardType, TypeColor(data.cardType));
+            bodyImg.raycastTarget = false;
+        }
 
         // 屬性標記（右上）
-        if (!string.IsNullOrEmpty(data.element))
+        if (!string.IsNullOrEmpty(data.element) && paperTex == null)   // 紙框不顯示屬性（2026-12-22 使用者決定：一張牌可能有多個元素，右上先不設計）
         {
             var badge = Child("Element", rt, new Vector2(1, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero);
             badge.sizeDelta = new Vector2(34, 34);
@@ -118,21 +163,34 @@ public class CardView : MonoBehaviour
         costBg.sizeDelta = new Vector2(48, 48);
         costBg.anchoredPosition = new Vector2(28, -28);
         var costImg = costBg.gameObject.AddComponent<Image>();
-        Paint(costImg, null, "cost", new Color32(20, 20, 20, 230));
+        if (paperTex != null) costImg.color = new Color(0, 0, 0, 0);   // 紙框上已有圓形徽章
+        else Paint(costImg, null, "cost", new Color32(20, 20, 20, 230));
         costImg.raycastTarget = false;
 
         var view = go.AddComponent<CardView>();
+        view.paper = paperTex != null;
         view.elementText = elementTextPending; elementTextPending = null;
         view.costText = Label("Cost", costBg, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 32, FontStyle.Bold, TextAnchor.MiddleCenter);
         view.nameText = Label("Name", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(58, -52), new Vector2(-42, -6), 24, FontStyle.Bold, TextAnchor.MiddleLeft);
         view.nameText.resizeTextForBestFit = true; view.nameText.resizeTextMinSize = 14; view.nameText.resizeTextMaxSize = 24;
         view.typeText = Label("Type", rt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(12, -82), new Vector2(-12, -54), 18, FontStyle.Normal, TextAnchor.MiddleLeft);
-        view.typeText.color = new Color(1, 1, 1, 0.7f);
+        view.typeText.color = new Color(1, 1, 1, 0.7f);   // 紙框會在下面改成深色
         view.descText = Label("Desc", rt, Vector2.zero, new Vector2(1, 1), new Vector2(12, 12), new Vector2(-12, -88), 24, FontStyle.Normal, TextAnchor.UpperLeft);
         view.descText.supportRichText = true;
         view.descText.lineSpacing = 1.05f;
+        if (view.paper)
+        {
+            // 對齊紙框：卡名在緞帶中間、類型在橫條、說明在下方紙板（卡圖窗永遠存在）
+            view.costText.color = Ink;
+            var n = view.nameText.rectTransform; n.offsetMin = new Vector2(60, -46); n.offsetMax = new Vector2(-24, -11);
+            view.nameText.alignment = TextAnchor.MiddleCenter; view.nameText.color = Ink;
+            var t = view.typeText.rectTransform; t.offsetMin = new Vector2(18, -80); t.offsetMax = new Vector2(-18, -56);
+            view.typeText.alignment = TextAnchor.MiddleCenter; view.typeText.color = new Color(Ink.r, Ink.g, Ink.b, 0.75f);
+            var d = view.descText.rectTransform; d.anchorMax = new Vector2(1, 0.42f); d.offsetMin = new Vector2(16, 14); d.offsetMax = new Vector2(-16, -8);
+            view.descText.color = Ink;
+        }
         // 卡圖（Resources/CardArt/<artKey>）：有圖才顯示，說明區縮到下半部；沒圖維持純色卡面
-        var sprite = LoadArt(data);
+        var sprite = view.paper ? null : LoadArt(data);   // 紙框的卡圖已放進卡圖窗
         if (sprite != null)
         {
             var art = Child("Art", rt, new Vector2(0, 0.42f), new Vector2(1, 1), new Vector2(10, 0), new Vector2(-10, -88));
@@ -145,9 +203,8 @@ public class CardView : MonoBehaviour
             descRt.offsetMax = new Vector2(-12, -4);
             art.SetSiblingIndex(view.descText.transform.GetSiblingIndex());
         }
-        view.descText.resizeTextForBestFit = true;
-        view.descText.resizeTextMinSize = 12;
-        view.descText.resizeTextMaxSize = 24;
+        // 不用內建 best fit：中文 OS 字型下它常縮到最小值，改由 FitDesc() 自己量
+        view.descText.resizeTextForBestFit = false;
         view.typeText.text = TypeLabel(data.cardType);
         return view;
     }
@@ -332,10 +389,38 @@ public class CardView : MonoBehaviour
 
         costText.text = cost.ToString();
         // 超支＝紅、被減費＝綠
-        costText.color = over ? new Color32(255, 80, 80, 255) : cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;
+        if (paper) costText.color = over ? new Color32(200, 40, 40, 255) : cost < data.cost ? new Color32(30, 125, 50, 255) : Ink;
+        else costText.color = over ? new Color32(255, 80, 80, 255) : cost < data.cost ? new Color32(120, 255, 120, 255) : Color.white;
         nameText.text = dname;
+        if (paper) desc = PaperInk(desc);
+        // 鍊金素材行：元素名、詞條上色（說明另見懸停的關鍵字說明）
+        if (!string.IsNullOrWhiteSpace(data.alchemy))
+        {
+            string plain = Alchemy.DescribeGrant(data.alchemy);
+            if (plain != "") desc = desc.Replace(plain, Alchemy.DescribeGrantRich(data.alchemy, paper));
+        }
         descText.text = desc;
+        FitDesc();
     }
+
+    /// <summary>說明字級：從大到小試，放得進框就停（Unity 內建 best fit 對中文 OS 字型會誤判成最小值）。</summary>
+    void FitDesc()
+    {
+        float h = descText.rectTransform.rect.height;
+        int size = 22;
+        for (; size > 12; size--)
+        {
+            descText.fontSize = size;
+            if (descText.preferredHeight <= h) break;
+        }
+        descText.fontSize = size;
+    }
+
+    /// <summary>紙框（淺底）用深色版：把深底用的亮色換成同色系的深色墨水。</summary>
+    static string PaperInk(string rich) => rich
+        .Replace("<color=#FFD54F>", "<color=#8A5A0A>")
+        .Replace("<color=#81D4FA>", "<color=#1E5A8A>")
+        .Replace("<color=#CE93D8>", "<color=#6B3A8A>");
 
     /// <summary>說明上色：關鍵字（黃）→ 前奏（藍）→ 本文 → 終曲（紫），各自換行。</summary>
     static string RichDescription(CardData data)
@@ -346,6 +431,7 @@ public class CardView : MonoBehaviour
         foreach (var x in d.preludes) lines.Add("<color=#81D4FA>" + x + "</color>");
         if (d.body != "") lines.Add(d.body);
         foreach (var x in d.finales) lines.Add("<color=#CE93D8>" + x + "</color>");
+        if (!string.IsNullOrWhiteSpace(data.alchemy)) lines.Add(Alchemy.DescribeGrant(data.alchemy));   // 鍊金素材（Refresh 再換成上色版）
         return string.Join("\n", lines);
     }
 

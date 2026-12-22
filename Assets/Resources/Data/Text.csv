@@ -32,6 +32,13 @@ alchemy.stone,賢者之石,Philosopher's Stone
 alchemy.stoneShort,"賢者
 之石",Stone
 alchemy.grant,素材：{m},Material: {m}
+alchemy.tip.element,{e} 練成元素,{e} Element
+alchemy.element.A.desc,練成時，對所有敵人造成 {n} 點傷害。,"On transmute, deal {n} damage to all enemies."
+alchemy.element.B.desc,練成時，獲得 {n} 點格擋值。,"On transmute, gain {n} Guard."
+alchemy.element.C.desc,練成時，自身提前 {n}%。,"On transmute, advance yourself {n}%."
+alchemy.trait.Active.desc,參與練成時，整次練成數值 +{power}%。,"When transmuted, the whole transmutation is {power}% stronger."
+alchemy.trait.Unstable.desc,參與練成時，練成傷害 +{damage}%，但自己失去 {self} 點 HP。,"When transmuted, transmutation damage +{damage}%, but you lose {self} HP."
+alchemy.stone.desc,參與練成時，整次練成數值 +{power}%，練成後消耗。,"When it joins a transmutation, the whole transmutation is {power}% stronger. Consumed afterwards."
 alchemy.title,練成素材,Materials
 alchemy.empty,沒有素材，練成失敗,No materials to transmute
 alchemy.result,練成：{n} 個素材,Transmuted {n} material(s)

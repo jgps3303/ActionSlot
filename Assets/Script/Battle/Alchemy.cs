@@ -218,6 +218,74 @@ public static class Alchemy
         Changed?.Invoke();
     }
 
+    // ---------- 卡面顯示：素材文字標色、懸停說明（殺戮尖塔式關鍵字說明） ----------
+    /// <summary>DescribeGrant 的上色版：元素名用元素色、詞條用詞條色，加粗。dark＝淺底（紙卡）用，顏色壓暗一點。</summary>
+    public static string DescribeGrantRich(string grant, bool dark)
+    {
+        var mats = ParseGrant(grant, out bool stone);
+        string Paint(string text, string hex) => $"<color={Shade(hex, dark)}><b>{text}</b></color>";
+        var names = mats.Select(m =>
+        {
+            var el = Element(m.element);
+            string s = Paint(ElementName(m.element) + (m.baseBonus != 0 ? (m.baseBonus > 0 ? "+" : "") + m.baseBonus : ""), el != null ? el.color : "#888888");
+            if (m.traits.Count > 0) s += "（" + string.Join("、", m.traits.Select(t => Paint(TraitName(t), Trait(t)?.color ?? "#888888"))) + "）";
+            return s;
+        }).ToList();
+        if (stone) names.Add(Paint(Loc.Get("alchemy.stone", "賢者之石"), Trait("Stone")?.color ?? "#E6BE3C"));
+        return names.Count == 0 ? "" : Loc.Format("alchemy.grant", "素材：{m}", ("m", string.Join("、", names)));
+    }
+
+    static string Shade(string hex, bool dark)
+    {
+        if (!dark || !ColorUtility.TryParseHtmlString(hex, out var c)) return hex;
+        return "#" + ColorUtility.ToHtmlStringRGB(c * 0.78f);
+    }
+
+    /// <summary>卡牌懸停說明：這張卡給的元素、詞條、賢者之石各一條（標題、說明、顏色），重複的只列一次。
+    /// 數值含本場基礎值加成與遺物加成（和實際練成相同）。</summary>
+    public static List<(string title, string body, string color)> GrantTips(string grant)
+    {
+        var list = new List<(string, string, string)>();
+        if (string.IsNullOrWhiteSpace(grant)) return list;
+        var seen = new HashSet<string>();
+        var mats = ParseGrant(grant, out bool stone);
+        foreach (var m in mats)
+        {
+            var el = Element(m.element);
+            if (el == null) continue;
+            int bonus = BaseBonusOf(m);
+            if (seen.Add("E:" + m.element + ":" + bonus))
+            {
+                string name = ElementName(m.element) + (m.baseBonus != 0 ? (m.baseBonus > 0 ? "+" : "") + m.baseBonus : "");
+                int n = MainValue(AddBase(el.effect, bonus));
+                list.Add((Loc.Format("alchemy.tip.element", "{e} 練成元素", ("e", name)),
+                          Loc.Format($"alchemy.element.{m.element}.desc", el.effect, ("n", n)), el.color));
+            }
+            foreach (var t in m.traits)
+            {
+                var tr = Trait(t);
+                if (tr == null || !seen.Add("T:" + t)) continue;
+                list.Add((TraitName(t), Loc.Format($"alchemy.trait.{t}.desc", t,
+                    ("power", tr.power), ("damage", tr.damage), ("self", tr.selfDamage)), tr.color));
+            }
+        }
+        if (stone)
+        {
+            var st = Trait("Stone");
+            list.Add((Loc.Get("alchemy.stone", "賢者之石"), Loc.Format("alchemy.stone.desc", "", ("power", st != null ? st.power : 0)), st != null ? st.color : "#E6BE3C"));
+        }
+        return list;
+    }
+
+    /// <summary>指令腳本第一個指令的主要數值（說明用）。</summary>
+    static int MainValue(string script)
+    {
+        var cmds = RunCommands.Parse(script);
+        if (cmds.Count == 0) return 0;
+        int i = MainArg(cmds[0].name);
+        return i >= 0 && i < cmds[0].args.Count ? RunCommands.Value(cmds[0].args[i], new System.Random()) : 0;
+    }
+
     /// <summary>素材練成時的基礎值加成合計。</summary>
     public static int BaseBonusOf(AlchemyMaterial m) =>
         m.baseBonus + (battleBase.TryGetValue(m.element, out int b) ? b : 0) + Relics.Stat("alchemy_base_" + m.element);

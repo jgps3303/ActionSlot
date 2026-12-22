@@ -26,7 +26,7 @@ public class AlchemyPanel : MonoBehaviour
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 0.5f;
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 跟戰鬥主畫布一致（BattleLayout）
         instance = go.AddComponent<AlchemyPanel>();
         instance.root = (RectTransform)go.transform;
         instance.Build();
@@ -34,10 +34,10 @@ public class AlchemyPanel : MonoBehaviour
 
     void Build()
     {
-        // 左側中間偏上
+        // 左上角（原本左側中間會蓋住玩家立牌；右上角是遺物列）
         box = New("Box", root);
-        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0, 0.5f);
-        box.anchoredPosition = new Vector2(24, 120);
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0, 1);
+        box.anchoredPosition = new Vector2(24, -24);
         box.sizeDelta = new Vector2(380, 190);
         box.gameObject.AddComponent<Image>().color = new Color(0.06f, 0.07f, 0.1f, 0.85f);
         var title = Label(box, 22, TextAnchor.UpperLeft);

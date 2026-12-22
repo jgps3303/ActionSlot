@@ -39,6 +39,40 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
     public static CardAction Hovered { get; private set; }
     private Tween scaleTween;   // 只控制縮放；不能用 transform.DOKill()，會連手牌排列的移動動畫一起停掉
 
+    public bool IsHovered => isHovered;
+    const float HoverScale = 1.5f;
+    private Tween liftTween;
+    /// <summary>手牌排列（DeckManager.RefreshHand）給的目標 X 與移動動畫。</summary>
+    [System.NonSerialized] public float handX;
+    [System.NonSerialized] public Tween moveTween;
+
+    /// <summary>放大後要往上抬多少，才不會超出畫面底部（留 8 像素邊）。</summary>
+    public static float HoverLift(float handY, float canvasHeight)
+    {
+        float bottom = handY - CardView.Height * HoverScale / 2f;
+        return Mathf.Max(0f, (-canvasHeight / 2f + 8f) - bottom);
+    }
+
+    /// <summary>懸停時抬高、結束時放回手牌高度（只動 Y，不影響手牌排列的 X）。</summary>
+    private void LiftTo(bool up, float duration)
+    {
+        var dm = DeckManager.Instance;
+        if (dm == null || transform.parent != dm.transform) return;   // 只處理在手牌裡的卡
+        dm.GetHandZone(out _, out _, out float handY);
+        float y = handY + (up ? HoverLift(handY, dm.HandCanvasHeight) : 0f);
+        liftTween?.Kill();
+        var rt = (RectTransform)transform;
+        // 手牌排列動畫還在跑：換成同一個目標 X、新的 Y，免得舊動畫把卡停在錯的高度
+        if (moveTween != null && moveTween.IsActive() && moveTween.IsPlaying())
+        {
+            moveTween.Kill();
+            moveTween = rt.DOAnchorPos(new Vector2(handX, y), 0.2f).SetEase(Ease.OutQuad);
+            return;
+        }
+        if (duration <= 0f) { rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y); liftTween = null; }
+        else liftTween = rt.DOAnchorPosY(y, duration);
+    }
+
     private void ScaleTo(float scale, float duration)
     {
         scaleTween?.Kill();
@@ -53,8 +87,34 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         isHovered = true;
         Hovered = this;
         siblingBeforeHover = transform.GetSiblingIndex();
-        ScaleTo(1.5f, 0.05f);                     // 會先停掉還在播的縮放，避免舊動畫蓋掉新狀態
+        ScaleTo(HoverScale, 0.05f);               // 會先停掉還在播的縮放，避免舊動畫蓋掉新狀態
+        LiftTo(true, 0.05f);                      // 放大後底部不超出畫面
         transform.SetAsLastSibling();             // 放大時蓋在其他卡上面
+        SetOnTop(true);                           // 也蓋過 HUD（血條等在 Hand 之後畫）
+        CardKeywordTips.Show(this);               // 卡旁的關鍵字說明（鍊金元素、詞條）
+    }
+
+    void OnDisable() => CardKeywordTips.Hide(this);
+
+    private Canvas topCanvas;
+    /// <summary>懸停時用子 Canvas 提高排序，讓放大的卡蓋過整個畫面的 UI；結束懸停就關掉。</summary>
+    private void SetOnTop(bool on)
+    {
+        if (topCanvas == null)
+        {
+            if (!on) return;
+            var root = transform.parent != null ? transform.parent.GetComponentInParent<Canvas>() : null;
+            if (root == null) return;
+            topCanvas = gameObject.AddComponent<Canvas>();
+            gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();   // 子 Canvas 要自己的 raycaster 才點得到
+        }
+        topCanvas.overrideSorting = on;
+        if (on)   // 排序值要在 overrideSorting 打開後才設，不然會被重置成 0（＝跟根畫布同層，反而畫在背景後面）
+        {
+            var rc = topCanvas.rootCanvas;
+            topCanvas.sortingLayerID = rc.sortingLayerID;
+            topCanvas.sortingOrder = rc.sortingOrder + 50;
+        }
     }
 
     public void OnPointerExit(PointerEventData eventData)
@@ -70,7 +130,10 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
         if (!isHovered) return;
         isHovered = false;
         if (Hovered == this) Hovered = null;
+        CardKeywordTips.Hide(this);
+        SetOnTop(false);
         ScaleTo(1f, 0f);
+        LiftTo(false, 0f);
         if (transform.parent != null)
             transform.SetSiblingIndex(Mathf.Clamp(siblingBeforeHover, 0, transform.parent.childCount - 1));
     }
@@ -245,6 +308,7 @@ public class CardAction : MonoBehaviour, IPointerEnterHandler, IPointerExitHandl
 
     void OnDestroy()
     {
+        CardKeywordTips.Hide(this);
         // 選目標中被銷毀（例如回合被強制結束）時，別讓其他卡永遠被鎖住
         if (actionBarManager != null && actionBarManager.TargetingCard == this)
         {

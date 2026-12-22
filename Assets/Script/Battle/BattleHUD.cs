@@ -28,7 +28,6 @@ public class BattleHUD : MonoBehaviour
     // 行動順序面板
     RectTransform orderPanel, orderRow;
     Text orderHeader;
-    bool orderExpanded = true;
     string orderSig;
     readonly List<SlotItem> orderItems = new List<SlotItem>();
     // 提示訊息
@@ -92,11 +91,11 @@ public class BattleHUD : MonoBehaviour
         if (abm != null)
         {
             int total = abm.TotalSlot, used = abm.CurrentSlot;
-            string boxes = new string('■', Mathf.Clamp(used, 0, 20)) + new string('□', Mathf.Clamp(total - used, 0, 20));
             string extra = abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot)) : "";
             string roll = dice != null && dice.lastRollFaces.Count > 0
                 ? $"\n<size=16>{T("ui.dice")} " + string.Join("+", dice.lastRollFaces.Select(f => f.point)) + $" = {dice.totalPoint}</size>" : "";
-            slotText.text = $"{T("ui.slots")} <color=#FFD54F>{boxes}</color> {used}/{total}{extra}{roll}";
+            // 格子改在手牌上方的行動槽列顯示；這裡只留本回合總數與骰子
+            slotText.text = $"{T("ui.slots")} {total}{extra}{roll}";
         }
 
         // 牌堆張數
@@ -280,33 +279,43 @@ public class BattleHUD : MonoBehaviour
         return t;
     }
 
-    // ---------- 行動順序面板（手牌上方）----------
-    const float OrderScale = 0.5f;
+    // ---------- 行動槽（手牌正上方置中）----------
+    // 一格＝1 行動槽；放入的行動卡依佔用格數佔掉幾格（0 格的卡是窄條），沒用到的格子是空槽。
+    // 拖曳換順序、點擊移回手牌、滑鼠移上顯示完整卡面。
+    const float CellW = 78f, CellH = 52f, CellGap = 6f, ZeroW = 46f, TrayPad = 10f, TrayLabelW = 104f;
+    static readonly Color32 Paper = new Color32(246, 238, 216, 240), Ink = new Color32(46, 36, 22, 255);
 
     void BuildOrderPanel()
     {
-        orderPanel = Child("ActionOrder", (RectTransform)transform);
+        orderPanel = Child("ActionSlotTray", (RectTransform)transform);
         orderPanel.anchorMin = orderPanel.anchorMax = orderPanel.pivot = new Vector2(0.5f, 0);
-        orderPanel.sizeDelta = new Vector2(1100, 44);
-        orderPanel.anchoredPosition = new Vector2(0, 360);
+        var bg = orderPanel.gameObject.AddComponent<Image>();
+        bg.color = Paper; bg.raycastTarget = false;
+        var ol = orderPanel.gameObject.AddComponent<Outline>();
+        ol.effectColor = new Color(0.18f, 0.14f, 0.09f, 0.8f); ol.effectDistance = new Vector2(2, -2);
 
-        // 標題列（點擊展開/收合）
-        var header = Child("Header", orderPanel);
-        header.anchorMin = header.anchorMax = header.pivot = new Vector2(0.5f, 0);
-        header.sizeDelta = new Vector2(520, 40);
-        header.anchoredPosition = Vector2.zero;
-        header.gameObject.AddComponent<Image>().color = new Color32(25, 25, 30, 220);
-        header.gameObject.AddComponent<Button>().onClick.AddListener(() => { orderExpanded = !orderExpanded; orderSig = null; });
-        orderHeader = Label(header, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
-        orderHeader.supportRichText = true;
+        // 左側：「行動槽」＋ 已用/總數
+        var label = Child("Label", orderPanel);
+        label.anchorMin = new Vector2(0, 0); label.anchorMax = new Vector2(0, 1); label.pivot = new Vector2(0, 0.5f);
+        label.sizeDelta = new Vector2(TrayLabelW, 0); label.anchoredPosition = new Vector2(TrayPad, 0);
+        orderHeader = Label(label, 18, TextAnchor.MiddleCenter, FontStyle.Bold);
+        orderHeader.supportRichText = true; orderHeader.color = Ink;
         Stretch(orderHeader.rectTransform);
 
-        // 卡牌列
-        orderRow = Child("Row", orderPanel);
-        orderRow.anchorMin = orderRow.anchorMax = orderRow.pivot = new Vector2(0.5f, 0);
-        orderRow.sizeDelta = new Vector2(1100, CardView.Height * OrderScale);
-        orderRow.anchoredPosition = new Vector2(0, 48);
+        // 格子列
+        orderRow = Child("Cells", orderPanel);
+        orderRow.anchorMin = new Vector2(0, 0.5f); orderRow.anchorMax = new Vector2(0, 0.5f); orderRow.pivot = new Vector2(0, 0.5f);
+        orderRow.anchoredPosition = new Vector2(TrayPad + TrayLabelW + CellGap, 0);
+        orderRow.sizeDelta = new Vector2(0, CellH);
     }
+
+    float TrayY()
+    {
+        var dm = DeckManager.Instance;
+        return (dm != null ? dm.handBottomMargin : 31f) + CardView.Height + 12f;   // 手牌上緣再往上一點
+    }
+
+    readonly List<GameObject> emptyCells = new List<GameObject>();
 
     /// <summary>行動槽內容/順序/超支狀態有變才重建。</summary>
     void RefreshOrderPanel()
@@ -315,38 +324,65 @@ public class BattleHUD : MonoBehaviour
         var slot = abm.ActionSlot;
         bool interactive = !abm.IsExecuting && !abm.IsTargeting;
         var sb = new System.Text.StringBuilder();
-        sb.Append(orderExpanded).Append(interactive).Append(abm.TotalSlot).Append(Loc.Version).Append('|');
+        sb.Append(interactive).Append(abm.TotalSlot).Append('/').Append(abm.CurrentSlot).Append(Loc.Version).Append('|');
         foreach (var a in slot) sb.Append(a != null ? a.GetInstanceID() : 0).Append(a != null && abm.IsOverBudgetCard(a) ? "!" : "").Append(',');
         string sig = sb.ToString();
         if (sig == orderSig) return;
         orderSig = sig;
 
-        orderPanel.gameObject.SetActive(slot.Count > 0);
-        string arrow = orderExpanded ? "▼" : "▲";
-        string over = abm.IsOverBudget ? $"  <color=#FF6060>{T("ui.overBudgetShort", "超支")}</color>" : "";
-        orderHeader.text = $"{T("ui.actionOrder", "行動順序")} {arrow}  {slot.Count}{T("ui.cards", "張")} · {abm.CurrentSlot}/{abm.TotalSlot}{over}";
+        orderPanel.gameObject.SetActive(abm.TotalSlot > 0 || slot.Count > 0);
+        orderPanel.anchoredPosition = new Vector2(0, TrayY());
+        string count = $"{abm.CurrentSlot} / {abm.TotalSlot}";
+        if (abm.IsOverBudget) count = $"<color=#C62828>{count}</color>";
+        orderHeader.text = $"<size=16>{T("ui.slots", "行動槽")}</size>\n<size=26>{count}</size>";
 
         foreach (var it in orderItems) if (it != null) Destroy(it.gameObject);
         orderItems.Clear();
-        orderRow.gameObject.SetActive(orderExpanded);
-        if (!orderExpanded) return;
+        foreach (var c in emptyCells) if (c != null) Destroy(c);
+        emptyCells.Clear();
+        HideSlotPreview();
 
+        // 依序排：卡（佔 cost 格）→ 剩下的空格
+        float x = 0f;
         for (int i = 0; i < slot.Count; i++)
         {
             if (slot[i] == null) continue;
-            var item = SlotItem.Create(this, slot[i], i, abm.IsOverBudgetCard(slot[i]), interactive);
+            int cost = Mathf.Max(0, abm.GetCardCost(slot[i].cardData));
+            float w = cost == 0 ? ZeroW : cost * CellW + (cost - 1) * CellGap;
+            var item = SlotItem.Create(this, slot[i], i, abm.IsOverBudgetCard(slot[i]), interactive, w);
+            item.width = w;
+            ((RectTransform)item.transform).anchoredPosition = new Vector2(x + w / 2f, 0);
             orderItems.Add(item);
+            x += w + CellGap;
         }
-        LayoutOrderItems(null);
+        int free = Mathf.Max(0, abm.TotalSlot - abm.CurrentSlot);
+        for (int i = 0; i < free; i++)
+        {
+            var cell = Child("Empty", orderRow);
+            cell.anchorMin = cell.anchorMax = new Vector2(0, 0.5f); cell.pivot = new Vector2(0.5f, 0.5f);
+            cell.sizeDelta = new Vector2(CellW, CellH);
+            cell.anchoredPosition = new Vector2(x + CellW / 2f, 0);
+            var img = cell.gameObject.AddComponent<Image>();
+            img.color = new Color32(120, 98, 64, 55); img.raycastTarget = false;
+            var o = cell.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color32(120, 98, 64, 120); o.effectDistance = new Vector2(1, -1);
+            emptyCells.Add(cell.gameObject);
+            x += CellW + CellGap;
+        }
+        float rowW = Mathf.Max(0f, x - CellGap);
+        orderRow.sizeDelta = new Vector2(rowW, CellH);
+        orderPanel.sizeDelta = new Vector2(TrayPad + TrayLabelW + CellGap + rowW + TrayPad, CellH + TrayPad * 2);
     }
 
-    float OrderSlotX(int i, int n) => (i - (n - 1) / 2f) * (CardView.Width * OrderScale + 14f);
-
+    /// <summary>拖曳中：其他卡依順序重排（被拖的那張跟著滑鼠）。</summary>
     void LayoutOrderItems(SlotItem dragging)
     {
-        for (int i = 0; i < orderItems.Count; i++)
-            if (orderItems[i] != dragging)
-                ((RectTransform)orderItems[i].transform).anchoredPosition = new Vector2(OrderSlotX(i, orderItems.Count), 0);
+        float x = 0f;
+        foreach (var it in orderItems)
+        {
+            if (it != dragging) ((RectTransform)it.transform).anchoredPosition = new Vector2(x + it.width / 2f, 0);
+            x += it.width + CellGap;
+        }
     }
 
     /// <summary>拖曳結束：依放開的位置決定新順序。</summary>
@@ -358,52 +394,86 @@ public class BattleHUD : MonoBehaviour
         orderSig = null;   // 重建
     }
 
-    class SlotItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
+    // 滑鼠移到格子上：在上方顯示完整卡面
+    GameObject slotPreview;
+    void ShowSlotPreview(SlotItem item)
+    {
+        HideSlotPreview();
+        if (item == null || item.card == null) return;
+        slotPreview = CardView.CreateDisplay(item.card.cardData, (RectTransform)transform);
+        var rt = (RectTransform)slotPreview.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0f);
+        foreach (var g in slotPreview.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+        // 卡面底邊貼在行動槽上緣
+        var itemRt = (RectTransform)item.transform;
+        Vector3 top = itemRt.TransformPoint(new Vector3(0, itemRt.rect.yMax + TrayPad + 8f, 0));
+        rt.position = top;
+        var lp = rt.anchoredPosition;
+        var self = (RectTransform)transform;
+        float half = CardView.Width / 2f, limit = self.rect.width / 2f - half - 8f;
+        rt.anchoredPosition = new Vector2(Mathf.Clamp(lp.x, -limit, limit), lp.y);
+    }
+    void HideSlotPreview() { if (slotPreview != null) Destroy(slotPreview); slotPreview = null; }
+
+    class SlotItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
     {
         public CardAction card;
-        BattleHUD hud; bool interactive;
+        public float width;
+        BattleHUD hud; bool interactive; bool dragging;
 
-        public static SlotItem Create(BattleHUD hud, CardAction card, int index, bool over, bool interactive)
+        public static SlotItem Create(BattleHUD hud, CardAction card, int index, bool over, bool interactive, float width)
         {
+            var data = card.cardData;
             var rt = Child("Slot" + (index + 1), hud.orderRow);
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0);
-            rt.sizeDelta = new Vector2(CardView.Width * OrderScale, CardView.Height * OrderScale);
-            var hit = rt.gameObject.AddComponent<Image>();
-            hit.color = new Color(0, 0, 0, 0);
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(width, CellH);
+            var bg = rt.gameObject.AddComponent<Image>();
+            bg.color = over ? new Color32(255, 214, 208, 255) : new Color32(252, 247, 233, 255);
+            var ol = rt.gameObject.AddComponent<Outline>();
+            ol.effectColor = over ? new Color32(198, 40, 40, 255) : new Color32(46, 36, 22, 200);
+            ol.effectDistance = over ? new Vector2(3, -3) : new Vector2(1.5f, -1.5f);
             var item = rt.gameObject.AddComponent<SlotItem>();
             item.card = card; item.hud = hud; item.interactive = interactive;
             rt.gameObject.AddComponent<CanvasGroup>();
 
-            var view = CardView.CreateDisplay(card.cardData, rt);
-            var crt = (RectTransform)view.transform;
-            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(0.5f, 0.5f);
-            crt.anchoredPosition = Vector2.zero;
-            crt.localScale = Vector3.one * OrderScale;
-            view.GetComponent<CardView>().costWarning = over;
-            foreach (var g in view.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            // 頂端色條＝卡牌類型色
+            var stripe = Child("Type", rt);
+            stripe.anchorMin = new Vector2(0, 1); stripe.anchorMax = new Vector2(1, 1); stripe.pivot = new Vector2(0.5f, 1);
+            stripe.sizeDelta = new Vector2(0, 7); stripe.anchoredPosition = Vector2.zero;
+            var simg = stripe.gameObject.AddComponent<Image>();
+            simg.color = TypeColor(data.cardType) * new Color(0.8f, 0.8f, 0.8f, 1f); simg.raycastTarget = false;
 
-            // 順序編號（左上）＋超支紅框
+            // 順序編號（左上角小方塊）
             var num = Child("Order", rt);
             num.anchorMin = num.anchorMax = num.pivot = new Vector2(0, 1);
-            num.sizeDelta = new Vector2(34, 34);
-            num.anchoredPosition = new Vector2(-8, 8);
+            num.sizeDelta = new Vector2(22, 22);
+            num.anchoredPosition = new Vector2(-6, 6);
             var nimg = num.gameObject.AddComponent<Image>();
-            nimg.color = over ? new Color32(220, 50, 50, 255) : new Color32(255, 213, 79, 255);
+            nimg.color = over ? new Color32(198, 40, 40, 255) : new Color32(240, 190, 60, 255);
             nimg.raycastTarget = false;
-            var t = Label(num, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Stretch(t.rectTransform);
-            t.color = Color.black; t.text = (index + 1).ToString();
-            if (over)
-            {
-                var ol = view.AddComponent<Outline>();
-                ol.effectColor = new Color(1, 0.2f, 0.2f); ol.effectDistance = new Vector2(6, 6);
-            }
+            var nt = Label(num, 15, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(nt.rectTransform);
+            nt.color = over ? Color.white : (Color)Ink; nt.text = (index + 1).ToString();
+
+            // 卡名（放不下就縮字）
+            var nameText = Label(rt, 17, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Stretch(nameText.rectTransform, new Vector2(4, 2), new Vector2(-4, -8));
+            nameText.color = Ink;
+            nameText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            nameText.text = width <= ZeroW ? data.DisplayName.Substring(0, Mathf.Min(1, data.DisplayName.Length)) : data.DisplayName;
+            float room = width - 8f;
+            for (int s = 17; s > 11 && nameText.preferredWidth > room; s--) nameText.fontSize = s - 1;
             return item;
         }
+
+        public void OnPointerEnter(PointerEventData e) { if (!dragging) hud.ShowSlotPreview(this); }
+        public void OnPointerExit(PointerEventData e) => hud.HideSlotPreview();
 
         public void OnBeginDrag(PointerEventData e)
         {
             if (!interactive) return;
+            dragging = true;
+            hud.HideSlotPreview();
             GetComponent<CanvasGroup>().blocksRaycasts = false;
             transform.SetAsLastSibling();
             transform.localScale = Vector3.one * 1.1f;
@@ -416,13 +486,14 @@ public class BattleHUD : MonoBehaviour
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(row, e.position, e.pressEventCamera, out var local))
             {
                 var rt = (RectTransform)transform;
-                rt.anchoredPosition = new Vector2(local.x, 0);
+                rt.anchoredPosition = new Vector2(local.x - row.rect.xMin, 0);   // 錨點在列的左緣
             }
         }
 
         public void OnEndDrag(PointerEventData e)
         {
             if (!interactive) return;
+            dragging = false;
             transform.localScale = Vector3.one;
             GetComponent<CanvasGroup>().blocksRaycasts = true;
             hud.DropOrderItem(this);
@@ -432,6 +503,7 @@ public class BattleHUD : MonoBehaviour
         public void OnPointerClick(PointerEventData e)
         {
             if (!interactive || e.dragging) return;
+            hud.HideSlotPreview();
             hud.abm.RemoveFromSlot(card);
             hud.orderSig = null;
         }
@@ -636,7 +708,7 @@ public class BattleHUD : MonoBehaviour
             if (unit == null) return;
             // 跟著單位（畫面上的正下方）
             if (UIPos.TryCanvasLocal(unit.transform, canvasRt, out var local))
-                transform.position = canvasRt.TransformPoint(local + new Vector2(0, -10));
+                transform.position = canvasRt.TransformPoint(local + new Vector2(0, -24));   // 留空間給腳下陰影
 
             var h = unit.health;
             if (h != null)

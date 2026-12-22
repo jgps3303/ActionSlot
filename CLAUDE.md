@@ -17,6 +17,9 @@
   若再度報 CS0006 指向不存在路徑 = 編輯器又被移動，回報使用者並退回
   read-back + grep 呼叫端 + 請使用者看 Unity Console 的替代驗收。
 - 無測試、無 CI。DOTween 在 `Assets/Plugins/Demigiant/`。
+- **Unity MCP（2026-12-22 裝好）**：`ai-game-developer`（http://localhost:28252，需 Unity 開著）。可用 `csharp-exec` 開場景/進 Play、
+  用 `Camera.main` Render 到 RenderTexture 存 PNG 再 Read 來看畫面。**Unity 不在前景時 Play mode 不會前進**（卡在第 2 幀）：
+  進 Play 後先跑 `Application.runInBackground = true;`。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
 - `.gitignore` 已忽略 Library/Temp/Logs/csproj/sln；`.meta` 檔保留（要跟著進 git）。
 
 ## 核心迴圈（讀碼入口）
@@ -62,6 +65,8 @@
 - 場景結構（2026-11-25 整理）：Canvas（依螢幕縮放，參考 1920×1080）底下分 `Battlefield`（Player、敵人，**全部是 UI**）、
   `TimeLine`、`Buttons`、`Hand`（GameManager＝手牌容器，手牌生成在它底下，**不能搬出 Canvas**）、ThrowUI、confirmButton。
   測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。
+  **自適應**（2026-12-22）：`BattleLayout.Apply` 開場把 CanvasScaler 設 Expand（畫布不小於 1920×1080）、把場景裡錨在中心的
+  按鈕/時間軸改錨到畫面邊緣；手牌區由 `DeckManager.GetHandZone` 依畫布寬扣左右保留寬度計算、貼底。新加的戰鬥 UI 請錨在邊緣，不要錨中心。
 - 場景單例靠 `FindAnyObjectByType<T>()`：TimeLineManager、DeckManager、
   ActionBarManager、PlayerData 場景中必須各只有一個。
 - 玩家/敵人/召喚物共用基底 `Assets/Script/Battle/Unit.cs`（Health＋EffectController＋速度＋死亡事件）。
@@ -101,6 +106,8 @@
   StartCoroutine」的邏輯都要先消耗旗標（2026-11-14 修過 check 未歸零導致出牌流程每幀重啟）。
 - **不要寫 `GetComponent<T>() ?? AddComponent<T>()` 或 `GetComponent<T>()?.X`**：編輯器中缺少的元件回傳「假 null」物件，
   `??`/`?.` 判斷不到。用 `TryGetComponent` 或 `== null`（2026-11-25 連續踩三次）。
+- UI 小坑（2026-12-22）：`Text.resizeTextForBestFit` 對中文 OS 字型常誤縮到最小值，卡面說明改用 `CardView.FitDesc()` 自己量；
+  子 Canvas 的 `sortingOrder` 要在 `overrideSorting = true` **之後**設，先設會被重置成 0（卡片會畫到背景後面消失）。
 - `CardData` 基底建構子先於子類別建構子執行：**不要在基底建構子讀子類別數值**
   （原始值快照已改到 `TempUpgrade()` 生效前）。多段攻擊每段用 `ApplyHit()`，
   不要在外層迴圈再呼叫會自帶迴圈的 `ApplyEffects(p,e)`。
