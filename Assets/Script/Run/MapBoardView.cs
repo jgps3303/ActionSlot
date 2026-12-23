@@ -10,7 +10,7 @@ using UnityEngine;
 public class MapBoardView : MonoBehaviour
 {
     public const float PixelsPerUnit = 100f;
-    const int TileW = 128, TileH = 64, TileDepth = 18;   // 菱形頂面寬高（px）與側面厚度
+    const int TileW = 128, TileH = 64, TileDepth = 7;    // 菱形頂面寬高（px）與側面厚度（薄一點，像鋪在草地上的石板）
     static float HalfW => TileW / 2f / PixelsPerUnit;
     static float HalfH => TileH / 2f / PixelsPerUnit;
 
@@ -45,6 +45,12 @@ public class MapBoardView : MonoBehaviour
             go.transform.localPosition = pos;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sortingOrder = order;
+            // 落在草地上的柔和陰影（所有格子後面）
+            var sh = new GameObject("Shadow").AddComponent<SpriteRenderer>();
+            sh.transform.SetParent(go.transform, false);
+            sh.transform.localPosition = new Vector3(0.05f, -0.07f, 0);
+            sh.sprite = ShadowSprite();
+            sh.sortingOrder = short.MinValue + 10;
             var col = go.AddComponent<PolygonCollider2D>();
             col.points = new[] { new Vector2(-HalfW, 0), new Vector2(0, HalfH), new Vector2(HalfW, 0), new Vector2(0, -HalfH) };
             go.AddComponent<TileIndex>().index = i;
@@ -86,7 +92,7 @@ public class MapBoardView : MonoBehaviour
         {
             var t = board[i];
             var row = GameData.TileType(t.type);
-            Color c = greybox ? new Color32(214, 214, 218, 255)
+            Color c = greybox ? new Color32(236, 228, 204, 255)   // 白模：紙色
                     : row != null && ColorUtility.TryParseHtmlString(row.color, out var cc) ? cc : Color.gray;
             tiles[i].GetComponent<SpriteRenderer>().sprite = TileSprite(c);
             var tm = tiles[i].GetComponentInChildren<TextMesh>();
@@ -155,7 +161,24 @@ public class MapBoardView : MonoBehaviour
 
     // ---------- 暫代美術（程式產生）----------
     static readonly Dictionary<Color, Sprite> tileCache = new Dictionary<Color, Sprite>();
-    static Sprite token_, outline_;
+    static Sprite token_, outline_, shadow_;
+
+    /// <summary>比格子大一圈的菱形，邊緣柔和淡出（棋盤落地的陰影）。</summary>
+    static Sprite ShadowSprite()
+    {
+        if (shadow_ != null) return shadow_;
+        int w = TileW + 24, h = TileH + 12;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        var px = new Color[w * h]; float cx = w / 2f - 0.5f, cy = h / 2f - 0.5f;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+        {
+            float d = Mathf.Abs(x - cx) / (w / 2f) + Mathf.Abs(y - cy) / (h / 2f);
+            float a = 1f - Mathf.SmoothStep(0.7f, 1f, d);
+            px[y * w + x] = new Color(0.12f, 0.16f, 0.06f, a * 0.35f);
+        }
+        tex.SetPixels(px); tex.Apply();
+        return shadow_ = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), PixelsPerUnit);
+    }
 
     static bool InDiamond(float x, float y, float cx, float cy) =>
         Mathf.Abs(x - cx) / (TileW / 2f) + Mathf.Abs(y - cy) / (TileH / 2f) <= 1f;

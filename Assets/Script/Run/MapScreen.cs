@@ -53,7 +53,7 @@ public class MapScreen : MonoBehaviour
         }
         cam.orthographic = true;
         cam.clearFlags = CameraClearFlags.SolidColor;
-        cam.backgroundColor = new Color32(24, 40, 64, 255);
+        cam.backgroundColor = new Color32(150, 186, 118, 255);   // 草地色（背景圖載入前/邊緣）
         cam.transform.position = new Vector3(0, 0, -10);
         if (FindAnyObjectByType<EventSystem>() == null)
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -77,6 +77,7 @@ public class MapScreen : MonoBehaviour
         // 畫面上方約 12%、下方約 18% 留給 UI，棋盤填滿中間
         cam.orthographicSize = Mathf.Max(b.extents.y / 0.72f, b.extents.x / aspect / 0.94f);
         cam.transform.position = new Vector3(b.center.x, b.center.y - cam.orthographicSize * 0.06f, -10);
+        MapBackground.Ensure(cam);   // 紙雕草原背景（棋盤後面）
     }
 
     // ---------- UI ----------

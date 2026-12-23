@@ -285,9 +285,38 @@ public static class RunCommands
     public static string DescribeEnchant(DiceManager.enchant en)
     {
         if (en.scope == DiceManager.EnchantScope.Map)
-            return Loc.Format("dice.enchantMap", "地圖擲到：{c}", ("c", en.mapCommand));
+            return Loc.Format("dice.enchantMap", "地圖擲到：{c}", ("c", DescribeScript(en.mapCommand)));
         string name = Loc.Get($"effect.{en.effectId}.name", en.effectId.ToString());
         return Loc.Format("dice.enchantBattle", "戰鬥擲到：{e} {v}（{d} 回合）", ("e", name), ("v", en.value), ("d", en.duration));
+    }
+
+    /// <summary>指令腳本 → 給玩家看的說明（不執行），例如 money(5) → 「金錢 +5」。不認得的指令原樣顯示。</summary>
+    public static string DescribeScript(string script)
+    {
+        if (string.IsNullOrWhiteSpace(script)) return "";
+        var parts = new List<string>();
+        foreach (var c in Parse(script))
+        {
+            string A(int i) => i < c.args.Count ? c.args[i] : "";
+            string Num(string a) => a.StartsWith("-") || a.StartsWith("+") ? a : "+" + a;   // 範圍（5~10）也適用
+            switch (c.name)
+            {
+                case "money": parts.Add(Loc.Format("cmd.money", "金錢 {n}", ("n", Num(A(0))))); break;
+                case "hp": parts.Add(Loc.Format("cmd.hp", "HP {n}", ("n", Num(A(0))))); break;
+                case "maxhp": parts.Add(Loc.Format("cmd.maxhp", "最大 HP {n}", ("n", Num(A(0))))); break;
+                case "heal": parts.Add(Loc.Format("cmd.heal", "回復 {n} HP", ("n", A(0)))); break;
+                case "move": parts.Add(Loc.Format("cmd.move", "步數 {n}", ("n", Num(A(0))))); break;
+                case "card.add": parts.Add(Loc.Format("cmd.cardAdd", "獲得 {c}", ("c", CardName(A(0), A(1) == "upgraded")))); break;
+                case "relic":
+                {
+                    var row = Relics.Row(A(0));
+                    parts.Add(Loc.Format("cmd.relic", "獲得遺物 {r}", ("r", row != null ? row.Name : Loc.Get("cmd.relicRandom", "隨機遺物"))));
+                    break;
+                }
+                default: parts.Add(c.name + "(" + string.Join(", ", c.args) + ")"); break;
+            }
+        }
+        return string.Join("、", parts);
     }
 
     static string CardName(string id, bool upgraded)

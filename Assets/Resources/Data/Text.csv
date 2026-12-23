@@ -68,6 +68,7 @@ relic.ImpatientHeart.desc,戰鬥開始時：所有敵人從 25% 起跑，但你�
 relic.VanguardHorn.name,先鋒號角,Vanguard Horn
 relic.VanguardHorn.desc,戰鬥開始時：自身提前 40%，但所有敵人獲得 1 層力量。,"At battle start: advance yourself 40%, but all enemies gain 1 Strength."
 cmd.relic,獲得遺物 {r},Gained relic {r}
+cmd.relicRandom,隨機遺物,a random relic
 ui.pickRelic,選擇一個遺物,Choose a relic
 shop.relic,遺物：{r}（{n}）,Relic: {r} ({n})
 relic.counter,計數 {n}/{m},Counter {n}/{m}
