@@ -10,7 +10,7 @@ weight: 6
   do: anchor(strange_seed_bloom)
   goto: planted
 * 吞下它（最大 HP +4）
-  do: maxhp(+4); heal(4)
+  do: maxhp(+4)
 * 離開
   end
 
