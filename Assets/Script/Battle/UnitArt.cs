@@ -10,15 +10,28 @@ public static class UnitArt
 {
     const string Folder = "Characters/";
 
+    // 解碼過的立牌圖：整個遊戲只解碼一次（原本每場戰鬥都重新解碼約 70ms，而且舊的貼圖沒釋放，會一直累積記憶體）
+    static readonly System.Collections.Generic.Dictionary<string, Texture2D> artCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
+    static Texture2D LoadArt(string name)
+    {
+        if (artCache.TryGetValue(name, out var cached) && cached != null) return cached;
+        var bytes = Resources.Load<TextAsset>(Folder + name);
+        if (bytes == null) { Debug.LogWarning($"[UnitArt] 找不到 Resources/{Folder}{name}.bytes"); return null; }
+        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = name };
+        if (!tex.LoadImage(bytes.bytes, true)) return null;   // 上傳 GPU 後丟掉 CPU 端的像素副本
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Resources.UnloadAsset(bytes);
+        artCache[name] = tex;
+        return tex;
+    }
+
     /// <param name="flip">左右翻轉（原圖面向跟站位相反時用；玩家在左邊要面向右）</param>
     public static void Apply(RectTransform unit, string name, float height = 430f, bool flip = false)
     {
         if (unit == null || unit.Find("PaperStandee") != null) return;
-        var bytes = Resources.Load<TextAsset>(Folder + name);
-        if (bytes == null) { Debug.LogWarning($"[UnitArt] 找不到 Resources/{Folder}{name}.bytes"); return; }
-        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-        if (!tex.LoadImage(bytes.bytes)) return;
-        tex.wrapMode = TextureWrapMode.Clamp;
+        var tex = LoadArt(name);
+        if (tex == null) return;
 
         if (unit.TryGetComponent<Graphic>(out var g)) { var c = g.color; c.a = 0f; g.color = c; }   // 白色方塊隱形，點擊照常
 

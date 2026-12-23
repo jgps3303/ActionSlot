@@ -94,15 +94,15 @@ public class MapScreen : MonoBehaviour
 
         // 左上狀態
         var panel = Rect(root, "Status", new Vector2(0, 1), new Vector2(24, -24), new Vector2(560, 150));
-        panel.gameObject.AddComponent<Image>().color = new Color32(15, 20, 30, 210);
-        status = Label(panel, 26, TextAnchor.UpperLeft, FontStyle.Bold);
+        PaperUI.Panel(panel.gameObject.AddComponent<Image>(), PaperUI.Paper);
+        status = PaperUI.InkText(Label(panel, 26, TextAnchor.UpperLeft, FontStyle.Bold));
         Stretch(status.rectTransform, new Vector2(18, 12), new Vector2(-18, -12));
         status.supportRichText = true;
 
         // 上方訊息
         message = Label(Rect(root, "Message", new Vector2(0.5f, 1), new Vector2(0, -28), new Vector2(1000, 50)), 28, TextAnchor.MiddleCenter, FontStyle.Bold);
         Stretch(message.rectTransform);
-        message.color = new Color32(255, 213, 79, 255);
+        PaperUI.LightText(message);
 
         // 右上按鈕
         Button(root, Loc.Get("map.viewDeck", "查看牌組"), new Vector2(1, 1), new Vector2(-24, -24), new Vector2(220, 64), ShowDeck);
@@ -112,19 +112,20 @@ public class MapScreen : MonoBehaviour
 
         // 下方：擲骰 / 選項 / 挑戰頭目
         rollsText = Label(Rect(root, "Rolls", new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(600, 40)), 26, TextAnchor.MiddleCenter, FontStyle.Bold);
-        Stretch(rollsText.rectTransform);
+        Stretch(rollsText.rectTransform); PaperUI.LightText(rollsText);
         rollButton = Button(root, Loc.Get("map.roll", "擲骰"), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(320, 90), Roll).gameObject;
         bossButton = Button(root, Loc.Get("map.challengeBoss", "挑戰頭目"), new Vector2(0.5f, 0), new Vector2(0, 50), new Vector2(360, 90),
                             () => RunManager.Instance.StartBattle("boss")).gameObject;
-        bossButton.GetComponent<Image>().color = new Color32(150, 40, 40, 255);
+        StylePrimary(rollButton.GetComponent<Button>(), PaperUI.Green);
+        StylePrimary(bossButton.GetComponent<Button>(), PaperUI.Red);
         // 骰子提示與確認：畫面下方（3D 骰子本體在棋盤中央）
         optionRow = Rect(root, "DicePanel", new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(900, 150));
 
         // 格子提示
         tooltip = Rect(root, "Tooltip", new Vector2(0, 0), Vector2.zero, new Vector2(300, 80));
         tooltip.pivot = new Vector2(0, 0);
-        var tbg = tooltip.gameObject.AddComponent<Image>(); tbg.color = new Color32(15, 15, 20, 235); tbg.raycastTarget = false;
-        tooltipText = Label(tooltip, 20, TextAnchor.MiddleLeft, FontStyle.Normal);
+        var tbg = tooltip.gameObject.AddComponent<Image>(); PaperUI.Panel(tbg, PaperUI.Paper); tbg.raycastTarget = false;
+        tooltipText = PaperUI.InkText(Label(tooltip, 20, TextAnchor.MiddleLeft, FontStyle.Normal));
         Stretch(tooltipText.rectTransform, new Vector2(12, 6), new Vector2(-12, -6));
         tooltip.gameObject.SetActive(false);
 
@@ -177,9 +178,9 @@ public class MapScreen : MonoBehaviour
         int n = r.Count;
         if (!optionRow.TryGetComponent<Image>(out var bg)) bg = optionRow.gameObject.AddComponent<Image>();
         bg.enabled = true;
-        bg.color = new Color32(10, 15, 25, 200);
+        PaperUI.Panel(bg, new Color32(246, 238, 216, 235));
 
-        diceHint = Label(Rect(optionRow, "Hint", new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(860, 40)), 24, TextAnchor.MiddleCenter, FontStyle.Bold);
+        diceHint = PaperUI.InkText(Label(Rect(optionRow, "Hint", new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(860, 40)), 24, TextAnchor.MiddleCenter, FontStyle.Bold));
         Stretch(diceHint.rectTransform, new Vector2(0, -50), new Vector2(0, -10));
         diceHint.rectTransform.anchorMin = new Vector2(0, 1);
 
@@ -227,6 +228,7 @@ public class MapScreen : MonoBehaviour
 
         confirmButton = Button(optionRow, "", new Vector2(0.5f, 0), new Vector2(0, 16), new Vector2(360, 64), Confirm);
         confirmText = confirmButton.GetComponentInChildren<Text>();
+        StylePrimary(confirmButton, PaperUI.Green);
         UpdateDiceSelection();
     }
 
@@ -254,7 +256,6 @@ public class MapScreen : MonoBehaviour
         diceHint.text = Loc.Format("map.pickDice", "點選要使用的骰子（{min}～{max} 顆，再點取消）",
                                    ("min", S.mapUseMin), ("max", S.mapUseMax));
         confirmButton.interactable = SelectionValid;
-        confirmButton.GetComponent<Image>().color = SelectionValid ? new Color32(45, 110, 70, 255) : new Color32(60, 60, 70, 255);
         if (SelectionValid)
         {
             int steps = SelectedSteps;
@@ -366,9 +367,9 @@ public class MapScreen : MonoBehaviour
         var t = Label(rt, 34, TextAnchor.MiddleCenter, FontStyle.Bold);
         Stretch(t.rectTransform);
         t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
-        t.color = new Color32(255, 215, 90, 255);
         t.raycastTarget = false;
-        t.gameObject.AddComponent<Outline>().effectColor = Color.black;
+        PaperUI.LightText(t);
+        t.color = PaperUI.Gold;
         t.text = text;
         rt.DOAnchorPosY(rt.anchoredPosition.y + 80, 1.2f).SetEase(Ease.OutQuad);
         t.DOFade(0, 1.2f).SetEase(Ease.InQuad).OnComplete(() => { if (rt != null) Destroy(rt.gameObject); });
@@ -515,17 +516,17 @@ public class MapScreen : MonoBehaviour
         tooltip.localPosition = local;
     }
 
-    void Reload() => SceneManager.LoadScene(RunManager.MapScene);
+    void Reload() => SceneFader.Load(RunManager.MapScene);
 
     // ---------- 牌組檢視 ----------
     void BuildDeckPanel()
     {
         var dim = Rect(root, "DeckPanel", Vector2.zero, Vector2.zero, Vector2.zero);
         Stretch(dim);
-        dim.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.7f);
+        dim.gameObject.AddComponent<Image>().color = new Color(0.11f, 0.09f, 0.07f, 0.75f);
         dim.gameObject.AddComponent<Button>().onClick.AddListener(() => deckPanel.SetActive(false));
         var view = Rect(dim, "Viewport", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1500, 860));
-        view.gameObject.AddComponent<Image>().color = new Color32(30, 30, 36, 245);
+        PaperUI.Panel(view.gameObject.AddComponent<Image>(), PaperUI.Paper);
         view.gameObject.AddComponent<RectMask2D>();
         deckContent = Rect(view, "Content", new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
         deckContent.anchorMin = new Vector2(0, 1); deckContent.anchorMax = new Vector2(1, 1);
@@ -590,13 +591,22 @@ public class MapScreen : MonoBehaviour
     static Button Button(RectTransform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, UnityEngine.Events.UnityAction onClick)
     {
         var rt = Rect(parent, "Button", anchor, pos, size);
-        rt.gameObject.AddComponent<Image>().color = new Color32(45, 70, 110, 255);
+        rt.gameObject.AddComponent<Image>();
         var b = rt.gameObject.AddComponent<Button>();
         b.onClick.AddListener(onClick);
-        var t = Label(rt, 28, TextAnchor.MiddleCenter, FontStyle.Bold);
+        PaperUI.Button(b, PaperUI.Paper);
+        var t = PaperUI.InkText(Label(rt, 28, TextAnchor.MiddleCenter, FontStyle.Bold));
         Stretch(t.rectTransform);
         t.text = text;
         return b;
+    }
+
+    /// <summary>主要動作按鈕（擲骰/確認/挑戰頭目）：有色紙片、白字墨邊；不能按時自動變淡。</summary>
+    static void StylePrimary(Button b, Color tint)
+    {
+        PaperUI.Button(b, tint);
+        var t = b.GetComponentInChildren<Text>();
+        if (t != null) PaperUI.LightText(t);
     }
 }
 

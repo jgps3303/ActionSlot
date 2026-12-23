@@ -111,8 +111,8 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         bool done = false; int result = -1;
         var panel = Panel("");
         var box = Rect(panel, "Box", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1300, 860));
-        box.gameObject.AddComponent<Image>().color = new Color32(28, 32, 46, 250);
-        var tt = Label(Rect(box, "Title", new Vector2(0.5f, 1), new Vector2(0, -50), new Vector2(1200, 60)), 40, TextAnchor.MiddleCenter);
+        PaperUI.Panel(box.gameObject.AddComponent<Image>(), PaperUI.Paper);
+        var tt = PaperUI.InkText(Label(Rect(box, "Title", new Vector2(0.5f, 1), new Vector2(0, -50), new Vector2(1200, 60)), 40, TextAnchor.MiddleCenter));
         tt.text = title;
         float textLeft = -600, textWidth = 1200;
         var sprite = string.IsNullOrEmpty(image) ? null : CardDatabase.LoadSprite(image, "EventArt");
@@ -124,13 +124,13 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         }
         var body = Rect(box, "Text", new Vector2(0.5f, 1), new Vector2(textLeft + textWidth / 2, -110), new Vector2(textWidth, 400));
         body.pivot = new Vector2(0.5f, 1);
-        var bt = Label(body, 28, TextAnchor.UpperLeft);
+        var bt = PaperUI.InkText(Label(body, 28, TextAnchor.UpperLeft));
         bt.fontStyle = FontStyle.Normal; bt.lineSpacing = 1.15f;
         bt.text = text;
         if (!string.IsNullOrEmpty(notes))
         {
             var nt = Label(Rect(box, "Notes", new Vector2(0.5f, 1), new Vector2(0, -530), new Vector2(1200, 44)), 26, TextAnchor.MiddleCenter);
-            nt.color = new Color32(255, 215, 90, 255);
+            PaperUI.InkText(nt, new Color32(138, 90, 18, 255));
             nt.text = notes;
         }
         for (int i = 0; i < choices.Count; i++)
@@ -141,7 +141,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
             brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 1);
             brt.anchoredPosition = new Vector2(0, -600 - i * 76);
             b.interactable = choices[i].enabled;
-            if (!choices[i].enabled) b.GetComponentInChildren<Text>().color = new Color(1, 1, 1, 0.35f);
+            if (!choices[i].enabled) b.GetComponentInChildren<Text>().color = PaperUI.InkSoft;
         }
         yield return new WaitUntil(() => done);
         Destroy(panel.gameObject);
@@ -168,11 +168,8 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
             var f = faces[i];
             var pos = (net[i] - new Vector2(0.5f, 0)) * (cell + 10) + new Vector2(0, 10);
             var b = Button(panel, "", pos, () => { result = k; done = true; }, new Vector2(cell, cell));
-            b.GetComponent<Image>().color = new Color32(232, 228, 215, 255);
             var txt = b.GetComponentInChildren<Text>();
-            txt.color = new Color32(40, 40, 46, 255);
             txt.fontSize = 22;
-            txt.GetComponent<Outline>().enabled = false;
             var lines = new List<string> { $"<size=64>{f.point}</size>" };
             foreach (var en in f.enchants) lines.Add("◆ " + RunCommands.DescribeEnchant(en));
             txt.text = string.Join("\n", lines);
@@ -244,7 +241,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
     {
         var b = Button(parent, text, pos, onClick, new Vector2(460, 80));
         b.interactable = enabled;
-        if (!enabled) b.GetComponentInChildren<Text>().color = new Color(1, 1, 1, 0.35f);
+        if (!enabled) b.GetComponentInChildren<Text>().color = PaperUI.InkSoft;
     }
 
     /// <summary>遺物 N 選一（名稱、稀有度、說明），可跳過。</summary>
@@ -257,8 +254,8 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         {
             var r = options[i];
             var b = Button(panel, "", new Vector2((i - (options.Count - 1) / 2f) * step, 30), () => { result = r; done = true; }, new Vector2(400, 420));
-            b.GetComponent<Image>().color = ColorUtility.TryParseHtmlString(r.color, out var col) ? Color.Lerp(col, new Color(0.1f, 0.1f, 0.14f), 0.55f) : new Color32(60, 70, 95, 255);
-            var txt = b.GetComponentInChildren<Text>();
+            PaperUI.Button(b, ColorUtility.TryParseHtmlString(r.color, out var col) ? Color.Lerp(col, PaperUI.Ink, 0.35f) : (Color)PaperUI.Blue);
+            var txt = PaperUI.LightText(b.GetComponentInChildren<Text>());
             txt.alignment = TextAnchor.UpperCenter;
             txt.rectTransform.offsetMin = new Vector2(24, 20); txt.rectTransform.offsetMax = new Vector2(-24, -24);
             txt.text = $"<size=36>{r.Name}</size>\n<size=20>{Loc.Get("relic.rarity." + r.rarity, r.rarity)}</size>\n\n<size=26>{r.Desc}</size>";
@@ -291,7 +288,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
     RectTransform UpgradeConfirm(RectTransform parent, CardSave s, Action ok, Action back)
     {
         var p = Rect(parent, "UpgradeConfirm", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920, 1080));
-        var bg = p.gameObject.AddComponent<Image>(); bg.color = new Color(0, 0, 0, 0.85f);
+        var bg = p.gameObject.AddComponent<Image>(); bg.color = new Color(0.11f, 0.09f, 0.07f, 0.9f);
         var before = CardView.CreateDisplay(Make(s.id, false), p);
         ((RectTransform)before.transform).anchoredPosition = new Vector2(-220, 40);
         before.transform.localScale = Vector3.one * 1.2f;
@@ -319,7 +316,7 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
     {
         var p = Rect(root, "Choice", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         p.anchorMin = Vector2.zero; p.anchorMax = Vector2.one; p.offsetMin = p.offsetMax = Vector2.zero;
-        var bg = p.gameObject.AddComponent<Image>(); bg.color = new Color(0.02f, 0.03f, 0.06f, 0.82f);   // 擋住後面的點擊
+        var bg = p.gameObject.AddComponent<Image>(); bg.color = new Color(0.11f, 0.09f, 0.07f, 0.84f);   // 擋住後面的點擊（墨色遮罩）
         var t = Label(Rect(p, "Title", new Vector2(0.5f, 1), new Vector2(0, -70), new Vector2(1600, 70)), 40, TextAnchor.MiddleCenter);
         t.text = title;
         return p;
@@ -337,11 +334,12 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
     static Button Button(RectTransform parent, string text, Vector2 pos, Action onClick, Vector2? size = null)
     {
         var rt = Rect(parent, "Button", new Vector2(0.5f, 0.5f), pos, size ?? new Vector2(260, 70));
-        var img = rt.gameObject.AddComponent<Image>(); img.color = new Color32(60, 70, 95, 255);
+        var img = rt.gameObject.AddComponent<Image>();
         var b = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
         b.targetGraphic = img;
+        PaperUI.Button(b, PaperUI.Paper);
         b.onClick.AddListener(() => onClick());
-        var t = Label(rt, 28, TextAnchor.MiddleCenter);
+        var t = PaperUI.InkText(Label(rt, 28, TextAnchor.MiddleCenter));
         t.text = text;
         t.raycastTarget = false;
         return b;
@@ -370,9 +368,9 @@ public class RunChoiceUI : MonoBehaviour, IRunUI
         }
         else t = rt.gameObject.AddComponent<Text>();
         t.font = CardView.UIFont; t.fontSize = size; t.alignment = align; t.fontStyle = FontStyle.Bold;
-        t.color = Color.white; t.supportRichText = true;
+        t.supportRichText = true;
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
-        t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+        PaperUI.LightText(t);
         return t;
     }
 }

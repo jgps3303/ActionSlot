@@ -56,7 +56,7 @@ public class RunManager : MonoBehaviour
         if (enc == null) return;
         State.pendingEncounter = enc.id;
         State.pendingTier = tier;
-        SceneManager.LoadScene(BattleScene);
+        SceneFader.Load(BattleScene);   // 淡出淡入遮住切場景的停頓
     }
 
     /// <summary>戰鬥結束（TimeLineManager 呼叫）：寫回 HP，回地圖；輸了＝冒險結束，打贏王＝下一大關。</summary>
@@ -81,6 +81,6 @@ public class RunManager : MonoBehaviour
         }
         if (victory && !string.IsNullOrEmpty(rewardNote)) State.lastMessage += "　" + rewardNote;
         State.pendingTier = null;
-        SceneManager.LoadScene(MapScene);
+        SceneFader.Load(MapScene);
     }
 }
