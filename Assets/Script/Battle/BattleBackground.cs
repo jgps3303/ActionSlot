@@ -30,7 +30,11 @@ public class BattleBackground : MonoBehaviour
         if (instance != null || anyUnderCanvas == null) return;
         var canvas = anyUnderCanvas.GetComponentInParent<Canvas>();
         if (canvas == null) return;
-        var backTex = Resources.Load<Texture2D>(Folder + name + "_back");
+        // 冒險中：依棋盤位置換「小路方向」不同的背景（以棋盤中心面向畫面上方：右上邊＝往右前方、右下邊＝往右側…）
+        Texture2D backTex = null;
+        string dir = RunDirection();
+        if (dir != null) backTex = Resources.Load<Texture2D>(Folder + name + "_back_" + dir);
+        if (backTex == null) backTex = Resources.Load<Texture2D>(Folder + name + "_back");
         if (backTex == null) { Debug.LogWarning($"[BattleBackground] 找不到 Resources/{Folder}{name}_back"); return; }
         var frontTex = Resources.Load<Texture2D>(Folder + name + "_front");
 
@@ -39,6 +43,18 @@ public class BattleBackground : MonoBehaviour
         go.layer = rootRt.gameObject.layer;
         instance = go.AddComponent<BattleBackground>();
         instance.Build(rootRt, backTex, frontTex);
+    }
+
+    /// <summary>目前棋盤格所在的邊 → 背景後綴（sl 左側、fl 左前、fr 右前、sr 右側）；不在冒險中回傳 null。</summary>
+    static string RunDirection()
+    {
+        if (!RunManager.Active) return null;
+        var S = RunManager.Instance.State;
+        if (S == null || S.board == null || S.board.Count == 0) return null;
+        return MapBoardView.EdgeOf(Mathf.Clamp(S.boardPos, 0, S.board.Count - 1), S.board.Count) switch
+        {
+            0 => "sl", 1 => "fl", 2 => "fr", _ => "sr",
+        };
     }
 
     void Build(RectTransform rootRt, Texture2D backTex, Texture2D frontTex)

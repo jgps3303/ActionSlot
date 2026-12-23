@@ -22,6 +22,21 @@ const C = {
 const CL = { x: 0, z: 1, rx: 30, rz: 11 };
 const inClear = (x, z, k = 1) => ((x - CL.x) / (CL.rx * k)) ** 2 + ((z - CL.z) / (CL.rz * k)) ** 2 < 1;
 const pathX = (z) => -3 + z * 0.25 + Math.sin(z * 0.14 + 0.6) * 2.2 + Math.sin(z * 0.23 + 2) * 1.4;
+// ?path=fr|fl|sr|sl: where the path leads (board side in the map): fr/fl = away to the right/left front,
+// sr/sl = out sideways to the right/left; none = the original diagonal path (pathX)
+const PATH = new URLSearchParams(location.search).get('path');
+const PATH_CTRL = (() => {
+  const near = [[-1.5, 44], [-0.8, 30], [0.4, 18], [0.6, 8], [0, 1]];
+  const ways = {
+    fr: [[2.5, -6], [9, -13], [18, -21], [30, -32], [46, -46], [64, -62]],
+    sr: [[5, -2.5], [13, -4.5], [24, -5.5], [40, -6.5], [70, -8]],
+  };
+  const key = PATH ? PATH[0] + 'r' : null, w = key && ways[key];
+  if (!w) return null;
+  const pts = [...near, ...w];
+  return PATH[1] === 'l' ? pts.map(([x, z]) => [-x, z]) : pts;
+})();
+const PATH_PTS = PATH_CTRL ? P2.pathLine(PATH_CTRL, { step: 0.4 }).pts : null;
 const Q = new URLSearchParams(location.search);
 const LAYER = Q.get('layer') || 'all';          // all | back | front | empty (empty: nothing, for the alpha matte)
 const BG = Q.get('bg');                          // front/empty layers: a flat background colour (000000 / ffffff)
@@ -34,14 +49,20 @@ let RES = 1;
 const popup = (pts, paint, o = {}) => inLayer(o.z ?? 0) ? H.popup(pts, paint, { res: RES, ...o }) : { group: new H.THREE.Group() };
 
 const clearPts = (k) => Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, w = 1 + 0.06 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7 + 2); return [CL.x + Math.cos(a) * CL.rx * k * w, CL.z + Math.sin(a) * CL.rz * k * w]; });
-const SHEET = H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, drifts }) => {
+const SHEET = H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts }) => {
   washes([C.wash, C.wash, C.wash, C.washWarm]);
   torn(clearPts(1.05), P2.rgba(C.clearDark, 0.8));
   torn(clearPts(0.97), C.clear, 'rgba(250,240,220,0.3)');
   torn(clearPts(0.55), P2.rgba('#e2d6b0', 0.55), 'rgba(0,0,0,0)');
+  if (PATH_PTS) {
+    torn(bandOf(PATH_PTS, (t) => 1.3 + Math.sin(t * 40) * 0.12), C.path);
+    line(PATH_PTS, 0.7, P2.rgba('#f6ecd0', 0.45));
+    for (const sd of [-1, 1]) line(bandOf(PATH_PTS, 1.5).slice(...(sd < 0 ? [0, PATH_PTS.length] : [PATH_PTS.length])), 0.36, P2.rgba(P2.shade(C.bush, -0.15), 0.25));
+  } else {
   torn(band(pathX, (z) => 1.3 + Math.sin(z * 0.5) * 0.12), C.path);
   ribbon(pathX, 0.7, P2.rgba('#f6ecd0', 0.45), undefined, undefined, 0.2);
   for (const sd of [-1, 1]) ribbon((z) => pathX(z) + sd * (1.5 + Math.sin(z * 0.5) * 0.12), 0.36, P2.rgba(P2.shade(C.bush, -0.15), 0.25), undefined, undefined, 0.15);
+  }
   // leaf litter and grit in the clearing
   for (let k = 0; k < 900; k++) {
     const a = rnd() * 6.283, r = Math.sqrt(rnd()), x = CL.x + Math.cos(a) * CL.rx * r, z = CL.z + Math.sin(a) * CL.rz * r, s = (0.12 + rnd() * 0.16) * ppu;
@@ -86,9 +107,10 @@ function hillock(x, z, { w = 5, h = 5.5, n = 4, col = C.hill, yaw = 0 } = {}) {
     paint: EX.paintHill({ ground: P2.shade(col, -0.2 + k * 0.12), accent: C.cream, ink: C.ink }), z: k * 0.5 }));
   return popup(null, null, { node: layeredCard(layers, H.cardOpts(x, z, 1, null, RES)), height: h, x, z, yaw });
 }
-const pathDist = (x, z) => { let d = 1e9; for (let s = -5; s <= 5; s += 0.25) d = Math.min(d, Math.hypot(x - pathX(z + s), s)); return d; };
+const pathDist = PATH_PTS ? (x, z) => { let d = 1e9; for (const [px, pz] of PATH_PTS) d = Math.min(d, Math.hypot(x - px, z - pz)); return d; }
+  : (x, z) => { let d = 1e9; for (let s = -5; s <= 5; s += 0.25) d = Math.min(d, Math.hypot(x - pathX(z + s), s)); return d; };
 const keepOut = [], mark = (x, z, r) => keepOut.push([x, z, r]);
-const free = (x, z, m = 0) => !inClear(x, z, 1.02) && pathDist(x, z) > 1.8 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
+const free = (x, z, m = 0) => !inClear(x, z, 1.02) && pathDist(x, z) > (PATH_PTS ? 3.6 : 1.8) + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
 const LIFE = { flowers: [] };
 const ORDER = ['bush', 'shrub', 'fern', 'rock', 'stump', 'flowers', 'tuft', 'mushroom', 'fox'];
 function group(x, z, kinds, size = 1, ok = free) {
@@ -137,7 +159,11 @@ function buildWorld() {
     const x = CL.x + Math.cos(a) * CL.rx * 1.06, z = CL.z + Math.sin(a) * CL.rz * 1.12;
     if (pathDist(x, z) > 2.2) group(x, z, kindsFor(3), 0.75, (px, pz) => !inClear(px, pz, 0.98) && pathDist(px, pz) > 1.8);
   }
-  { const z = CL.z - CL.rz - 1.5, x = pathX(z) + 2.6; popup(...K.sign(), { x, z, yaw: -0.2 }); }
+  if (PATH_PTS) {   // the signpost where the path leaves the clearing, on its outer side
+    const j = PATH_PTS.findIndex(([px, pz], i) => i > 0 && pz < CL.z + 0.5 && !inClear(px, pz, 0.9));
+    if (j > 0) { const [px, pz] = PATH_PTS[j], [ax, az] = PATH_PTS[j - 1], tx = px - ax, tz = pz - az, n = Math.hypot(tx, tz) || 1, sd = PATH[1] === 'l' ? 1 : -1;
+      popup(...K.sign(), { x: px + (-tz / n) * 2.6 * sd, z: pz + (tx / n) * 2.6 * sd, yaw: -0.2 }); }
+  } else { const z = CL.z - CL.rz - 1.5, x = pathX(z) + 2.6; popup(...K.sign(), { x, z, yaw: -0.2 }); }
   rnd = P2.rng(505);
   for (let k = 0; k < 4; k++) { const h = (3.4 + rnd() * 2.6) * (k === 1 ? 1.3 : 1), w = h * 0.45; popup(peak(w, h, 0.32 + rnd() * 0.2), EX.paintRock({ stone: P2.shade(C.stone, (rnd() - 0.5) * 0.12), ink: C.ink }, { moss: true }), { x: -24 + k * w * 0.6, z: -9 + (k % 2) * 0.6, yaw: (rnd() - 0.5) * 0.5 }); }
   // 4. the front layer: grass, ferns, flowers and a few bushes right before the lens; the middle kept low

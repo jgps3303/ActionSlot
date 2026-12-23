@@ -149,6 +149,16 @@ public class MapBoardView : MonoBehaviour
         return b;
     }
 
+    /// <summary>
+    /// 第 i 格在棋盤的哪一條邊（畫面上的方位）：0＝左下、1＝左上、2＝右上、3＝右下。
+    /// 角落算進下一條邊的開頭（左角→左上、上角→右上、右角→右下、起點→左下）。
+    /// </summary>
+    public static int EdgeOf(int index, int size)
+    {
+        int e = Mathf.Max(2, size / 4 + 1) - 1;
+        return Mathf.Clamp(index / e, 0, 3);
+    }
+
     /// <summary>環狀第 i 格 → 正方形外圈的格座標（從 (0,0) 沿 +x、+y、-x、-y 繞一圈）。</summary>
     static Vector2Int RingCell(int i, int side)
     {
