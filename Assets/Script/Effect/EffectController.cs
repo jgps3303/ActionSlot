@@ -37,6 +37,7 @@ public class EffectController : MonoBehaviour
         SongPreparing,     // 下回合：抽演奏
         NextTurnSlot,      // 下回合：行動槽
         NextTurnStrength,  // 下回合：臨時力量
+        MithrilArmor,      // 秘銀鎧甲：回合開始獲得格擋值
     }
 
     [System.Serializable]

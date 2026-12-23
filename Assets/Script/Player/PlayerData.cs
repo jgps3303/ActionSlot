@@ -66,6 +66,8 @@ public class PlayerData : Unit
         if (nextStrength != 0)
             effects.Apply(EffectController.EffectId.Strength, nextStrength, 1); // 臨時力量：本回合結束消失
         effects.Remove(EffectController.EffectId.NextTurnStrength);
+        int mithril = Mathf.RoundToInt(effects.Total(EffectController.EffectId.MithrilArmor));
+        if (mithril > 0) GainGuard(mithril);
         base.OnTurnStart(); // 灼傷結算 + 速度倒數
     }
 

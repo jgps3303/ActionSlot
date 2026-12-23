@@ -59,6 +59,7 @@ public static class EffectDefs
         { Id.SongPreparing,    new(EffectKind.Intensity, EffectDecay.Never) },
         { Id.NextTurnSlot,     new(EffectKind.Intensity, EffectDecay.Never) },
         { Id.NextTurnStrength, new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.MithrilArmor,     new(EffectKind.Intensity, EffectDecay.Never) },   // 能力卡：整場戰鬥有效
     };
 
     public static EffectDef Get(Id id) => Table.TryGetValue(id, out var d) ? d : Default;

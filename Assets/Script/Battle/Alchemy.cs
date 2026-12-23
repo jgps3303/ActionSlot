@@ -211,6 +211,13 @@ public static class Alchemy
 
     // ---------- 基礎值 ----------
     /// <summary>本場戰鬥對某元素的基礎值 +n（alchemy_base 指令；"all"＝所有元素）。</summary>
+    /// <summary>素材槽中最新的 n 個元素加上詞條（易燃物／結晶化／液化）。</summary>
+    public static void AddTraitNewest(string trait, int n)
+    {
+        for (int i = Slots.Count - 1; i >= 0 && i >= Slots.Count - n; i--) Slots[i].traits.Add(trait);
+        Changed?.Invoke();
+    }
+
     public static void AddBattleBase(string element, int n)
     {
         foreach (var id in element == "all" ? ElementIds.ToList() : new List<string> { element })
