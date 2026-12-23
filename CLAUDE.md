@@ -19,7 +19,8 @@
 - 無測試、無 CI。DOTween 在 `Assets/Plugins/Demigiant/`。
 - **Unity MCP（2026-12-22 裝好）**：`ai-game-developer`（http://localhost:28252，需 Unity 開著）。可用 `csharp-exec` 開場景/進 Play、
   用 `Camera.main` Render 到 RenderTexture 存 PNG 再 Read 來看畫面。**Unity 不在前景時 Play mode 不會前進**（卡在第 2 幀）：
-  進 Play 後先跑 `Application.runInBackground = true;`。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
+  進 Play 後先跑 `Application.runInBackground = true;`。
+  用 MCP 代打出牌時，`AddToActionSlot(card, enemy)` 之後還要 `SetEnemyTarget(card, enemy)`（目標存在另一張表），漏了＝卡被打出但沒傷害，不是 bug。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
 - `.gitignore` 已忽略 Library/Temp/Logs/csproj/sln；`.meta` 檔保留（要跟著進 git）。
 
 ## 核心迴圈（讀碼入口）
@@ -62,6 +63,7 @@
   `RunManager`（跨場景）持有 `RunState`；戰鬥場景在 `RunManager.Active` 時從冒險取牌組（`BuildBattleDeck` 新複本）、
   HP、骰子，敵人由 `EncounterSpawner` 依 `Encounters.csv`/`Enemies.csv` 生成；**直接開戰鬥場景＝沿用測試設定**。
   規劃見 `MAP_PLAN.md`。
+  **切場景一律用 `SceneFader.Load(scene)`**（2026-12-23）：首次進戰鬥有約 0.6 秒卡頓（場景載入 GC＋首次 JIT），靠淡出黑幕遮住，不要直接 `SceneManager.LoadScene`。
 - 場景結構（2026-11-25 整理）：Canvas（依螢幕縮放，參考 1920×1080）底下分 `Battlefield`（Player、敵人，**全部是 UI**）、
   `TimeLine`、`Buttons`、`Hand`（GameManager＝手牌容器，手牌生成在它底下，**不能搬出 Canvas**）、ThrowUI、confirmButton。
   測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。
