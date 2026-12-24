@@ -13,6 +13,9 @@ public static class UnitArt
     // 解碼過的立牌圖：整個遊戲只解碼一次（原本每場戰鬥都重新解碼約 70ms，而且舊的貼圖沒釋放，會一直累積記憶體）
     static readonly System.Collections.Generic.Dictionary<string, Texture2D> artCache = new System.Collections.Generic.Dictionary<string, Texture2D>();
 
+    /// <summary>取立牌原圖（共用快取；開頭畫面的職業立牌也用這張）。</summary>
+    public static Texture2D Texture(string name) => LoadArt(name);
+
     static Texture2D LoadArt(string name)
     {
         if (artCache.TryGetValue(name, out var cached) && cached != null) return cached;

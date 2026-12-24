@@ -618,3 +618,14 @@ card.SandsOfTime.desc,[消耗] 自身下次行動提前{advance}%,
 card.InstantWork.name,瞬間練成,
 card.InstantWork.desc,[消耗] 觸發一次練成,
 card.InstantWork.upgrade,[保留],
+title.game,Bard,Bard
+title.subtitle,酒館裡的棋盤冒險,A board-game adventure from the tavern
+title.start,開始遊戲,Start
+title.quit,離開遊戲,Quit
+title.choose,選擇你的職業,Choose your class
+title.pickHint,點一下紙卡立牌選擇職業,Click a standee to choose
+title.begin,開始冒險,Begin
+title.class.bard,吟遊詩人,Bard
+title.class.bard.desc,以樂曲作戰：善用前奏、終曲與演奏，安排好行動卡的順序就能打出連段。,"Fights with music: prelude, finale and performance reward a well-ordered action bar."
+title.class.alchemist,鍊金術士,Alchemist
+title.class.alchemist.desc,打出行動卡收集硫磺、秘銀、辰砂三種素材，湊滿三個就會練成強力效果。,"Collects sulfur, mithril and cinnabar from cards; three of them transmute into a powerful effect."

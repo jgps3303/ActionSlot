@@ -21,6 +21,7 @@
   用 `Camera.main` Render 到 RenderTexture 存 PNG 再 Read 來看畫面。**Unity 不在前景時 Play mode 不會前進**（卡在第 2 幀）：
   進 Play 後先跑 `Application.runInBackground = true;`。
   用 MCP 代打出牌時，`AddToActionSlot(card, enemy)` 之後還要 `SetEnemyTarget(card, enemy)`（目標存在另一張表），漏了＝卡被打出但沒傷害，不是 bug。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
+  **Play 中改 C# 會觸發重編譯，元件裡不序列化的狀態（Dictionary、協程）會消失，測出來的結果全是假的**：改完先停 Play、等編譯完再進 Play 測（2026-12-24）。
 - `.gitignore` 已忽略 Library/Temp/Logs/csproj/sln；`.meta` 檔保留（要跟著進 git）。
 
 ## 核心迴圈（讀碼入口）
@@ -64,6 +65,10 @@
   HP、骰子，敵人由 `EncounterSpawner` 依 `Encounters.csv`/`Enemies.csv` 生成；**直接開戰鬥場景＝沿用測試設定**。
   規劃見 `MAP_PLAN.md`。
   **切場景一律用 `SceneFader.Load(scene)`**（2026-12-23）：首次進戰鬥有約 0.6 秒卡頓（場景載入 GC＋首次 JIT），靠淡出黑幕遮住，不要直接 `SceneManager.LoadScene`。
+- 開頭畫面（2026-12-24）：`Title` 場景＝build index 0（場景檔只有一個掛 `Assets/Script/Run/TitleScreen.cs` 的空物件）。
+  紙雕酒館分層圖在 `Resources/Title/`（`tavern_*.png`＋`tavern_layout.json`：每層裁切位置、場景重點的畫面座標），
+  原始場景 `tools/papercraft/tavern_scene.js`（`?layer=` 分層、黑白底兩張算透明度）。選職業 → `RunManager.NewRun(deckId)` → `SceneFader.Load(Map)`；
+  音效是 `TitleAudio.cs` 程式合成的暫代。新增職業：`TitleScreen.Classes` 加一筆＋Text.csv 的 `title.class.*`。
 - 場景結構（2026-11-25 整理）：Canvas（依螢幕縮放，參考 1920×1080）底下分 `Battlefield`（Player、敵人，**全部是 UI**）、
   `TimeLine`、`Buttons`、`Hand`（GameManager＝手牌容器，手牌生成在它底下，**不能搬出 Canvas**）、ThrowUI、confirmButton。
   測試用 HUD（`BattleHUD`）與暫代卡面都在執行時生成，不在場景裡。
@@ -112,6 +117,8 @@
   `??`/`?.` 判斷不到。用 `TryGetComponent` 或 `== null`（2026-11-25 連續踩三次）。
 - UI 小坑（2026-12-22）：`Text.resizeTextForBestFit` 對中文 OS 字型常誤縮到最小值，卡面說明改用 `CardView.FitDesc()` 自己量；
   子 Canvas 的 `sortingOrder` 要在 `overrideSorting = true` **之後**設，先設會被重置成 0（卡片會畫到背景後面消失）。
+- **同一個 sortingOrder 的半透明 SpriteRenderer 會被 URP 2D 併成一批，顏色（透明度）跟著共用**（2026-12-24 開頭畫面踩到：
+  一張淡入，另一張 alpha=0 的也一起現身）。每層給不同 order，透明時直接 `enabled = false`。
 - `CardData` 基底建構子先於子類別建構子執行：**不要在基底建構子讀子類別數值**
   （原始值快照已改到 `TempUpgrade()` 生效前）。多段攻擊每段用 `ApplyHit()`，
   不要在外層迴圈再呼叫會自帶迴圈的 `ApplyEffects(p,e)`。
