@@ -203,7 +203,7 @@ def check_battle_commands(script, where, ctx):
             tgt = lambda x: x in ALCHEMY_TARGETS or x in els
             if name == 'element_add':
                 bits = [b.strip() for b in a(0).split('+')]
-                if bits[0] not in els or any(not re.fullmatch(r'[+-]?\d+', b) and b not in trs for b in bits[1:]):
+                if (bits[0] not in els and bits[0] != 'Random') or any(not re.fullmatch(r'[+-]?\d+', b) and b not in trs for b in bits[1:]):
                     err(f'{where}：element_add「{a(0)}」寫法為 元素+詞條+數字（例 A+Active+2）')
             elif name == 'element_discard':
                 if a(0) and not tgt(a(0)): err(f'{where}：element_discard 的對象「{a(0)}」應為 oldest/newest/all/元素')
@@ -298,7 +298,7 @@ def check_alchemy(cards, ctx, tmap):
             for part in filter(None, (x.strip() for x in (c.get(col) or '').split('|'))):
                 bits = [b.strip() for b in part.split('+')]
                 if bits[0] == 'Stone' and len(bits) == 1: continue
-                if bits[0] not in elements: err(f'Cards.csv：{c["id"]} 的 {col}「{part}」元素不在 AlchemyElements.csv')
+                if bits[0] not in elements and bits[0] != 'Random': err(f'Cards.csv：{c["id"]} 的 {col}「{part}」元素不在 AlchemyElements.csv（Random＝隨機元素）')
                 for t in bits[1:]:
                     if re.fullmatch(r'[+-]?\d+', t): continue   # A+2＝基礎值加成
                     if t not in traits or t == 'Stone': err(f'Cards.csv：{c["id"]} 的 {col}「{part}」詞條「{t}」不在 AlchemyTraits.csv')

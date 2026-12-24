@@ -21,7 +21,9 @@ public class BattleHUD : MonoBehaviour
     ActionBarManager abm;
     DiceManager dice;
     GameObject pilePanel;
-    Text pileTitle, pileEmpty;
+    Text pileTitle, pileEmpty, pileHint;
+    /// <summary>選牌模式（回溯、水銀鏡）：非 null 時點格子＝選這張，不能關閉面板。</summary>
+    System.Action<CardData> pickCallback;
     RectTransform pileContent, previewSlot;
     ScrollRect pileScroll;
     RectTransform tooltip;
@@ -106,7 +108,7 @@ public class BattleHUD : MonoBehaviour
             discardBtnText.text = $"{T("ui.discardPile")}  {dm.currentDeck.throwPile.Count}";
             exhaustBtnText.text = $"{T("ui.exhaustPile")}  {dm.exhaustPile.Count + dm.consumable.Count}";
         }
-        if (pilePanel.activeSelf && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
+        if (pilePanel.activeSelf && pickCallback == null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))) pilePanel.SetActive(false);
         if (Input.GetKeyDown(KeyCode.F9)) Loc.Cycle();   // 開發用：切換語言
         DebugKeys();
         RefreshOrderPanel();
@@ -121,7 +123,8 @@ public class BattleHUD : MonoBehaviour
     void ShowPile(PileKind kind)
     {
         var dm = DeckManager.Instance;
-        if (dm == null) return;
+        if (dm == null || pickCallback != null) return;
+        pileHint.text = T("ui.closeHint");
         var cards = new List<CardData>();
         string title;
         switch (kind)
@@ -151,6 +154,41 @@ public class BattleHUD : MonoBehaviour
 
         pilePanel.SetActive(true);
         pilePanel.transform.SetAsLastSibling();
+    }
+
+    // ---------- 選牌（卡牌效果要玩家選一張：回溯、水銀鏡） ----------
+    public static bool IsPicking => Instance != null && Instance.pickCallback != null;
+    /// <summary>牌堆／選牌面板開著（其他覆蓋式面板如練成素材要讓開）。</summary>
+    public static bool PileOpen => Instance != null && Instance.pilePanel != null && Instance.pilePanel.activeSelf;
+
+    /// <summary>打開選牌面板（每張分開列出，不歸併）。沒有可選的牌回傳 false（不會呼叫 onPick）。
+    /// 出牌結算會等到選完（ActionBarManager 看 IsPicking）。</summary>
+    public static bool PickCard(List<CardData> cards, string title, System.Action<CardData> onPick)
+    {
+        cards = cards?.Where(c => c != null).ToList();
+        if (Instance == null || onPick == null || cards == null || cards.Count == 0) return false;
+        var h = Instance;
+        h.pileTitle.text = title;
+        h.pileHint.text = Loc.Get("ui.pickHint", "點選一張行動卡");
+        h.pileEmpty.gameObject.SetActive(false);
+        for (int i = h.pileContent.childCount - 1; i >= 0; i--) Destroy(h.pileContent.GetChild(i).gameObject);
+        h.ClearPreview();
+        foreach (var c in cards) h.AddPileCell(c, 1);
+        h.pileScroll.verticalNormalizedPosition = 1f;
+        h.pickCallback = onPick;
+        h.pilePanel.SetActive(true);
+        h.pilePanel.transform.SetAsLastSibling();
+        return true;
+    }
+
+    /// <summary>選定（格子點擊；測試時也可直接呼叫）。</summary>
+    public static void Pick(CardData data)
+    {
+        if (Instance == null || Instance.pickCallback == null) return;
+        var cb = Instance.pickCallback;
+        Instance.pickCallback = null;
+        Instance.pilePanel.SetActive(false);
+        cb(data);
     }
 
     const float CellScale = 0.75f;
@@ -203,7 +241,11 @@ public class BattleHUD : MonoBehaviour
     {
         public BattleHUD hud; public CardData data;
         public void OnPointerEnter(PointerEventData e) => hud.ShowPreview(data);
-        public void OnPointerClick(PointerEventData e) => hud.ShowPreview(data);
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (hud.pickCallback != null) Pick(data);
+            else hud.ShowPreview(data);
+        }
     }
 
     static Color TypeColor(CardType t) =>
@@ -215,7 +257,7 @@ public class BattleHUD : MonoBehaviour
         Stretch(dim);
         var dimImg = dim.gameObject.AddComponent<Image>();
         dimImg.color = new Color(0, 0, 0, 0.6f);
-        dim.gameObject.AddComponent<Button>().onClick.AddListener(() => pilePanel.SetActive(false));
+        dim.gameObject.AddComponent<Button>().onClick.AddListener(() => { if (pickCallback == null) pilePanel.SetActive(false); });
 
         var box = Child("Box", dim);
         box.sizeDelta = new Vector2(1560, 900);
@@ -224,7 +266,7 @@ public class BattleHUD : MonoBehaviour
 
         pileTitle = Label(box, 32, TextAnchor.UpperLeft, FontStyle.Bold);
         Stretch(pileTitle.rectTransform, new Vector2(28, 0), new Vector2(-28, -18)); PaperUI.InkText(pileTitle);
-        var hint = Label(box, 16, TextAnchor.UpperRight);
+        var hint = pileHint = Label(box, 16, TextAnchor.UpperRight);
         Stretch(hint.rectTransform, new Vector2(28, 0), new Vector2(-28, -26));
         PaperUI.InkText(hint, PaperUI.InkSoft);
         hint.text = T("ui.closeHint");
@@ -789,6 +831,8 @@ public class BattleHUD : MonoBehaviour
             string left = dur < 0 ? Loc.Get("ui.permanent", "永久") : Loc.Format("ui.turnsLeft", "剩餘 {n} 回合", ("n", dur));
             tip = def.kind == EffectKind.Duration ? $"{name}\n{left}"
                 : $"{name} {value}" + (dur > 0 ? "\n" + Loc.Format("ui.someExpire", "（其中有效果 {n} 回合後到期）", ("n", dur)) : "");
+            string desc = T($"effect.{id}.desc", "");   // 能力卡等效果的說明（Text.csv effect.<Id>.desc，{n}＝數值）
+            if (desc != "") tip += "\n" + desc.Replace("{n}", value);
         }
 
         public void OnPointerEnter(PointerEventData e) { hud.TooltipOwner = this; hud.ShowTooltip(tip, e.position); }

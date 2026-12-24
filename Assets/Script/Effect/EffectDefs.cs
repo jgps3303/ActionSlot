@@ -60,6 +60,25 @@ public static class EffectDefs
         { Id.NextTurnSlot,     new(EffectKind.Intensity, EffectDecay.Never) },
         { Id.NextTurnStrength, new(EffectKind.Intensity, EffectDecay.Never) },
         { Id.MithrilArmor,     new(EffectKind.Intensity, EffectDecay.Never) },   // 能力卡：整場戰鬥有效
+
+        // 鍊金術士能力卡：整場戰鬥有效（AlchemyPowers 讀取）
+        { Id.Formula,          new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.TransmuteCircle,  new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.GateOfTruth,      new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.Crucible,         new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.Furnace,          new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.Goggles,          new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.SulfurHeart,      new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.SilverWard,       new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.Adamant,          new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.MithrilHeart,     new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.LivingMetal,      new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.MercuryFlow,      new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.MercuryFlowPlus,  new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.AlchemistsHour,   new(EffectKind.Intensity, EffectDecay.Never) },
+        { Id.PerpetualMotion,  new(EffectKind.Intensity, EffectDecay.Never) },
+        // 反傷：自己回合給 1 回合 → 下次自己回合開始時消失（＝撐過敵人們的這一輪）
+        { Id.Thorns,           new(EffectKind.Intensity, EffectDecay.TurnStart) },
     };
 
     public static EffectDef Get(Id id) => Table.TryGetValue(id, out var d) ? d : Default;

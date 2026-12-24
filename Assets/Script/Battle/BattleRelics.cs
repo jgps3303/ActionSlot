@@ -47,7 +47,7 @@ public class BattleRelics : MonoBehaviour
 
 /// <summary>
 /// 戰鬥中的效果指令（遺物用；寫法同 RunCommands：名稱(參數); …）。
-/// guard(n) 格擋值、draw(n) 抽牌、heal(n|n%) 回復、slot(n) 臨時行動槽（玩家回合中＝本回合，否則＝下回合）、
+/// guard(n) 格擋值、draw(n) 抽牌（出牌結算中＝下回合多抽）、heal(n|n%) 回復、slot(n) 臨時行動槽（玩家回合出牌前＝本回合，否則＝下回合）、
 /// effect(效果, 值[, 回合[, self|enemies]]) 上 buff/debuff、damage_all(n) 對所有敵人造成傷害、lose_hp(n) 自身失去 HP（無視格擋）、
 /// advance(n[, self|enemies|all]) 提前 n%（負數＝推遲，照推遲規則：別人推的最多到 0%）、
 /// start(n[, self|enemies|all]) 開場起點設為 n%（只在 battle_start 用；可為負數＝從推遲區起跑，不受推遲規則限制）。
@@ -75,7 +75,14 @@ public static class BattleCommands
             switch (c.name)
             {
                 case "guard": p.health.GainGuard(V(0)); break;
-                case "draw": FindAnyDeck()?.AddCard(V(0)); break;
+                case "draw":
+                {
+                    // 出牌結算中抽到的牌回合結束就會被丟掉 → 改成下回合多抽（和卡牌的「抽N張」一致）
+                    var abm = UnityEngine.Object.FindAnyObjectByType<ActionBarManager>();
+                    if (abm != null && abm.IsExecuting) p.TurnAddCard(V(0));
+                    else { var dm = FindAnyDeck(); if (dm != null) dm.AddCard(V(0)); }
+                    break;
+                }
                 case "heal":
                 {
                     string a = A(0);
@@ -87,7 +94,8 @@ public static class BattleCommands
                 {
                     var tl = TimeLineManager.Instance;
                     var abm = UnityEngine.Object.FindAnyObjectByType<ActionBarManager>();
-                    if (tl != null && tl.CurrentActor == p.gameObject && abm != null) abm.turnBonusSlot += V(0);
+                    // 出牌結算中給的行動槽本回合已用不到（結算完會歸零）→ 算下回合
+                    if (tl != null && tl.CurrentActor == p.gameObject && abm != null && !abm.IsExecuting) abm.turnBonusSlot += V(0);
                     else p.effects.Apply(EffectController.EffectId.NextTurnSlot, V(0));
                     break;
                 }

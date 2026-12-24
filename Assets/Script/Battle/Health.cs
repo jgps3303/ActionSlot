@@ -65,12 +65,21 @@ public class Health : MonoBehaviour
             finalDamage += stacks * 2;
         }
 
+        bool fullyBlocked = finalDamage > 0 && Guard >= finalDamage;
         if (Guard >= finalDamage) Guard -= finalDamage;
         else
         {
             int over = finalDamage - Guard;
             Guard = 0;
             SetHpInternal(HP - over);
+        }
+
+        // 鍊金術士：攻擊被格擋值完全擋下（銀之庇護）、反射鏡反傷（反傷不帶攻擊者，避免互相反彈）
+        if (attacker != null && fullyBlocked) AlchemyPowers.OnFullyBlocked(this);
+        if (attacker != null && attacker != gameObject && effects != null && effects.Has(EffectController.EffectId.Thorns))
+        {
+            int thorns = Mathf.RoundToInt(effects.Total(EffectController.EffectId.Thorns));
+            if (thorns > 0 && attacker.TryGetComponent<Health>(out var ah) && ah.HP > 0) ah.TakeDamage(thorns);
         }
 
         if (attacker != null && effects != null && effects.Has(EffectController.EffectId.FireArmor))
@@ -93,6 +102,9 @@ public class Health : MonoBehaviour
 
     public void GainGuard(int amount)
     {
+        // 精金：每次獲得格擋值時額外獲得
+        if (amount > 0 && effects != null && effects.Has(EffectController.EffectId.Adamant))
+            amount += Mathf.RoundToInt(effects.Total(EffectController.EffectId.Adamant));
         if (effects != null && effects.Has(EffectController.EffectId.ArmorBreak))
             amount = Mathf.RoundToInt(amount * 0.75f);
 

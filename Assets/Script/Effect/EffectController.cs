@@ -38,6 +38,23 @@ public class EffectController : MonoBehaviour
         NextTurnSlot,      // 下回合：行動槽
         NextTurnStrength,  // 下回合：臨時力量
         MithrilArmor,      // 秘銀鎧甲：回合開始獲得格擋值
+        // --- 鍊金術士能力卡（AlchemyPowers.cs 讀取） ---
+        Formula,           // 配方書：每回合第一次練成後抽牌
+        TransmuteCircle,   // 煉成陣：回合開始素材槽滿則練成
+        GateOfTruth,       // 真理之門：練成後獲得隨機元素
+        Crucible,          // 坩堝：素材槽 +N 格
+        Furnace,           // 熔爐：練成後對所有敵人造成傷害
+        Goggles,           // 護目鏡：不穩定不再自損
+        SulfurHeart,       // 硫磺之心：獲得硫磺時對隨機敵人造成傷害
+        Thorns,            // 反射鏡：直到下次行動前，受到攻擊時反傷
+        SilverWard,        // 銀之庇護：攻擊被格擋值完全擋下時獲得秘銀
+        Adamant,           // 精金：獲得格擋值時額外獲得
+        MithrilHeart,      // 秘銀之心：獲得秘銀時獲得格擋值
+        LivingMetal,       // 活體金屬：回合結束格擋值夠高則獲得秘銀（活性）
+        MercuryFlow,       // 水銀之流：回合開始獲得辰砂
+        MercuryFlowPlus,   // 水銀之流+：回合開始獲得辰砂（活性）
+        AlchemistsHour,    // 賢者之時：練成後自身提前
+        PerpetualMotion,   // 永動機：每回合第一次練成後，下回合行動槽
     }
 
     [System.Serializable]

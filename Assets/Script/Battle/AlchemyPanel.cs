@@ -11,9 +11,11 @@ public class AlchemyPanel : MonoBehaviour
 {
     static AlchemyPanel instance;
     RectTransform root, box;
-    readonly RectTransform[] slots = new RectTransform[Alchemy.SlotCount];
+    Canvas canvas;
+    readonly RectTransform[] slots = new RectTransform[Alchemy.MaxSlots];   // 坩堝可加格：先建滿，依 SlotCount 顯示
     RectTransform stoneSlot;
     Text preview;
+    int shownSlots = -1;
     float nextCheck;
 
     public static void Ensure()
@@ -29,6 +31,7 @@ public class AlchemyPanel : MonoBehaviour
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // 跟戰鬥主畫布一致（BattleLayout）
         instance = go.AddComponent<AlchemyPanel>();
         instance.root = (RectTransform)go.transform;
+        instance.canvas = canvas;
         instance.Build();
     }
 
@@ -38,7 +41,7 @@ public class AlchemyPanel : MonoBehaviour
         box = New("Box", root);
         box.anchorMin = box.anchorMax = box.pivot = new Vector2(0, 1);
         box.anchoredPosition = new Vector2(24, -24);
-        box.sizeDelta = new Vector2(380, 190);
+        box.sizeDelta = new Vector2(BoxWidth(Alchemy.ComboSize), 190);
         PaperUI.Panel(box.gameObject.AddComponent<Image>(), PaperUI.Paper);
         var title = PaperUI.InkText(Label(box, 22, TextAnchor.UpperLeft));
         title.rectTransform.offsetMin = new Vector2(14, 0); title.rectTransform.offsetMax = new Vector2(-14, -8);
@@ -54,7 +57,7 @@ public class AlchemyPanel : MonoBehaviour
         }
         stoneSlot = New("Stone", box);
         stoneSlot.anchorMin = stoneSlot.anchorMax = stoneSlot.pivot = new Vector2(0, 1);
-        stoneSlot.anchoredPosition = new Vector2(14 + 3 * 92 + 8, -42);
+        stoneSlot.anchoredPosition = new Vector2(14 + Alchemy.ComboSize * 92 + 8, -42);
         stoneSlot.sizeDelta = new Vector2(70, 84);
         PaperUI.Panel(stoneSlot.gameObject.AddComponent<Image>(), PaperUI.Kraft);
         PaperUI.LightText(Label(stoneSlot, 16, TextAnchor.MiddleCenter));
@@ -77,6 +80,9 @@ public class AlchemyPanel : MonoBehaviour
 
     void Update()
     {
+        // 牌堆／選牌面板開著時讓開（這個畫布是覆蓋式、排序較高，會蓋住面板標題）
+        bool hide = BattleHUD.PileOpen;
+        if (canvas.enabled == hide) canvas.enabled = !hide;
         // 有鍊金術士的卡（或已經有素材）才顯示；每 0.5 秒檢查一次
         if (box.gameObject.activeSelf || Time.unscaledTime < nextCheck) return;
         nextCheck = Time.unscaledTime + 0.5f;
@@ -85,9 +91,23 @@ public class AlchemyPanel : MonoBehaviour
         if (show) { box.gameObject.SetActive(true); Refresh(); }
     }
 
+    static float BoxWidth(int n) => 14 + n * 92 + 8 + 70 + 14;
+
+    /// <summary>素材槽格數變了（坩堝）：顯示對應格數、賢者之石格跟著往右移、面板加寬。</summary>
+    void LayoutSlots()
+    {
+        int n = Alchemy.SlotCount;
+        if (n == shownSlots) return;
+        shownSlots = n;
+        for (int i = 0; i < slots.Length; i++) slots[i].gameObject.SetActive(i < n);
+        stoneSlot.anchoredPosition = new Vector2(14 + n * 92 + 8, -42);
+        box.sizeDelta = new Vector2(BoxWidth(n), box.sizeDelta.y);
+    }
+
     void Refresh()
     {
         if (box == null) return;
+        LayoutSlots();
         for (int i = 0; i < slots.Length; i++)
         {
             var img = slots[i].GetComponent<Image>();
@@ -104,7 +124,7 @@ public class AlchemyPanel : MonoBehaviour
             else { img.color = new Color32(178, 150, 108, 70); txt.text = ""; }
         }
         // 下一個放進來會擠掉最左邊：滿格時最左邊稍微變暗提示
-        if (Alchemy.Slots.Count == Alchemy.SlotCount) slots[0].GetComponent<Image>().color *= new Color(0.8f, 0.8f, 0.8f, 1f);
+        if (Alchemy.IsFull) slots[0].GetComponent<Image>().color *= new Color(0.8f, 0.8f, 0.8f, 1f);
 
         var simg = stoneSlot.GetComponent<Image>();
         simg.color = Alchemy.Stone ? PaperUI.Gold : new Color32(178, 150, 108, 70);

@@ -20,7 +20,8 @@
 - **Unity MCP（2026-12-22 裝好）**：`ai-game-developer`（http://localhost:28252，需 Unity 開著）。可用 `csharp-exec` 開場景/進 Play、
   用 `Camera.main` Render 到 RenderTexture 存 PNG 再 Read 來看畫面。**Unity 不在前景時 Play mode 不會前進**（卡在第 2 幀）：
   進 Play 後先跑 `Application.runInBackground = true;`。
-  用 MCP 代打出牌時，`AddToActionSlot(card, enemy)` 之後還要 `SetEnemyTarget(card, enemy)`（目標存在另一張表），漏了＝卡被打出但沒傷害，不是 bug。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
+  用 MCP 代打出牌時，`AddToActionSlot(card, enemy)` 之後還要 `SetEnemyTarget(card, enemy)`（目標存在另一張表），漏了＝卡被打出但沒傷害，不是 bug。
+  剛用 `CreateCardInstance` 生成的手牌**同一幀不能入槽**（CardAction 還沒 Start，`AddToActionSlot` 會 NullReference）：分兩次呼叫。測試用改場景欄位後要 `OpenScene` 重開還原，別存檔。
   **Play 中改 C# 會觸發重編譯，元件裡不序列化的狀態（Dictionary、協程）會消失，測出來的結果全是假的**：改完先停 Play、等編譯完再進 Play 測（2026-12-24）。
 - `.gitignore` 已忽略 Library/Temp/Logs/csproj/sln；`.meta` 檔保留（要跟著進 git）。
 
@@ -103,6 +104,11 @@
   周邊接口：戰鬥指令 `element_add/element_discard/element_base/element_trait/alchemy_base/transmute`、詞條 `on_discard`、
   遺物時機 `element_discarded/transmute`、遺物 `stat(alchemy_base_A, n)`、C# 事件 `Alchemy.Discarded/Transmuted`；遺物表 `class` 欄＝角色限定。
   冒險角色 `RunState.character` 由起始牌組決定，獎勵/商店只出該角色的卡。
+  **能力卡**＝玩家身上的 EffectId，觸發寫在 `Battle/AlchemyPowers.cs`（回合開始/結束、獲得元素、練成後、攻擊被完全擋下）；
+  練成選項 `TransmuteOptions`（重複／傷害倍率／回填造成傷害）、坩堝讓 `Alchemy.SlotCount` 可變（組合看最新 3 個）。94 張設計與實作紀錄在 `ALCHEMIST_CARDS.md`。
+- **出牌結算中的「抽牌／選牌」都落在下回合**（2026-12-24）：結算完回合就結束、手牌全丟。卡牌「抽N張」＝`TurnAddCard`（下回合多抽）；
+  戰鬥指令 `draw`/`slot` 在 `ActionBarManager.IsExecuting` 時自動改成下回合。要玩家選牌用 `BattleHUD.PickCard`（結算會等選完），
+  選到的牌用 `DeckManager.QueueCreateCardToHandNextTurn` 放進下回合手牌；暫時減格數用 `CardData.costMod`。
 
 ## 已知風險區（改這些要加倍小心）
 

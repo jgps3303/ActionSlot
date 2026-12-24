@@ -68,12 +68,14 @@ public class PlayerData : Unit
         effects.Remove(EffectController.EffectId.NextTurnStrength);
         int mithril = Mathf.RoundToInt(effects.Total(EffectController.EffectId.MithrilArmor));
         if (mithril > 0) GainGuard(mithril);
+        AlchemyPowers.OnTurnStart(this);   // 鍊金術士能力卡：水銀之流、煉成陣（本回合練成計數歸零）
         base.OnTurnStart(); // 灼傷結算 + 速度倒數
     }
 
     public override void OnTurnEnd()
     {
         base.OnTurnEnd(); // 效果回合倒數
+        AlchemyPowers.OnTurnEnd(this);     // 鍊金術士能力卡：活體金屬
         if (performing)
         {
             SongDuration--;

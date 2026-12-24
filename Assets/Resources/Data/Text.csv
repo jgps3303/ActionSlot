@@ -629,3 +629,148 @@ title.class.bard,吟遊詩人,Bard
 title.class.bard.desc,以樂曲作戰：善用前奏、終曲與演奏，安排好行動卡的順序就能打出連段。,"Fights with music: prelude, finale and performance reward a well-ordered action bar."
 title.class.alchemist,鍊金術士,Alchemist
 title.class.alchemist.desc,打出行動卡收集硫磺、秘銀、辰砂三種素材，湊滿三個就會練成強力效果。,"Collects sulfur, mithril and cinnabar from cards; three of them transmute into a powerful effect."
+card.LabNotes.name,實驗筆記,
+card.LabNotes.desc,下回合額外抽取{draw}張行動卡，並捨棄{magic}張行動卡,
+card.ReagentRack.name,試劑架,
+card.ReagentRack.desc,素材的元素種類隨機決定,
+card.Beaker.name,燒杯,
+card.Beaker.desc,造成{damage}點傷害；素材槽已滿時，額外造成{magic}點傷害,
+card.StirRod.name,攪拌棒,
+card.StirRod.desc,造成{damage}點傷害，把最舊的元素移到最新,
+card.Convert.name,元素轉化,
+card.Convert.desc,最新的元素轉成下一種（硫磺→秘銀→辰砂→硫磺）,
+card.Convert.upgrade,抽{draw}張行動卡,
+card.ChainReaction.name,連鎖反應,
+card.ChainReaction.desc,觸發一次練成；若觸發組合效果，抽{draw}張行動卡,
+card.Alkahest.name,萬能溶劑,
+card.Alkahest.desc,素材槽中所有元素變成最新元素的種類,
+card.Formula.name,配方書,
+card.Formula.desc,每回合第一次練成後，抽{magic}張行動卡,
+card.Formula.upgrade,[固有],
+card.TransmuteCircle.name,煉成陣,
+card.TransmuteCircle.desc,回合開始時，若素材槽已滿，觸發一次練成,
+card.GrandWork.name,大練成,
+card.GrandWork.desc,[消耗] 觸發一次練成，再用同一組素材練成一次,
+card.GateOfTruth.name,真理之門,
+card.GateOfTruth.desc,每次練成後，獲得{magic}個隨機元素,
+card.Crucible.name,坩堝,
+card.Crucible.desc,素材槽+{magic}格（超過3格時，組合依最新的3個元素判定）,
+card.Crucible.upgrade,[固有],
+card.Saltpeter.name,硝石,
+card.Saltpeter.desc,造成{damage}點傷害；素材槽中每有1個硫磺，傷害+{magic},
+card.Detonate.name,引爆,
+card.Detonate.desc,捨棄素材槽中所有硫磺，每捨棄1個，對所有敵人造成{damage}點傷害,
+card.Brimstone.name,硫火,
+card.Brimstone.desc,造成{damage}點傷害；本回合練成過，則給予目標{duration}回合易傷,
+card.Corrode.name,腐蝕,
+card.Corrode.desc,造成{damage}點傷害{hits}次，每段給予目標{magic}層弱點,
+card.Furnace.name,熔爐,
+card.Furnace.desc,每次練成後，對所有敵人造成{magic}點傷害,
+card.Goggles.name,護目鏡,
+card.Goggles.desc,不穩定不再讓你失去HP,
+card.Goggles.upgrade,[固有],
+card.KaBoom.name,轟！！,
+card.KaBoom.desc,[消耗] 觸發一次練成，本次練成的傷害翻倍,
+card.Hellfire.name,地獄火,
+card.Hellfire.desc,對所有敵人造成「其灼傷層數×{magic}」點傷害，不清除灼傷,
+card.AlchemyBomb.name,鍊金炸彈,
+card.AlchemyBomb.desc,造成「本場戰鬥捨棄的元素數×{magic}」點傷害,
+card.SulfurHeart.name,硫磺之心,
+card.SulfurHeart.desc,每獲得1個硫磺，對隨機敵人造成{magic}點傷害,
+card.ShieldBash.name,盾擊,
+card.ShieldBash.desc,造成等同目前格擋值{magic}%的傷害,
+card.Alloy.name,合金,
+card.Alloy.desc,獲得{guard}點格擋值；素材槽中每有1個秘銀，額外獲得{magic}點,
+card.Mirror.name,反射鏡,
+card.Mirror.desc,獲得{guard}點格擋值；直到下次行動前，受到攻擊時對攻擊者造成{magic}點傷害,
+card.Solidify.name,凝固,
+card.Solidify.desc,捨棄所有元素，每捨棄1個獲得{magic}點格擋值,
+card.MithrilHammer.name,秘銀錘,
+card.MithrilHammer.desc,造成等同目前格擋值的傷害,
+card.Inert.name,惰性,
+card.Inert.desc,本回合下一次練成時，參與的秘銀練成後留在素材槽,
+card.Inert.upgrade,抽{draw}張行動卡,
+card.SilverWard.name,銀之庇護,
+card.SilverWard.desc,攻擊被格擋值完全擋下時，獲得{magic}個秘銀,
+card.Neutralize.name,中和,
+card.Neutralize.desc,獲得{guard}點格擋值，移除自身{magic}種負面效果,
+card.Adamant.name,精金,
+card.Adamant.desc,每次獲得格擋值時，額外獲得{magic}點,
+card.Fortress.name,銀色堡壘,
+card.Fortress.desc,獲得「本場戰鬥練成次數×{magic}」點格擋值,
+card.MithrilHeart.name,秘銀之心,
+card.MithrilHeart.desc,每獲得1個秘銀，獲得{magic}點格擋值,
+card.MirrorWork.name,鏡像練成,
+card.MirrorWork.desc,[消耗] 觸發一次練成，獲得等同本次練成造成傷害的格擋值,
+card.LivingMetal.name,活體金屬,
+card.LivingMetal.desc,回合結束時，若格擋值≥{magic2}，獲得{magic}個秘銀（活性）,
+card.MercuryFlow.name,水銀之流,
+card.MercuryFlow.desc,回合開始時，獲得{magic}個辰砂,
+card.MercuryFlow.upgrade,辰砂帶有活性,
+card.Rewind.name,回溯,
+card.Rewind.desc,從棄牌堆選擇1張行動卡，下回合加入手牌,
+card.Experiment.name,連續實驗,
+card.Experiment.desc,抽{draw}張行動卡；其中帶素材的行動卡，在手中時佔用格數-{magic},
+card.Amalgam.name,汞齊,
+card.Amalgam.desc,造成{damage}點傷害；素材槽中每有1個辰砂，自身下次行動提前{advance}%,
+card.AlchemistsHour.name,賢者之時,
+card.AlchemistsHour.desc,每次練成後，自身提前{advance}%,
+card.PerpetualMotion.name,永動機,
+card.PerpetualMotion.desc,每回合第一次練成後，下回合獲得額外{magic}行動槽,
+card.PerpetualMotion.upgrade,[固有],
+card.QuicksilverMirror.name,水銀鏡,
+card.QuicksilverMirror.desc,選擇1張手牌，下回合將它的複製加入手牌（複製品帶有[消耗]）,
+effect.Formula.short,配,Fo
+effect.Formula.name,配方書,Formula
+effect.Formula.desc,每回合第一次練成後，抽{n}張行動卡,"After your first transmutation each turn, draw {n}."
+effect.TransmuteCircle.short,陣,Tr
+effect.TransmuteCircle.name,煉成陣,Transmutation Circle
+effect.TransmuteCircle.desc,回合開始時，若素材槽已滿，觸發一次練成,"At turn start, if the material slots are full, transmute."
+effect.GateOfTruth.short,門,Ga
+effect.GateOfTruth.name,真理之門,Gate of Truth
+effect.GateOfTruth.desc,每次練成後，獲得{n}個隨機元素,"After each transmutation, gain {n} random element(s)."
+effect.Crucible.short,坩,Cr
+effect.Crucible.name,坩堝,Crucible
+effect.Crucible.desc,素材槽+{n}格（組合依最新的3個元素判定）,+{n} material slot(s) (combos use the newest 3).
+effect.Furnace.short,爐,Fu
+effect.Furnace.name,熔爐,Furnace
+effect.Furnace.desc,每次練成後，對所有敵人造成{n}點傷害,"After each transmutation, deal {n} damage to all enemies."
+effect.Goggles.short,鏡,Go
+effect.Goggles.name,護目鏡,Goggles
+effect.Goggles.desc,不穩定不再讓你失去HP,Unstable no longer makes you lose HP.
+effect.SulfurHeart.short,硫,Su
+effect.SulfurHeart.name,硫磺之心,Sulfur Heart
+effect.SulfurHeart.desc,每獲得1個硫磺，對隨機敵人造成{n}點傷害,"Whenever you gain a Sulfur, deal {n} damage to a random enemy."
+effect.Thorns.short,刺,Th
+effect.Thorns.name,反傷,Thorns
+effect.Thorns.desc,受到攻擊時，對攻擊者造成{n}點傷害（下次行動時消失）,"When attacked, deal {n} damage to the attacker (ends on your next turn)."
+effect.SilverWard.short,庇,Si
+effect.SilverWard.name,銀之庇護,Silver Ward
+effect.SilverWard.desc,攻擊被格擋值完全擋下時，獲得{n}個秘銀,"When an attack is fully blocked, gain {n} Mithril."
+effect.Adamant.short,精,Ad
+effect.Adamant.name,精金,Adamant
+effect.Adamant.desc,每次獲得格擋值時，額外獲得{n}點,"Whenever you gain Guard, gain {n} more."
+effect.MithrilHeart.short,心,Mi
+effect.MithrilHeart.name,秘銀之心,Mithril Heart
+effect.MithrilHeart.desc,每獲得1個秘銀，獲得{n}點格擋值,"Whenever you gain a Mithril, gain {n} Guard."
+effect.LivingMetal.short,活,Li
+effect.LivingMetal.name,活體金屬,Living Metal
+effect.LivingMetal.desc,回合結束時，若格擋值達到門檻，獲得{n}個秘銀（活性）,"At turn end, if your Guard meets the threshold, gain {n} Active Mithril."
+effect.MercuryFlow.short,汞,Me
+effect.MercuryFlow.name,水銀之流,Mercury Flow
+effect.MercuryFlow.desc,回合開始時，獲得{n}個辰砂,"At turn start, gain {n} Cinnabar."
+effect.MercuryFlowPlus.short,汞,Me
+effect.MercuryFlowPlus.name,水銀之流+,Mercury Flow+
+effect.MercuryFlowPlus.desc,回合開始時，獲得{n}個辰砂（活性）,"At turn start, gain {n} Active Cinnabar."
+effect.AlchemistsHour.short,時,Al
+effect.AlchemistsHour.name,賢者之時,Alchemist's Hour
+effect.AlchemistsHour.desc,每次練成後，自身提前{n}%,"After each transmutation, advance yourself {n}%."
+effect.PerpetualMotion.short,永,Pe
+effect.PerpetualMotion.name,永動機,Perpetual Motion
+effect.PerpetualMotion.desc,每回合第一次練成後，下回合獲得額外{n}行動槽,"After your first transmutation each turn, gain {n} extra action slot next turn."
+effect.MithrilArmor.desc,回合開始時，獲得{n}點格擋值,"At turn start, gain {n} Guard."
+alchemy.element.Random.name,隨機元素,Random element
+ui.pickHint,點選一張行動卡,Click a card
+ui.pickNone,沒有可選的行動卡,No card to choose
+ui.pick.rewind,回溯：選擇1張行動卡（下回合加入手牌）,Rewind: choose a card (added to your hand next turn)
+ui.pick.mirror,水銀鏡：選擇1張手牌複製（下回合加入手牌）,Quicksilver Mirror: choose a card to copy (added next turn)

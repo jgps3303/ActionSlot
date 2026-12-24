@@ -98,6 +98,14 @@ public class DeckManager : MonoBehaviour
     }
     public void AddCard(int count)
     {
+        foreach (var data in TakeFromDeck(count)) SpawnToHand(data);
+        RefreshHand();
+    }
+
+    /// <summary>從牌庫取出 count 張卡牌資料（規則同抽牌：先拿強制置頂，牌庫空了洗棄牌堆），不生成手牌。</summary>
+    public List<CardData> TakeFromDeck(int count)
+    {
+        var list = new List<CardData>();
         for (int i = 0; i < count; i++)
         {
             if (currentDeck.forcedTop.Count == 0 && currentDeck.drawPile.Count == 0)
@@ -119,10 +127,9 @@ public class DeckManager : MonoBehaviour
                 data = currentDeck.drawPile[randomIndex];
                 currentDeck.drawPile.RemoveAt(randomIndex);
             }
-            SpawnToHand(data);
+            list.Add(data);
         }
-
-        RefreshHand();
+        return list;
     }
 
     /// <summary>
@@ -255,6 +262,7 @@ public class DeckManager : MonoBehaviour
     {
         if (data == null) return;
         data.ResetTempUpgrade();
+        data.costMod = 0;
         currentDeck.throwPile.Add(data);
     }
 
@@ -412,6 +420,7 @@ public class DeckManager : MonoBehaviour
         if (data != null)
         {
             data.ResetTempUpgrade();
+            data.costMod = 0;
             currentDeck.forcedTop.Add(data);
         }
         Destroy(usedCard);

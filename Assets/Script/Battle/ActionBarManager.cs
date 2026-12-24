@@ -159,6 +159,7 @@ public class ActionBarManager : MonoBehaviour
             EnemyManager e = GetEnemyTarget(action);
             SummonData s = GetSummonTarget(action);
             yield return StartCoroutine(action.PlayCard(p, e, s));
+            while (BattleHUD.IsPicking) yield return null;   // 卡牌要玩家選一張牌（回溯、水銀鏡）：選完才結算下一張
             BattleRelics.Fire("card_played");
             Alchemy.OnCardPlayed(action.cardData);   // 鍊金術士：打出後獲得素材
             action.cardData.isPrelude = false;
@@ -227,7 +228,7 @@ public class ActionBarManager : MonoBehaviour
             int idx = ActionSlot.FindIndex(a => a != null && a.cardData == card);
             if ((idx >= 0 ? idx : ActionSlot.Count) < free) return 0;
         }
-        int real = card.cost - reduce + Relics.Stat("card_cost");   // 遺物 card_cost：所有卡佔用格數 ±N
+        int real = card.cost - reduce - card.costMod + Relics.Stat("card_cost");   // 遺物 card_cost：所有卡佔用格數 ±N
         if (real < 0) real = 0;
         return real;
     }

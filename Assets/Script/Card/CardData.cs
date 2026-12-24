@@ -54,6 +54,8 @@ public class CardData
     public bool consumable = false;
     public bool isPrelude = false;
     public bool isFinale = false;
+    /// <summary>暫時的佔用格數減少（連續實驗）：只在手中有效，進棄牌堆／回牌庫頂時歸零。</summary>
+    public int costMod;
 
     // 臨時升級（鍛造）前的整張卡快照。不能在建構子存——基底建構子先於子類別建構子執行，那時數值都還是 0/null。
     // 用整份淺複製而非逐欄記錄：子類別自己的欄位（如 Forging.value、Hiding.advance）、tags（[固有]）也一併還原。
@@ -322,6 +324,13 @@ public class CardData
     {
         if (enemy == null || baseDamage <= 0) return;
         enemy.TakeDamage(Combat.Outgoing(player, baseDamage), player != null ? player.gameObject : null);
+    }
+
+    /// <summary>以指定數值打一次（含力量／虛弱修正）。給「傷害依條件計算」的卡用（燒杯、盾擊…）。</summary>
+    protected static void HitFor(PlayerData player, EnemyManager enemy, int damage)
+    {
+        if (enemy == null || enemy.IsDead || damage <= 0) return;
+        enemy.TakeDamage(Combat.Outgoing(player, damage), player != null ? player.gameObject : null);
     }
 
     /// <summary>攻擊卡在火附魔狀態下對目標上 1 層灼傷。</summary>

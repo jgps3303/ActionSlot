@@ -24,15 +24,53 @@ public class AlchemyMaterial
 /// - 基礎值加成 = 素材自己的 baseBonus ＋ 本場戰鬥對該元素的加成（alchemy_base 指令）＋ 遺物 stat(alchemy_base_元素, n)
 /// 數值、名稱都在表格；效果指令用 BattleCommands。
 /// </summary>
+/// <summary>練成的額外選項（大練成、轟！！、鏡像練成）。</summary>
+public class TransmuteOptions
+{
+    /// <summary>練成傷害倍率（轟！！＝2：在詞條加成之後再翻倍）。</summary>
+    public int damageMultiplier = 1;
+    /// <summary>同一組素材練成幾次（大練成＝2）。每次都算一次練成（觸發遺物、能力卡）。</summary>
+    public int repeat = 1;
+    /// <summary>結算後填入：這次練成對敵人造成的傷害（HP＋格擋值的減少量）。</summary>
+    public int damageDealt;
+}
+
 public static class Alchemy
 {
-    public const int SlotCount = 3;
+    /// <summary>組合固定看 3 個元素；素材槽基本 3 格（坩堝可加格，組合改看最新的 3 個）。</summary>
+    public const int ComboSize = 3;
+    public const int MaxSlots = 6;
+    public static int SlotCount
+    {
+        get
+        {
+            var p = Player();
+            int extra = p != null && p.effects != null ? Mathf.RoundToInt(p.effects.Total(EffectController.EffectId.Crucible)) : 0;
+            return Mathf.Clamp(ComboSize + extra, ComboSize, MaxSlots);
+        }
+    }
+    public static bool IsFull => Slots.Count >= SlotCount;
     public static readonly List<AlchemyMaterial> Slots = new List<AlchemyMaterial>();
     public static bool Stone { get; private set; }
     /// <summary>本場戰鬥捨棄過的素材數（給「依捨棄數量」的卡用）。</summary>
     public static int DiscardedThisBattle { get; private set; }
     /// <summary>本場戰鬥練成過的次數。</summary>
     public static int TransmutedThisBattle { get; private set; }
+    /// <summary>本回合（玩家回合）練成過的次數。</summary>
+    public static int TransmutedThisTurn { get; private set; }
+    /// <summary>下一次練成時不被消耗、留在素材槽的元素（惰性）。玩家回合開始時清空。</summary>
+    static readonly HashSet<string> keepNext = new HashSet<string>();
+    public static void KeepOnNextTransmute(string element) { keepNext.Add(element); }
+
+    /// <summary>素材槽中某元素的數量。</summary>
+    public static int Count(string element) => Slots.Count(s => s.element == element);
+
+    /// <summary>玩家回合開始（AlchemyPowers 呼叫）：本回合計數歸零。</summary>
+    public static void BeginPlayerTurn()
+    {
+        TransmutedThisTurn = 0;
+        keepNext.Clear();
+    }
 
     /// <summary>素材或賢者之石變動（面板刷新）。</summary>
     public static event Action Changed;
@@ -40,6 +78,8 @@ public static class Alchemy
     public static event Action<AlchemyMaterial> Discarded;
     /// <summary>練成完成（參與的素材、組合 key 或 null）。</summary>
     public static event Action<List<AlchemyMaterial>, string> Transmuted;
+    /// <summary>外部改了會影響面板的狀態（如坩堝加格）時呼叫。</summary>
+    public static void NotifyChanged() => Changed?.Invoke();
 
     /// <summary>本場戰鬥對某元素的基礎值加成（alchemy_base 指令；之後放入與已在槽中的都算）。</summary>
     static readonly Dictionary<string, int> battleBase = new Dictionary<string, int>();
@@ -134,21 +174,65 @@ public static class Alchemy
         battleBase.Clear();
         DiscardedThisBattle = 0;
         TransmutedThisBattle = 0;
+        TransmutedThisTurn = 0;
+        keepNext.Clear();
         player = null;
+        AlchemyPowers.ResetBattle();
         Changed?.Invoke();
     }
 
     static PlayerData player;
     static PlayerData Player() => player != null ? player : (player = UnityEngine.Object.FindAnyObjectByType<PlayerData>());
 
-    /// <summary>放入素材（滿了擠掉最舊的＝捨棄）。</summary>
+    /// <summary>隨機元素的寫法（alchemy 欄 Random、element_add(Random)）：放入時才決定種類。</summary>
+    public const string RandomElement = "Random";
+    static readonly System.Random randomPick = new System.Random();
+
+    /// <summary>放入素材（滿了擠掉最舊的＝捨棄）。觸發「獲得元素時」的能力卡。</summary>
     public static void AddMaterial(AlchemyMaterial m)
     {
         if (m == null) return;
+        if (m.element == RandomElement)
+        {
+            var ids = ElementIds.ToList();
+            m = new AlchemyMaterial { element = ids[randomPick.Next(ids.Count)], traits = new List<string>(m.traits), baseBonus = m.baseBonus };
+        }
         if (Element(m.element) == null) { Debug.LogWarning($"[Alchemy] 元素「{m.element}」不在 AlchemyElements.csv"); return; }
         Slots.Add(m);
         Changed?.Invoke();
         while (Slots.Count > SlotCount) DiscardAt(0);
+        AlchemyPowers.OnElementAdded(m, Player());
+    }
+
+    // ---------- 調整素材順序／種類（攪拌棒、元素轉化、萬能溶劑） ----------
+    /// <summary>最舊的元素移到最新（延後被擠掉）。</summary>
+    public static void MoveOldestToNewest()
+    {
+        if (Slots.Count < 2) return;
+        var m = Slots[0];
+        Slots.RemoveAt(0);
+        Slots.Add(m);
+        Changed?.Invoke();
+    }
+
+    /// <summary>最新的元素轉成下一種（依 AlchemyElements.csv 的順序循環）。</summary>
+    public static void CycleNewest()
+    {
+        if (Slots.Count == 0) return;
+        var ids = ElementIds.ToList();
+        var m = Slots[Slots.Count - 1];
+        int i = ids.IndexOf(m.element);
+        m.element = ids[(i + 1) % ids.Count];
+        Changed?.Invoke();
+    }
+
+    /// <summary>所有元素變成最新元素的種類。</summary>
+    public static void UnifyToNewest()
+    {
+        if (Slots.Count == 0) return;
+        string e = Slots[Slots.Count - 1].element;
+        foreach (var m in Slots) m.element = e;
+        Changed?.Invoke();
     }
 
     /// <summary>打出卡牌後給素材（ActionBarManager 呼叫）。</summary>
@@ -322,10 +406,13 @@ public static class Alchemy
     static int MainArg(string name) =>
         RoundUp.Contains(name) || name == "slot" || name == "draw" ? 0 : name == "effect" ? 1 : -1;
 
-    /// <summary>目前若練成會得到的組合（不足 3 個＝null）。</summary>
-    public static string CurrentCombo => Slots.Count == SlotCount ? ComboKey(Slots.Select(s => s.element)) : null;
+    /// <summary>目前若練成會得到的組合（不足 3 個＝null；坩堝多出的格子：看最新的 3 個）。</summary>
+    public static string CurrentCombo => ComboOf(Slots);
 
-    /// <summary>參與詞條（含賢者之石）的加總。</summary>
+    static string ComboOf(List<AlchemyMaterial> mats) =>
+        mats.Count >= ComboSize ? ComboKey(mats.Skip(mats.Count - ComboSize).Select(s => s.element)) : null;
+
+    /// <summary>參與詞條（含賢者之石）的加總。護目鏡：不穩定不再自損。</summary>
     public static (int power, int damage, int selfDamage) Modifiers()
     {
         int power = 0, damage = 0, self = 0;
@@ -336,36 +423,82 @@ public static class Alchemy
             power += row.power; damage += row.damage; self += row.selfDamage;
         }
         if (Stone) power += Trait("Stone")?.power ?? 0;
+        var p = Player();
+        if (p != null && p.effects != null && p.effects.Has(EffectController.EffectId.Goggles)) self = 0;
         return (power, damage, self);
     }
 
-    /// <summary>練成：素材效果（含基礎值加成）→ 組合效果 → 詞條副作用；素材與賢者之石消耗（不算捨棄）。回傳結果說明。</summary>
-    public static string Transmute(PlayerData p)
+    /// <summary>
+    /// 練成：素材效果（含基礎值加成）→ 組合效果 → 詞條副作用；素材與賢者之石消耗（不算捨棄）。回傳結果說明。
+    /// opt：額外傷害%（轟！！）、重複次數（大練成）、回填造成的傷害（鏡像練成）。
+    /// 惰性指定的元素參與練成但不消耗，練成後放回素材槽（當作最舊的）。
+    /// </summary>
+    public static string Transmute(PlayerData p, TransmuteOptions opt = null)
     {
+        if (opt == null) opt = new TransmuteOptions();
         if (Slots.Count == 0 && !Stone) return Loc.Get("alchemy.empty", "沒有素材，練成失敗");
         var (power, damage, self) = Modifiers();
+        damage = (100 + damage) * Math.Max(1, opt.damageMultiplier) - 100;   // ×(1+damage%) 再乘倍率
         var used = Slots.ToList();
         string combo = CurrentCombo;
+        var kept = keepNext.Count > 0 ? used.Where(m => keepNext.Contains(m.element)).ToList() : new List<AlchemyMaterial>();
+        keepNext.Clear();
+        var before = EnemyHealthSnapshot();
         // 先清空再結算：效果裡若又給素材／捨棄，不會動到這次參與的素材
         Slots.Clear();
         Stone = false;
-        foreach (var m in used)
+        int times = Math.Max(1, opt.repeat);
+        for (int r = 0; r < times; r++)
         {
-            var el = Element(m.element);
-            if (el != null) BattleCommands.Run(Scale(AddBase(el.effect, BaseBonusOf(m)), power, damage), p);
-        }
-        string comboEffect = combo != null ? Combo(combo) : null;
-        if (comboEffect != null) BattleCommands.Run(Scale(comboEffect, power, damage), p);
-        if (self > 0) BattleCommands.Run($"lose_hp({self})", p);
+            foreach (var m in used)
+            {
+                var el = Element(m.element);
+                if (el != null) BattleCommands.Run(Scale(AddBase(el.effect, BaseBonusOf(m)), power, damage), p);
+            }
+            string comboEffect = combo != null ? Combo(combo) : null;
+            if (comboEffect != null) BattleCommands.Run(Scale(comboEffect, power, damage), p);
+            if (self > 0) BattleCommands.Run($"lose_hp({self})", p);
 
-        TransmutedThisBattle++;
+            TransmutedThisBattle++;
+            TransmutedThisTurn++;
+            BattleRelics.Fire("transmute");
+            Transmuted?.Invoke(used, combo);
+            AlchemyPowers.OnTransmuted(p, TransmutedThisTurn == 1);
+        }
+        if (kept.Count > 0)
+        {
+            Slots.InsertRange(0, kept);
+            while (Slots.Count > SlotCount) DiscardAt(0);
+        }
+        opt.damageDealt = DamageSince(before);
+
         string result = combo != null ? Loc.Format("alchemy.resultCombo", "練成：{c}", ("c", ComboName(combo)))
                                       : Loc.Format("alchemy.result", "練成：{n} 個素材", ("n", used.Count));
         if (power != 0) result += $"（+{power}%）";
+        if (times > 1) result += " ×" + times;
         Changed?.Invoke();
-        BattleRelics.Fire("transmute");
-        Transmuted?.Invoke(used, combo);
         return result;
+    }
+
+    /// <summary>敵人目前的 HP＋格擋值（計算練成造成的傷害用）。</summary>
+    static Dictionary<Unit, int> EnemyHealthSnapshot()
+    {
+        var d = new Dictionary<Unit, int>();
+        foreach (var u in Unit.All)
+            if (u != null && !u.IsDead && u.CompareTag("Enemy") && u.health != null) d[u] = u.health.HP + u.health.Guard;
+        return d;
+    }
+
+    static int DamageSince(Dictionary<Unit, int> before)
+    {
+        int sum = 0;
+        foreach (var kv in before)
+        {
+            if (kv.Key == null) { sum += kv.Value; continue; }   // 物件已被刪除＝被打死
+            int now = kv.Key.health != null ? kv.Key.health.HP + kv.Key.health.Guard : 0;
+            sum += Math.Max(0, kv.Value - now);
+        }
+        return sum;
     }
 
     /// <summary>戰鬥指令（BattleCommands 轉過來）：element_add / element_discard / element_base / element_trait / alchemy_base / transmute。</summary>
