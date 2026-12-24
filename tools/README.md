@@ -66,6 +66,33 @@
 - 卡牌關鍵字與前奏/終曲也走 key（`keyword.*`），翻譯後的說明寫 `[Prelude: …]` 一樣會被正確排版
 - 有翻譯時佔位符必須和 `zh-TW` 一致（檢查工具會抓），並顯示各語言完成度
 
+## 敵人（Enemies.csv / EnemyMoves.csv / Encounters.csv）
+
+- `Enemies.csv`：`id, hp, speed, ai, width, height, color`。`ai` 一律填 `ScriptedAI`（招式查 EnemyMoves.csv）；
+  外觀目前是純色方塊（width/height/color），腳底對齊同一條地面線，大隻的往上長。名稱在 `Text.csv`：`enemy.<id>.name`
+- `EnemyMoves.csv`：每列一招，`enemy, move, script, weight, cond, limit, repeat`
+  - `script`：指令以 `;` 分隔（含逗號要用雙引號包整格）
+    | 指令 | 寫法 | 說明 |
+    |---|---|---|
+    | attack | `attack(傷害[, 段數])` | 打玩家（吃力量/虛弱，玩家的易傷/弱點/格擋照算） |
+    | guard / heal | `guard(n[, 對象])` | 對象 `self`（預設）/`allies`（其他敵人）/`all`（全體敵人） |
+    | buff | `buff(效果, 值[, 回合][, 對象])` | 效果＝EffectId；持續型（虛弱/易傷…）的「值」就是回合數 |
+    | debuff | `debuff(效果, 值[, 回合])` | 給玩家 |
+    | advance | `advance(n[, 對象])` | 時間軸提前 n%（輪到自己時作用在下次行動） |
+    | delay | `delay(n)` | 推遲玩家 n%（最多到 0%） |
+    | slot_down | `slot_down(n)` | 玩家下回合行動槽 -n |
+    | summon | `summon(敵人id[, 數量])` | 新單位站最前面，其他敵人滑開；場上最多 5 隻 |
+  - 數值可寫範圍 `5~8`（每次行動隨機）
+  - `cond` 空白＝**一般招式**，依 `weight` 權重隨機；`repeat`＝最多連用幾次（預設 2）
+  - `cond` 有寫＝**條件招式**（優先於一般招式，表格順序第一個成立的），可用 `&` 串接：
+    `start`（第一次行動）、`after(招式)`（上一招是它，例：架槍→衝鋒）、`hp_below(50)`（HP ≤ 50%）、
+    `alone`（只剩自己）、`allies_below(n)`（其他敵人少於 n 隻）、`every(n)`（每第 n 次行動）
+  - `hp_below / alone / allies_below` 是**反應型**：回合之間條件一成立，頭上的意圖立刻改成這招；條件又不成立（被補血、多了同伴）會撤回
+  - `limit`＝本場最多用幾次（空白＝不限）；條件招式的 weight 填 0
+  - 招式名稱在 `Text.csv`：`enemy.<id>.move.<move>`；頭上意圖（「攻 6×2・守」）與提示框由 script 自動產生
+- `Encounters.csv`：`id, act, tier, enemies, weight`（enemies 以 `|` 分隔；tier：normal/elite/boss）
+- 每隻敵人至少要有一個一般招式；檢查工具會驗證指令、效果名、召喚對象、條件與 after 的招式名
+
 ## 工具
 
 ```

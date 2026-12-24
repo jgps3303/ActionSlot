@@ -1,31 +1,5 @@
-using UnityEngine;
-using System.Collections;
-
-public class SlimeAI : BaseEnemyAI
+/// <summary>場景裡直接擺的測試史萊姆（沒有 enemyId）：沿用 EnemyMoves.csv 的 Slime 招式。冒險中的敵人一律用 ScriptedAI。</summary>
+public class SlimeAI : ScriptedAI
 {
-    private EnemyManager EM;
-    private int turnCounter = 0;
-
-    void Start()
-    {
-        EM = GetComponent<EnemyManager>();
-    }
-
-    public override IEnumerator Act(TimeLineManager timeLine, RectTransform myIcon)
-    {
-        if (turnCounter % 2 == 0)
-        {
-            Debug.Log("5");
-            EM.DealDamageToPlayer(5);
-        }
-        else
-        {
-            Debug.Log("2Damage, forward 10%");
-            EM.DealDamageToPlayer(2);
-            timeLine.AdvanceIcon(myIcon, 10f , true);
-        }
-
-        turnCounter++;
-        yield return new WaitForSeconds(0.5f);
-    }
+    protected override string DefaultEnemy => "Slime";
 }

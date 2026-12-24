@@ -231,6 +231,7 @@ ui.selectTarget,選擇目標　（右鍵／Esc 取消）,Choose a target (Right-
 ui.allEnemies,所有敵人,All enemies
 ui.enemyN,敵人{n},Enemy {n}
 ui.extraSlots,（含額外 {n}）, (+{n} extra)
+ui.lessSlots,（被減少 {n}）, (-{n})
 ui.permanent,永久,Permanent
 ui.turnsLeft,剩餘 {n} 回合,{n} turn(s) left
 ui.someExpire,（其中有效果 {n} 回合後到期）,(some expire in {n} turn(s))
@@ -774,3 +775,80 @@ ui.pickHint,點選一張行動卡,Click a card
 ui.pickNone,沒有可選的行動卡,No card to choose
 ui.pick.rewind,回溯：選擇1張行動卡（下回合加入手牌）,Rewind: choose a card (added to your hand next turn)
 ui.pick.mirror,水銀鏡：選擇1張手牌複製（下回合加入手牌）,Quicksilver Mirror: choose a card to copy (added next turn)
+enemy.Wolf.name,灰狼,Grey Wolf
+enemy.Toadstool.name,毒菇,Toadstool
+enemy.Hedgehog.name,荊棘刺蝟,Bramble Hedgehog
+enemy.Crow.name,烏鴉,Crow
+enemy.Sapling.name,樹苗,Sapling
+enemy.AlphaWolf.name,狼群首領,Pack Leader
+enemy.Treant.name,樹精,Treant
+enemy.AncientTreant.name,古樹,Ancient Tree
+enemy.Slime.move.Tackle,撞擊,Tackle
+enemy.Slime.move.Sticky,黏液,Sticky Goo
+enemy.BigSlime.move.Split,分裂,Split
+enemy.BigSlime.move.Press,重壓,Press
+enemy.BigSlime.move.Harden,硬化,Harden
+enemy.Wolf.move.Bite,撕咬,Bite
+enemy.Wolf.move.Howl,嚎叫,Howl
+enemy.Toadstool.move.ToxicCloud,毒霧,Toxic Cloud
+enemy.Toadstool.move.Spores,孢子,Spores
+enemy.Toadstool.move.Cap,縮傘,Cap Shield
+enemy.Hedgehog.move.Curl,蜷縮,Curl Up
+enemy.Hedgehog.move.Ram,衝撞,Ram
+enemy.Crow.move.Peck,啄擊,Peck
+enemy.Crow.move.Harass,騷擾,Harass
+enemy.Sapling.move.Nourish,滋養,Nourish
+enemy.Sapling.move.Lash,抽打,Lash
+enemy.SlimeKnight.move.Charge,衝鋒,Charge
+enemy.SlimeKnight.move.ShieldBash,盾擊,Shield Bash
+enemy.SlimeKnight.move.Couch,架槍,Couch Lance
+enemy.AlphaWolf.move.Summon,呼喚,Call
+enemy.AlphaWolf.move.CallPack,呼喚狼群,Call the Pack
+enemy.AlphaWolf.move.Rend,撕裂,Rend
+enemy.AlphaWolf.move.Command,號令,Command
+enemy.Treant.move.Sweep,橫掃,Sweep
+enemy.Treant.move.Roots,根縛,Binding Roots
+enemy.Treant.move.Bark,樹皮,Bark Skin
+enemy.SlimeKing.move.Gather,召集,Gather
+enemy.SlimeKing.move.Rage,暴怒,Rage
+enemy.SlimeKing.move.Regather,再召集,Regather
+enemy.SlimeKing.move.Royal,王之重壓,Royal Press
+enemy.SlimeKing.move.Slimeguard,黏液護體,Slime Guard
+enemy.AncientTreant.move.Sow,播種,Sow
+enemy.AncientTreant.move.Rings,年輪,Growth Rings
+enemy.AncientTreant.move.Resow,再播種,Resow
+enemy.AncientTreant.move.Crush,碾壓,Crush
+enemy.AncientTreant.move.Entangle,纏繞,Entangle
+intent.cat.Attack,攻,Atk
+intent.cat.Guard,守,Def
+intent.cat.Buff,強化,Buff
+intent.cat.Debuff,弱化,Debuff
+intent.cat.Heal,回復,Heal
+intent.cat.Move,提前,Haste
+intent.cat.Summon,召喚,Summon
+intent.attack,造成 {n} 點傷害,Deal {n} damage
+intent.attackMulti,造成 {n} 點傷害 {hits} 次,Deal {n} damage {hits} times
+intent.guard,獲得 {n} 點格擋值,Gain {n} Guard
+intent.guard.allies,其他敵人獲得 {n} 點格擋值,Other enemies gain {n} Guard
+intent.guard.all,所有敵人獲得 {n} 點格擋值,All enemies gain {n} Guard
+intent.heal,回復 {n} 點 HP,Heal {n} HP
+intent.heal.allies,其他敵人回復 {n} 點 HP,Other enemies heal {n} HP
+intent.heal.all,所有敵人回復 {n} 點 HP,All enemies heal {n} HP
+intent.buff,獲得 {n} 層{e},Gain {n} {e}
+intent.buff.allies,其他敵人獲得 {n} 層{e},Other enemies gain {n} {e}
+intent.buff.all,所有敵人獲得 {n} 層{e},All enemies gain {n} {e}
+intent.buff.turns,獲得 {t} 回合{e},Gain {e} for {t} turn(s)
+intent.buff.allies.turns,其他敵人獲得 {t} 回合{e},Other enemies gain {e} for {t} turn(s)
+intent.buff.all.turns,所有敵人獲得 {t} 回合{e},All enemies gain {e} for {t} turn(s)
+intent.buff.speed,速度 +{n},Speed +{n}
+intent.buff.allies.speed,其他敵人速度 +{n},Other enemies: Speed +{n}
+intent.buff.all.speed,所有敵人速度 +{n},All enemies: Speed +{n}
+intent.debuff,給予你 {n} 層{e},Apply {n} {e} to you
+intent.debuff.turns,給予你 {t} 回合{e},Apply {e} to you for {t} turn(s)
+intent.forTurns,（{t} 回合）, ({t} turn(s))
+intent.advance,自身下次行動提前 {n}%,Its next action comes {n}% sooner
+intent.advance.allies,其他敵人提前 {n}%,Other enemies advance {n}%
+intent.advance.all,所有敵人提前 {n}%,All enemies advance {n}%
+intent.delay,推遲你的行動 {n}%,Delay you {n}%
+intent.slotDown,你下回合的行動槽 -{n},Your action slots next turn -{n}
+intent.summon,召喚{e},Summon {e}

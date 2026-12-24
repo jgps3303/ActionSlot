@@ -1,0 +1,37 @@
+﻿enemy,move,script,weight,cond,limit,repeat
+Slime,Tackle,attack(5),2,,,
+Slime,Sticky,attack(2); delay(10),1,,,1
+BigSlime,Split,"summon(Slime, 2)",0,hp_below(50),1,
+BigSlime,Press,attack(9),2,,,
+BigSlime,Harden,guard(8); attack(4),1,,,1
+Wolf,Bite,"attack(2, 2)",3,,,
+Wolf,Howl,"buff(Strength, 1, all)",1,,,1
+Toadstool,ToxicCloud,"debuff(Fragile, 1); debuff(Burn, 3)",0,every(3),,
+Toadstool,Spores,"attack(4); debuff(Weak, 1)",2,,,1
+Toadstool,Cap,guard(10),1,,,1
+Hedgehog,Curl,"guard(6); buff(Thorns, 3, 1)",1,,,1
+Hedgehog,Ram,attack(6),2,,,
+Crow,Peck,attack(3),2,,,
+Crow,Harass,attack(2); delay(15),2,,,1
+Sapling,Nourish,"heal(4, allies)",1,,,1
+Sapling,Lash,attack(3),2,,,
+SlimeKnight,Charge,attack(16),0,after(Couch),,
+SlimeKnight,ShieldBash,attack(7); guard(6),2,,,
+SlimeKnight,Couch,guard(6); advance(30),1,,,1
+AlphaWolf,Summon,summon(Wolf),0,start,1,
+AlphaWolf,CallPack,summon(Wolf),0,alone,2,
+AlphaWolf,Rend,"attack(3, 2)",2,,,
+AlphaWolf,Command,"buff(Strength, 2, all); advance(15, allies)",1,,,1
+Treant,Sweep,attack(14),2,,,
+Treant,Roots,attack(5); slot_down(1),1,,,1
+Treant,Bark,"guard(12); buff(Strength, 2)",1,,,1
+SlimeKing,Gather,"summon(Slime, 2)",0,start,1,
+SlimeKing,Rage,"buff(Strength, 3); buff(Speed, 20); advance(25)",0,hp_below(50),1,
+SlimeKing,Regather,"summon(Slime, 2)",0,alone&every(3),2,
+SlimeKing,Royal,attack(14),2,,,
+SlimeKing,Slimeguard,guard(15); heal(8),1,,,1
+AncientTreant,Sow,"summon(Sapling, 2)",0,start,1,
+AncientTreant,Rings,"guard(30); buff(Strength, 4)",0,hp_below(50),1,
+AncientTreant,Resow,"summon(Sapling, 2)",0,allies_below(1)&every(2),2,
+AncientTreant,Crush,attack(22),2,,,1
+AncientTreant,Entangle,attack(8); slot_down(1); delay(20),1,,,1

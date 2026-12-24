@@ -304,6 +304,63 @@ def check_alchemy(cards, ctx, tmap):
                     if t not in traits or t == 'Stone': err(f'Cards.csv：{c["id"]} 的 {col}「{part}」詞條「{t}」不在 AlchemyTraits.csv')
 
 
+ENEMY_CMDS = {'attack', 'guard', 'buff', 'debuff', 'heal', 'advance', 'delay', 'slot_down', 'summon'}
+ENEMY_WHO = {'self', 'allies', 'all'}
+ENEMY_CONDS = {'start': 0, 'after': 1, 'hp_below': 1, 'alone': 0, 'allies_below': 1, 'every': 1}
+
+def parse_commands(script):
+    """'a(1,2); b' → [('a', ['1','2']), ('b', [])]；格式錯的回傳 (原字串, None)。"""
+    out = []
+    for part in split_top(script or '', ';'):
+        m = re.fullmatch(r'([a-z_.]+)\s*(?:\((.*)\))?', part, re.S)
+        out.append((m.group(1), split_top(m.group(2) or '', ',')) if m else (part, None))
+    return out
+
+
+def check_enemy_moves(enemies, effects, tmap):
+    """EnemyMoves.csv：敵人存在、指令/效果/召喚對象/條件正確、每隻用 ScriptedAI 的敵人至少有一個一般招式。"""
+    path = os.path.join(DATA, 'EnemyMoves.csv')
+    if not os.path.exists(path): err('缺少 EnemyMoves.csv'); return
+    moves = read_csv('EnemyMoves.csv')
+    by_enemy = {}
+    for r in moves: by_enemy.setdefault(r['enemy'], []).append(r)
+    for r in moves:
+        W = f'EnemyMoves.csv：{r["enemy"]}.{r["move"]}'
+        if r['enemy'] not in enemies: err(f'{W} 的敵人不在 Enemies.csv'); continue
+        if f'enemy.{r["enemy"]}.move.{r["move"]}' not in tmap: warn(f'Text.csv：缺少招式名稱 enemy.{r["enemy"]}.move.{r["move"]}')
+        for col in ('weight', 'limit', 'repeat'):
+            if r.get(col, '') and not re.fullmatch(r'\d+', r[col]): err(f'{W}：{col}「{r[col]}」應為非負整數')
+        cmds = parse_commands(r['script'])
+        if not cmds: err(f'{W}：script 是空的')
+        for name, args in cmds:
+            if args is None: err(f'{W}：指令「{name}」格式錯誤（應為 名稱(參數)）'); continue
+            a = lambda i, args=args: args[i] if i < len(args) else ''
+            if name not in ENEMY_CMDS: err(f'{W}：未知指令「{name}」（可用：{"、".join(sorted(ENEMY_CMDS))}）'); continue
+            if name in ('buff', 'debuff'):
+                if a(0) not in effects: err(f'{W}：{name} 的效果「{a(0)}」不在 EffectId')
+                nums = [x for x in args[1:] if x not in ENEMY_WHO]
+                if not nums or not all(re.fullmatch(NUM, x) for x in nums): err(f'{W}：{name} 寫法為 {name}(效果, 值[, 回合][, 對象])')
+                if name == 'debuff' and any(x in ENEMY_WHO for x in args): err(f'{W}：debuff 一律給玩家，不用寫對象')
+            elif name == 'summon':
+                if a(0) not in enemies: err(f'{W}：召喚的「{a(0)}」不在 Enemies.csv')
+                if a(1) and not re.fullmatch(NUM, a(1)): err(f'{W}：summon 的數量「{a(1)}」格式錯誤')
+            else:
+                if not re.fullmatch(NUM, a(0)): err(f'{W}：{name} 的數值「{a(0)}」格式錯誤')
+                if name == 'attack' and a(1) and not re.fullmatch(NUM, a(1)): err(f'{W}：attack 的段數「{a(1)}」格式錯誤')
+                if name in ('guard', 'heal', 'advance') and a(1) and a(1) not in ENEMY_WHO: err(f'{W}：{name} 的對象「{a(1)}」應為 self/allies/all')
+        for part in filter(None, (x.strip() for x in r.get('cond', '').split('&'))):
+            m = re.fullmatch(r'(\w+)(?:\((.*)\))?', part)
+            if not m or m.group(1) not in ENEMY_CONDS: err(f'{W}：未知條件「{part}」（可用：{"、".join(ENEMY_CONDS)}）'); continue
+            arg = (m.group(2) or '').strip()
+            if ENEMY_CONDS[m.group(1)] and not arg: err(f'{W}：條件 {m.group(1)} 需要參數')
+            if m.group(1) == 'after' and arg not in {x['move'] for x in by_enemy[r['enemy']]}: err(f'{W}：after({arg}) 不是這隻敵人的招式')
+            if m.group(1) in ('hp_below', 'allies_below', 'every') and not re.fullmatch(r'\d+', arg): err(f'{W}：{m.group(1)} 的參數應為整數')
+    for eid, e in enemies.items():
+        if e['ai'] not in ('ScriptedAI',): continue
+        normal = [x for x in by_enemy.get(eid, []) if not x.get('cond') and x.get('weight', '') not in ('', '0')]
+        if not normal: err(f'EnemyMoves.csv：{eid} 沒有一般招式（cond 空白且 weight > 0），沒有條件成立時會不知道要做什麼')
+
+
 def main():
     cards = read_csv('Cards.csv')
     texts = read_csv('Text.csv')
@@ -406,7 +463,7 @@ def main():
     ai_classes = {os.path.basename(p)[:-3] for p in glob.glob(os.path.join(SCRIPT, 'Enemy', '**', '*.cs'), recursive=True)}
     ai_names = set()
     for p in glob.glob(os.path.join(SCRIPT, 'Enemy', '**', '*.cs'), recursive=True):
-        ai_names.update(re.findall(r'class\s+(\w+)\s*:\s*BaseEnemyAI', open(p, encoding='utf-8-sig').read()))
+        ai_names.update(re.findall(r'class\s+(\w+)\s*:\s*(?:BaseEnemyAI|ScriptedAI)\b', open(p, encoding='utf-8-sig').read()))
     enemies = {r['id']: r for r in read_csv('Enemies.csv')}
     for eid, r in enemies.items():
         if r['ai'] not in ai_names: err(f'Enemies.csv：{eid} 的 AI「{r["ai"]}」不存在（可用：{sorted(ai_names)}）')
@@ -416,6 +473,7 @@ def main():
         if r['color'] and not re.fullmatch(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})', r['color']):
             err(f'Enemies.csv：{eid} 的顏色「{r["color"]}」格式錯誤')
         if f'enemy.{eid}.name' not in tmap: warn(f'Text.csv：缺少敵人名稱 enemy.{eid}.name')
+    check_enemy_moves(enemies, set(effect_ids), tmap)
     tiers = {}
     for r in read_csv('Encounters.csv'):
         if r['tier'].lower() not in ('normal', 'elite', 'boss'): err(f'Encounters.csv：{r["id"]} 的 tier「{r["tier"]}」應為 normal/elite/boss')

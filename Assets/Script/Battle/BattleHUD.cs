@@ -93,7 +93,9 @@ public class BattleHUD : MonoBehaviour
         if (abm != null)
         {
             int total = abm.TotalSlot, used = abm.CurrentSlot;
-            string extra = abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot)) : "";
+            int bonus = abm.ExtraSlot + abm.turnExtraSlot + abm.turnBonusSlot;
+            string extra = bonus > 0 ? Loc.Format("ui.extraSlots", "（含額外 {n}）", ("n", bonus))
+                         : bonus < 0 ? Loc.Format("ui.lessSlots", "（被減少 {n}）", ("n", -bonus)) : "";   // 敵人的 slot_down
             string roll = dice != null && dice.lastRollFaces.Count > 0
                 ? $"\n<size=16>{T("ui.dice")} " + string.Join("+", dice.lastRollFaces.Select(f => f.point)) + $" = {dice.totalPoint}</size>" : "";
             // 格子改在手牌上方的行動槽列顯示；這裡只留本回合總數與骰子
@@ -685,6 +687,9 @@ public class BattleHUD : MonoBehaviour
     public void ShowTooltip(string text, Vector2 screenPos)
     {
         tooltipText.text = text;
+        // 依內容調整大小（敵人意圖說明可能有好幾行）
+        tooltip.sizeDelta = new Vector2(Mathf.Clamp(tooltipText.preferredWidth + 26f, 220f, 460f), 64f);
+        tooltip.sizeDelta = new Vector2(tooltip.sizeDelta.x, Mathf.Max(64f, tooltipText.preferredHeight + 14f));
         tooltip.gameObject.SetActive(true);
         tooltip.SetAsLastSibling();
         if (UIPos.TryScreenToCanvas(screenPos + new Vector2(14, 14), root, out var local))
@@ -756,6 +761,8 @@ public class BattleHUD : MonoBehaviour
         public void Refresh(RectTransform canvasRt)
         {
             if (unit == null) return;
+            // 戰鬥中才召喚的敵人：EnemyManager.Start（建立舊血條）比這個狀態列晚，補藏一次
+            if (unit.Hpbar != null && unit.Hpbar.gameObject.activeInHierarchy) HideLegacyHpBar(unit);
             // 跟著單位（畫面上的正下方）
             if (UIPos.TryCanvasLocal(unit.transform, canvasRt, out var local))
                 transform.position = canvasRt.TransformPoint(local + new Vector2(0, -24));   // 留空間給腳下陰影

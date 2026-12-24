@@ -2,5 +2,12 @@
 SlimePair,1,normal,Slime|Slime,1
 BigSlimeSolo,1,normal,BigSlime,1
 SlimeMix,1,normal,Slime|BigSlime,1
+WolfPair,1,normal,Wolf|Wolf,1
+MushroomPatch,1,normal,Toadstool|Slime,1
+HedgehogCrow,1,normal,Hedgehog|Crow,1
+CrowPair,1,normal,Crow|Crow,0.7
 KnightElite,1,elite,SlimeKnight|Slime,1
+WolfPack,1,elite,AlphaWolf,1
+TreantElite,1,elite,Treant|Sapling,1
 KingBoss,1,boss,SlimeKing,1
+TreantBoss,1,boss,AncientTreant,1

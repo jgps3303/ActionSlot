@@ -580,6 +580,13 @@ public class TimeLineManager : MonoBehaviour
         CreateIcon(summonIconPrefab, summon.gameObject);
     }
 
+    /// <summary>戰鬥中途加入的敵人（敵人召喚）：建立時間軸頭像，從 0% 起跑。</summary>
+    public void AddEnemy(GameObject enemy)
+    {
+        if (enemy == null || Find(enemy) != null) return;
+        CreateIcon(enemyIconPrefab, enemy);
+    }
+
     private IEnumerator PlayerActionCoroutine()
     {
         GameObject actor = currentTurnActor;

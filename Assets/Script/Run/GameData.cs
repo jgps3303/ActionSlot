@@ -8,6 +8,7 @@ using UnityEngine;
 ///   Decks.csv       deck, card, count            初始牌組等
 ///   Enemies.csv     id, hp, speed, ai, width, height, color   敵人（名稱在 Text.csv：enemy.&lt;id&gt;.name）
 ///   Encounters.csv  id, act, tier, enemies, weight            遭遇（enemies 以 | 分隔；tier：normal/elite/boss）
+///   EnemyMoves.csv  enemy, move, script, weight, cond, limit, repeat   敵人招式（ScriptedAI 讀，見 EnemyMoves.cs／tools/README.md）
 /// </summary>
 public static class GameData
 {

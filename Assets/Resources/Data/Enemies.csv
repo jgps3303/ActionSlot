@@ -1,5 +1,13 @@
 ﻿id,hp,speed,ai,width,height,color
-Slime,30,50,SlimeAI,100,100,#7CB342
-BigSlime,50,70,SlimeAI,130,130,#558B2F
-SlimeKnight,90,60,SlimeAI,150,150,#F9A825
-SlimeKing,180,55,SlimeAI,220,220,#C62828
+Slime,24,55,ScriptedAI,100,100,#7CB342
+BigSlime,48,50,ScriptedAI,130,130,#558B2F
+Wolf,18,120,ScriptedAI,120,90,#78909C
+Toadstool,34,55,ScriptedAI,100,120,#C0504D
+Hedgehog,30,70,ScriptedAI,110,90,#8D6E63
+Crow,16,150,ScriptedAI,90,80,#37474F
+Sapling,14,45,ScriptedAI,80,100,#9CCC65
+SlimeKnight,80,60,ScriptedAI,150,150,#F9A825
+AlphaWolf,56,115,ScriptedAI,150,120,#546E7A
+Treant,100,40,ScriptedAI,160,190,#6D4C41
+SlimeKing,180,55,ScriptedAI,220,220,#C62828
+AncientTreant,240,35,ScriptedAI,240,260,#4E342E

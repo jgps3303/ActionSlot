@@ -109,6 +109,11 @@
 - **出牌結算中的「抽牌／選牌」都落在下回合**（2026-12-24）：結算完回合就結束、手牌全丟。卡牌「抽N張」＝`TurnAddCard`（下回合多抽）；
   戰鬥指令 `draw`/`slot` 在 `ActionBarManager.IsExecuting` 時自動改成下回合。要玩家選牌用 `BattleHUD.PickCard`（結算會等選完），
   選到的牌用 `DeckManager.QueueCreateCardToHandNextTurn` 放進下回合手牌；暫時減格數用 `CardData.costMod`。
+- **敵人 AI＝表格驅動**（2026-12-24）：所有敵人掛 `Assets/Script/Enemy/ScriptedAI.cs`，招式在 `EnemyMoves.csv`（格式見 `tools/README.md`），
+  指令執行與意圖文字在 `EnemyCommands.cs`、頭上意圖標籤 `EnemyIntentView.cs`。新增敵人＝Enemies.csv＋EnemyMoves.csv＋Text.csv（名稱、招式名），不用寫程式。
+  每次行動完就決定下一招（意圖）；反應型條件（hp_below/alone/allies_below）在回合之間會改寫/撤回意圖。
+  召喚走 `EncounterSpawner.SpawnSummon`（新單位站最前、其他滑開重排、加進時間軸）；敵人腳底對齊 `GroundY`。
+  場景裡的測試敵人用 `SlimeAI`（＝ScriptedAI 讀 Slime 的招式）。**戰鬥中才生成的單位**：`EnemyManager.Start` 比 BattleHUD 的狀態列晚，舊血條要補藏（已處理）。
 
 ## 已知風險區（改這些要加倍小心）
 
