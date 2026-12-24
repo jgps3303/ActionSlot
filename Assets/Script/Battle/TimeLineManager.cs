@@ -24,6 +24,7 @@ public class TimeLineManager : MonoBehaviour
         public RectTransform icon;
         public float progress;
         public float nextOffset;   // 「下次行動提前/推遲」：回合結束時才加到 progress
+        public float baseY;        // 頭像在時間軸上的原本高度（重疊時上下錯開，以此為基準）
     }
 
     public List<TimelineEntry> entries = new List<TimelineEntry>();
@@ -102,7 +103,7 @@ public class TimeLineManager : MonoBehaviour
         iconRect.anchoredPosition = new Vector2(ProgressToX(0f), iconRect.anchoredPosition.y);   // 0% 在推遲區右邊界
 
         StyleIcon(iconRect, owner, prefab == summonIconPrefab);
-        entries.Add(new TimelineEntry { owner = owner, icon = iconRect });
+        entries.Add(new TimelineEntry { owner = owner, icon = iconRect, baseY = iconRect.anchoredPosition.y });
         // 滑鼠移上頭像：顯示名稱、速度、進度
         if (iconObj.TryGetComponent<UnityEngine.UI.Graphic>(out var g)) g.raycastTarget = true;
         iconObj.AddComponent<TimelineIconHover>().Init(this, owner);
@@ -405,18 +406,43 @@ public class TimeLineManager : MonoBehaviour
         return best;
     }
 
-    /// <summary>icon 追上實際進度（平滑；只是演出，不影響判定）。</summary>
+    const float StackGap = 52f;    // 兩個頭像 x 相距小於這個（頭像寬 64）就算重疊
+    const float LaneStep = 54f;    // 重疊時上下錯開的距離
+    readonly List<TimelineEntry> stackOrder = new List<TimelineEntry>();
+    readonly List<float> laneLastX = new List<float>();
+    System.Comparison<TimelineEntry> stackCmp;
+
+    /// <summary>
+    /// icon 追上實際進度（平滑；只是演出，不影響判定）。
+    /// 重疊的頭像垂直排開：由左到右，每個放進第一條「前一個頭像已經離夠遠」的軌道；
+    /// 軌道 0＝時間軸上，1＝下方、2＝上方、3＝再下方…（同位置時先建立的單位留在軸上，例如玩家）。
+    /// </summary>
     void UpdateIconVisuals()
     {
         float k = 1f - Mathf.Exp(-iconFollowSharpness * Time.deltaTime);
-        foreach (var e in entries)
+        if (stackCmp == null)
+            stackCmp = (a, b) =>
+            {
+                int c = ProgressToX(a.progress).CompareTo(ProgressToX(b.progress));
+                return c != 0 ? c : entries.IndexOf(a).CompareTo(entries.IndexOf(b));
+            };
+        stackOrder.Clear();
+        foreach (var e in entries) if (e.icon != null) stackOrder.Add(e);
+        stackOrder.Sort(stackCmp);
+        laneLastX.Clear();
+        foreach (var e in stackOrder)
         {
-            if (e.icon == null) continue;
-            float target = ProgressToX(e.progress);
+            float x = ProgressToX(e.progress);
+            int lane = 0;
+            while (lane < laneLastX.Count && x - laneLastX[lane] < StackGap) lane++;
+            if (lane == laneLastX.Count) laneLastX.Add(x); else laneLastX[lane] = x;
+            float y = e.baseY + LaneOffset(lane);
             var pos = e.icon.anchoredPosition;
-            e.icon.anchoredPosition = new Vector2(Mathf.Lerp(pos.x, target, k), pos.y);
+            e.icon.anchoredPosition = new Vector2(Mathf.Lerp(pos.x, x, k), Mathf.Lerp(pos.y, y, k));
         }
     }
+
+    static float LaneOffset(int lane) => lane == 0 ? 0f : (lane % 2 == 1 ? -1f : 1f) * ((lane + 1) / 2) * LaneStep;
 
     /// <summary>icon 直接跳到實際位置（回合結束回到起點、重置時用，避免倒著滑過整條跑道）。</summary>
     static void SnapIcon(TimelineEntry e, float length)
