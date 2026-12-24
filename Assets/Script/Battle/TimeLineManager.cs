@@ -109,19 +109,41 @@ public class TimeLineManager : MonoBehaviour
         iconObj.AddComponent<TimelineIconHover>().Init(this, owner);
     }
 
-    /// <summary>頭像改成紙片圓章：玩家綠、敵人紅、召喚物藍，中間寫名字第一個字。</summary>
+    /// <summary>
+    /// 頭像改成紙片圓章：玩家綠、敵人紅、召喚物藍，中間寫一個字（Text.csv 的 enemy.&lt;id&gt;.icon，沒有就用名字第一個字）。
+    /// 首領：大一號＋金框。
+    /// </summary>
     static void StyleIcon(RectTransform icon, GameObject owner, bool summon)
     {
         Color tint = summon ? PaperUI.Blue : owner.CompareTag("Player") ? PaperUI.Green : PaperUI.Red;
-        if (icon.TryGetComponent<UnityEngine.UI.Image>(out var img)) PaperUI.Disc(img, tint);
-        icon.sizeDelta = new Vector2(64, 64);
+        bool boss = owner.TryGetComponent<EnemyManager>(out var em) && em.isBoss;
+        if (icon.TryGetComponent<UnityEngine.UI.Image>(out var img)) PaperUI.Disc(img, boss ? PaperUI.Gold : tint);
+        icon.sizeDelta = boss ? new Vector2(72, 72) : new Vector2(64, 64);
+        if (boss)
+        {
+            // 金色底圓上再疊一個小一圈的紅圓 → 金框
+            var inner = new GameObject("Inner", typeof(RectTransform)).GetComponent<RectTransform>();
+            inner.gameObject.layer = icon.gameObject.layer;
+            inner.SetParent(icon, false);
+            inner.anchorMin = Vector2.zero; inner.anchorMax = Vector2.one;
+            inner.offsetMin = new Vector2(6, 6); inner.offsetMax = new Vector2(-6, -6);
+            var iimg = inner.gameObject.AddComponent<UnityEngine.UI.Image>();
+            PaperUI.Disc(iimg, tint, shadow: false);
+            iimg.raycastTarget = false;
+        }
         string name = owner.TryGetComponent<Unit>(out var u) ? u.DisplayName : owner.name;
+        if (em != null && !string.IsNullOrEmpty(em.enemyId))
+        {
+            string key = $"enemy.{em.enemyId}.icon";
+            string mark = Loc.Get(key, "");
+            if (!string.IsNullOrEmpty(mark) && mark != key) name = mark;
+        }
         var label = new GameObject("Initial", typeof(RectTransform)).GetComponent<RectTransform>();
         label.gameObject.layer = icon.gameObject.layer;
         label.SetParent(icon, false);
         label.anchorMin = Vector2.zero; label.anchorMax = Vector2.one; label.offsetMin = label.offsetMax = Vector2.zero;
         var t = label.gameObject.AddComponent<UnityEngine.UI.Text>();
-        t.font = CardView.UIFont; t.fontSize = 30; t.fontStyle = FontStyle.Bold; t.alignment = TextAnchor.MiddleCenter;
+        t.font = CardView.UIFont; t.fontSize = boss ? 34 : 30; t.fontStyle = FontStyle.Bold; t.alignment = TextAnchor.MiddleCenter;
         t.raycastTarget = false;
         t.text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1);
         PaperUI.LightText(t);
@@ -406,10 +428,10 @@ public class TimeLineManager : MonoBehaviour
         return best;
     }
 
-    const float StackGap = 52f;    // 兩個頭像 x 相距小於這個（頭像寬 64）就算重疊
-    const float LaneStep = 54f;    // 重疊時上下錯開的距離
+    const float StackOverlap = 12f;   // 頭像邊緣重疊超過這麼多才錯開（稍微碰到不算）
+    const float LaneStep = 64f;    // 重疊時上下錯開的距離（＝一般頭像高，剛好不疊；首領 72 只壓到 4）
     readonly List<TimelineEntry> stackOrder = new List<TimelineEntry>();
-    readonly List<float> laneLastX = new List<float>();
+    readonly List<float> laneRight = new List<float>();   // 每條軌道目前最右邊頭像的右緣
     System.Comparison<TimelineEntry> stackCmp;
 
     /// <summary>
@@ -429,13 +451,13 @@ public class TimeLineManager : MonoBehaviour
         stackOrder.Clear();
         foreach (var e in entries) if (e.icon != null) stackOrder.Add(e);
         stackOrder.Sort(stackCmp);
-        laneLastX.Clear();
+        laneRight.Clear();
         foreach (var e in stackOrder)
         {
-            float x = ProgressToX(e.progress);
+            float x = ProgressToX(e.progress), half = e.icon.rect.width / 2f;
             int lane = 0;
-            while (lane < laneLastX.Count && x - laneLastX[lane] < StackGap) lane++;
-            if (lane == laneLastX.Count) laneLastX.Add(x); else laneLastX[lane] = x;
+            while (lane < laneRight.Count && x - half < laneRight[lane] - StackOverlap) lane++;
+            if (lane == laneRight.Count) laneRight.Add(x + half); else laneRight[lane] = x + half;
             float y = e.baseY + LaneOffset(lane);
             var pos = e.icon.anchoredPosition;
             e.icon.anchoredPosition = new Vector2(Mathf.Lerp(pos.x, x, k), Mathf.Lerp(pos.y, y, k));

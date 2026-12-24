@@ -38,7 +38,8 @@ public static class EncounterSpawner
             var row = GameData.Enemy(enc.enemies[i]);
             if (row == null) { Debug.LogError($"[EncounterSpawner] Enemies.csv 沒有「{enc.enemies[i]}」"); continue; }
             float x = 520f + (i - (n - 1) / 2f) * 300f;
-            Spawn(row, parent, new Vector2(x, GroundY), i);
+            var em = Spawn(row, parent, new Vector2(x, GroundY), i);
+            em.isBoss = enc.tier == "boss";
         }
     }
 

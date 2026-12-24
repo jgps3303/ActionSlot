@@ -783,6 +783,18 @@ enemy.Sapling.name,樹苗,Sapling
 enemy.AlphaWolf.name,狼群首領,Pack Leader
 enemy.Treant.name,樹精,Treant
 enemy.AncientTreant.name,古樹,Ancient Tree
+enemy.Slime.icon,史,S
+enemy.BigSlime.icon,大,B
+enemy.SlimeKnight.icon,騎,K
+enemy.SlimeKing.icon,王,K
+enemy.Wolf.icon,狼,W
+enemy.AlphaWolf.icon,首,L
+enemy.Toadstool.icon,菇,T
+enemy.Hedgehog.icon,刺,H
+enemy.Crow.icon,鴉,C
+enemy.Sapling.icon,苗,S
+enemy.Treant.icon,樹,T
+enemy.AncientTreant.icon,古,A
 enemy.Slime.move.Tackle,撞擊,Tackle
 enemy.Slime.move.Sticky,黏液,Sticky Goo
 enemy.BigSlime.move.Split,分裂,Split

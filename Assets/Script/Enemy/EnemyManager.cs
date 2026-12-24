@@ -7,6 +7,8 @@ public class EnemyManager : Unit
     public BaseEnemyAI enemyAI;
     /// <summary>Enemies.csv 的 id（由 EncounterSpawner 設定；場景測試敵人為空）。</summary>
     public string enemyId;
+    /// <summary>首領（首領遭遇生成的本體；召喚出來的小怪不算）：時間軸頭像較大、金框。</summary>
+    public bool isBoss;
     public override string DisplayName =>
         !string.IsNullOrEmpty(enemyId) ? Loc.Get($"enemy.{enemyId}.name", enemyId) : CardView.EnemyLabel(this);
 
